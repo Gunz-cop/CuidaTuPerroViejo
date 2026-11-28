@@ -46,7 +46,7 @@ for (let index = 0; index < cases.length; index += 4) {
   const results = await Promise.all(batch.map(async (testCase) => {
     const response = await fetch(`${baseUrl}/api/ask`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: new URL(baseUrl).origin },
       body: JSON.stringify({ question: testCase.question }),
     });
     assert.equal(response.status, 200, `${testCase.question}: HTTP ${response.status}`);

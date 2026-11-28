@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { isSameOrigin } from '../../lib/request-origin';
 import { isInteractionId, recordClick, recordFeedback } from '../../lib/assistant/metrics';
 import { toSitePath } from '../../lib/assistant/links';
 
@@ -15,6 +16,8 @@ const reply = (status: number) => new Response(null, { status, headers: { 'Cache
  * datos arbitrarios.
  */
 export const POST: APIRoute = async ({ request }) => {
+  if (!isSameOrigin(request)) return reply(403);
+
   try {
     const text = await request.text();
     if (text.length > MAX_REQUEST_BYTES) return reply(413);

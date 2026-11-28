@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { isSameOrigin } from '../../lib/request-origin';
 import {
   classifyEnvironment,
   countryFromRequest,
   findPlacement,
-  isSameOrigin,
   recordAffiliateClick,
   utcDay,
 } from '../../lib/affiliate/clicks';

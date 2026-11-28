@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { isSameOrigin } from '../../lib/request-origin';
 import { sendContactEmail } from '../../lib/contact/email';
 import { hashIp, isValidEmail } from '../../lib/contact/security';
 import { scoreContact } from '../../lib/contact/scoring';
@@ -76,6 +77,10 @@ async function maybeStoreHoneypotSubmission(db: any, input: ContactInput, reques
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  if (!isSameOrigin(request)) {
+    return new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
   const db = env.CONTACT_DB;
 

@@ -1,3 +1,4 @@
+import { isSameOrigin } from '../src/lib/request-origin';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -8,7 +9,6 @@ import {
   countryFromRequest,
   countryName,
   findPlacement,
-  isSameOrigin,
   normalizeCountry,
   recordAffiliateClick,
 } from '../src/lib/affiliate/clicks';

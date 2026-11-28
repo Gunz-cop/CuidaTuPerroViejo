@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { isSameOrigin } from '../../lib/request-origin';
 import { hashIp } from '../../lib/contact/security';
 import {
   AssistantRefusalError,
@@ -224,6 +225,8 @@ const answerFromFallback = async (
 };
 
 export const POST: APIRoute = async ({ request }) => {
+  if (!isSameOrigin(request)) return json({ error: 'Origen no permitido.' }, 403);
+
   try {
     const ip = request.headers.get('cf-connecting-ip') || 'unknown';
     if (env.ASK_LIMIT) {

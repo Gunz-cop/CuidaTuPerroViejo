@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { isSameOrigin } from '../../lib/request-origin';
 import { hashIp } from '../../lib/contact/security';
 
 export const prerender = false;
@@ -47,6 +48,8 @@ export const GET: APIRoute = async ({ request }) => {
 
 // POST: Registra un voto para un artículo (útil o no útil)
 export const POST: APIRoute = async ({ request }) => {
+  if (!isSameOrigin(request)) return json({ error: 'Origen no permitido.' }, 403);
+
   try {
     let body: unknown;
     try {
