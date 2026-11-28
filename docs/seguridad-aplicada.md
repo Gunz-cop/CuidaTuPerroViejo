@@ -1,0 +1,124 @@
+# Seguridad aplicada
+
+Registro vivo de los controles de seguridad que **ya están aplicados** en `cuidatuperroviejo.com`, para no repetir la auditoría cada vez que alguien pregunte «¿qué tenemos?». Se consulta aquí primero; solo se va a Cloudflare o al código para confirmar un dato dudoso.
+
+- **Referencia:** OWASP ASVS 5.0. Los capítulos se citan de forma orientativa; todavía no hay una matriz formal requisito por requisito.
+- **Alcance:** este repo (sitio Astro y Worker `cuidatuperroviejo`) y la zona `cuidatuperroviejo.com` de Cloudflare.
+- **Regla de mantenimiento:** quien cambie un control (en el repo o en la zona) actualiza la tabla y la fecha en la misma tarea. Lo no comprobado va en «Sin verificar», nunca en las tablas de arriba.
+- **Última revisión completa:** 2026-11-28. Origen: lectura del código y de la API de Cloudflare ese día.
+
+## 1. Zona de Cloudflare (`cuidatuperroviejo.com`)
+
+Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 2026-11-28.
+
+| Control | Estado | ASVS (orientativo) |
+| --- | --- | --- |
+| Modo SSL/TLS | Full (strict) | Comunicaciones |
+| Always Use HTTPS | Activado el 2026-11-28 (estaba apagado; la redirección ya la hacía el Worker con 308) | Comunicaciones |
+| TLS mínimo | 1.2. Estaba en 1.0; cambiado el 2026-11-28. TLS 1.3 activo | Comunicaciones |
+| Automatic HTTPS Rewrites | Activado | Comunicaciones |
+| Encrypted Client Hello | Activado | Comunicaciones |
+| HSTS | Lo envía el repo (`max-age=31536000; includeSubDomains`), no el ajuste de la zona | Comunicaciones |
+| DNSSEC | Activo (ya lo estaba) | Configuración |
+| Reglas gestionadas del WAF (conjunto gratuito) | Activas | Configuración |
+| Protección DDoS de capa 7 | Activa | Disponibilidad |
+| Normalización de peticiones | Activa | Validación |
+| Browser Integrity Check | Activado | Configuración |
+| Nivel de seguridad | Medio | Configuración |
+| Dominio del Worker | `cuidatuperroviejo.com` apunta al Worker `cuidatuperroviejo` (dominio personalizado). `www` es un CNAME con proxy al raíz y redirige con 301 | Configuración |
+| Correo: SPF, DKIM y DMARC | Email Routing con SPF y DKIM; DMARC `p=reject` | Configuración |
+| Reglas personalizadas y de límite de peticiones en la zona | Ninguna | Disponibilidad |
+
+## 2. Worker y despliegue (en el repo)
+
+| Control | Dónde | Estado |
+| --- | --- | --- |
+| `run_worker_first` solo para `/api/*` y `/admin*`; el resto sale de `dist/` | `wrangler.jsonc` | Aplicado |
+| Límites de peticiones por binding: `ASK_LIMIT` (10 por minuto), `ADMIN_LIMIT` (20 por minuto) y `CLICK_LIMIT` (20 por minuto) | `wrangler.jsonc` | Aplicado |
+| Registro de peticiones del Worker | `wrangler.jsonc` (`observability`) | Activado |
+| `global_fetch_strictly_public`: el Worker no puede hacer `fetch` a direcciones privadas | `wrangler.jsonc` | Aplicado |
+| Secretos fuera del repo: `CONTACT_ADMIN_USER`, `CONTACT_ADMIN_PASSWORD`, `CONTACT_IP_HASH_SALT`, `TURNSTILE_SECRET_KEY` | Worker de Cloudflare | Aplicado (nombres confirmados en el código; valores no revisables) |
+| `main` despliega a producción mediante Cloudflare Workers Builds | `AGENTS.md` | Aplicado |
+| CI en GitHub Actions (`ci.yml`) y línea base de IndexNow (`sdi-baseline.yml`) | `.github/workflows/` | Aplicado |
+| URL `workers.dev` y vistas previas | `wrangler.jsonc` no los desactiva | **Pendiente** (ver §7) |
+
+## 3. Cabeceras de seguridad (en el repo)
+
+Se aplican en `src/middleware.ts` (`SECURITY_HEADERS`) a las respuestas del Worker. El archivo `public/_headers` no se aplica a esas respuestas, por eso se repiten allí; si se tocan, hay que tocar los dos sitios.
+
+| Cabecera | Valor |
+| --- | --- |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (sin `preload`) |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | Geolocalización, micrófono y cámara desactivados |
+| `X-Frame-Options` / `frame-ancestors` | **No definida** |
+| `Content-Security-Policy` | **No definida** |
+| Respuestas privadas del panel | `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow` y `Referrer-Policy: no-referrer` (`privateHeaders`) |
+
+Comprobado con `curl -I` el 2026-11-28 en la página principal: aparecen HSTS, `nosniff`, `Referrer-Policy` y `Permissions-Policy`; no aparecen CSP ni `X-Frame-Options`.
+
+## 4. Panel de administración (`/admin`, `/api/admin`)
+
+Controles confirmados en `src/lib/admin/access.ts` y `src/lib/contact/security.ts`.
+
+| Control | Estado |
+| --- | --- |
+| Autenticación HTTP Basic con usuario y contraseña guardados como secretos; sin credenciales configuradas, nadie entra | Aplicado |
+| Comparación de credenciales en tiempo constante (`timingSafeEqual`) | Aplicado |
+| Límite de peticiones (`ADMIN_LIMIT`) **antes** de leer D1; si falla el limitador, responde 503 | Aplicado |
+| Respuestas privadas sin caché y con `noindex` | Aplicado |
+| Salida de datos del usuario escapada con `escapeHtml` en las vistas del panel | Aplicado |
+| Sin segundo factor, sin bloqueo por intentos fallidos y sin sesión: cada petición lleva las credenciales | **Débil** (ver §7) |
+
+Comprobado: `https://cuidatuperroviejo.com/admin` responde 401 sin credenciales.
+
+## 5. Endpoints públicos
+
+| Endpoint | Control |
+| --- | --- |
+| `/api/contact` (POST) | Campo trampa (honeypot) que guarda el envío como sospechoso; validación técnica; Turnstile verificado en el servidor; puntuación de spam; IP guardada como hash con sal (`CONTACT_IP_HASH_SALT`); siempre responde igual para no revelar qué falló. **No comprueba `Origin`** |
+| `/api/ask` (asistente con IA) | Límite de tamaño de la petición (413); JSON obligatorio; `ASK_LIMIT` por IP; tope diario (200 por defecto, ajustable con `ASSISTANT_DAILY_LIMIT`); métricas con hash diario del visitante. **No comprueba `Origin`** |
+| `/api/feedback` | Valida `slug` y `type` (400); un voto por visitante y página (hash de IP con sal); consultas con parámetros. **Sin límite de peticiones ni `Origin`** |
+| `/api/affiliate-click` | Mismo origen obligatorio (403); cuerpo máximo de 256 bytes (413); `CLICK_LIMIT` (429); valida el cuerpo (400) |
+| `/agent-api/*`, `/agent-content/*`, `/.well-known/*` | Datos públicos de solo lectura, CORS abierto |
+
+## 6. Cambios de esta revisión (2026-11-28)
+
+- TLS mínimo de 1.0 a 1.2.
+- Always Use HTTPS activado.
+- Comprobado antes y después: `http://` redirige con 308, `www` redirige con 301, el sitio responde 200, `/admin` responde 401 y `/api/contact` por GET responde 404.
+- Sin cambios en SSL (ya era strict) ni en DNSSEC (ya estaba activo).
+
+## 7. Pendientes
+
+Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
+
+1. **Sustituir el acceso Basic del panel por Cloudflare Access** (como en Vet24-cr): segundo factor, sesión y registro de accesos. Es la mejora de mayor valor en este sitio.
+2. Añadir `frame-ancestors` (o `X-Frame-Options`) y definir una CSP en `SECURITY_HEADERS` y en `public/_headers`.
+3. Comprobar `Origin` en `/api/contact`, `/api/ask` y `/api/feedback`, como ya hace `/api/affiliate-click`.
+4. Añadir límite de peticiones a `/api/feedback` y a `/api/contact` (solo `ASK`, `ADMIN` y `CLICK` tienen binding).
+5. **Revisar registros DNS heredados:** `ftp` y `mail` (CNAME al raíz), registros `_caldav` y `_carddav`, y un `ip4:91.223.82.72` en el SPF que autoriza una IP del hosting anterior. Si ya no se usan, quitarlos reduce superficie. No se tocó nada en esta ronda.
+6. Decidir si se desactivan `workers_dev` y `preview_urls`.
+7. Añadir Dependabot y un paso de revisión de dependencias al CI (`audit:*` en `package.json` son auditorías de contenido, no de dependencias).
+8. Una prueba que vigile `SECURITY_HEADERS` y `_headers`, como la de CR7.
+9. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*` y `/admin`). Hoy no hay ninguna.
+
+## Sin verificar
+
+No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
+
+- Aplicaciones y políticas de Cloudflare Access (el token no mostró ese permiso).
+- Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
+- Las páginas del panel (`contact-messages`, `asistente`, `monetizacion`) y las rutas `/api/admin/*` línea por línea: autorización por operación y validación de entradas.
+- El asistente de IA: defensa frente a inyección de instrucciones y manejo de la salida del modelo.
+- La tarea programada diaria (`crons = ["0 8 * * *"]`) y el envío de correo (`send_email`).
+- Si existe una URL `cuidatuperroviejo.<cuenta>.workers.dev` activa.
+- Protección de la rama `main` y accesos al repositorio en GitHub.
+- Escaneo completo (ASVS por requisito, pruebas de intrusión o análisis de dependencias). Está por decidir si se hace.
+
+## Historial
+
+| Fecha | Cambio |
+| --- | --- |
+| 2026-11-28 | Primera versión. TLS mínimo 1.2 y HTTPS forzado en la zona. |

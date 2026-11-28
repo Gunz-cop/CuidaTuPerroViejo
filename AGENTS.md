@@ -17,6 +17,10 @@ Dos reglas de esa migración que valen para cualquier trabajo en el repo mientra
 
 El método —qué rompe en cada salto, cómo se verifica que un upgrade no rompió el sitio— **no vive en este repo**: vive en la skill compartida `upgrade-astro-cloudflare` (`Proyectos/Generalidades`, instalada en `~/.claude/skills/`), porque es la misma para los ocho repos Astro pendientes. Aquí solo vive la evidencia de esta migración.
 
+## Seguridad
+
+Antes de responder qué seguridad tiene el sitio o de tocar cabeceras, Cloudflare, autenticación o endpoints, lee [`docs/seguridad-aplicada.md`](docs/seguridad-aplicada.md): es el registro de los controles ya aplicados (zona de Cloudflare, cabeceras, panel, endpoints públicos) y de lo pendiente. Responde desde ahí antes de releer Cloudflare o el código, y actualízalo en la misma tarea cuando cambies un control. Lo no comprobado va en «Sin verificar».
+
 ## Enlazado interno del sitio
 
 Cuando el usuario pida revisar, mejorar, reorganizar o documentar el enlazado interno de `cuidatuperroviejo.com`, usa la skill [`.agents/skills/enlazado-interno-sitio/SKILL.md`](.agents/skills/enlazado-interno-sitio/SKILL.md). Esta skill mantiene la arquitectura de silos, los puentes entre artículos y los enlaces a herramientas.
