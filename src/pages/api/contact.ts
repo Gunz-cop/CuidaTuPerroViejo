@@ -85,6 +85,14 @@ export const POST: APIRoute = async ({ request }) => {
   const db = env.CONTACT_DB;
 
   try {
+    if (env.CONTACT_LIMIT) {
+      const key = await hashIp(ip, `${env.CONTACT_IP_HASH_SALT || 'contact-rate-limit'}:contact`);
+      const outcome = await env.CONTACT_LIMIT.limit({ key });
+      if (!outcome.success) {
+        return new Response(null, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } });
+      }
+    }
+
     const formData = await request.formData();
     const input: ContactInput = {
       name: readField(formData, 'name'),

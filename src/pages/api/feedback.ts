@@ -7,13 +7,25 @@ export const prerender = false;
 
 type FeedbackKind = 'yes' | 'no';
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+const json = (body: unknown, status = 200, extraHeaders: Record<string, string> = {}) => new Response(JSON.stringify(body), {
   status,
   headers: {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   },
 });
+
+const rateLimitResponse = async (request: Request): Promise<Response | undefined> => {
+  if (!env.FEEDBACK_LIMIT) return;
+
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  const key = await hashIp(ip, `${env.CONTACT_IP_HASH_SALT || 'feedback-rate-limit'}:feedback`);
+  const outcome = await env.FEEDBACK_LIMIT.limit({ key });
+  if (!outcome.success) {
+    return json({ error: 'Demasiadas peticiones. Inténtalo de nuevo en un minuto.' }, 429, { 'Retry-After': '60' });
+  }
+};
 
 const readCount = async (db: D1Database, slug: string, kind: FeedbackKind): Promise<number> => {
   const row = await db
@@ -28,6 +40,9 @@ const readCount = async (db: D1Database, slug: string, kind: FeedbackKind): Prom
 // GET: Obtiene las estadísticas de feedback para un artículo
 export const GET: APIRoute = async ({ request }) => {
   try {
+    const limited = await rateLimitResponse(request);
+    if (limited) return limited;
+
     const slug = new URL(request.url).searchParams.get('slug')?.trim();
     if (!slug) return json({ error: 'Falta el parámetro slug.' }, 400);
 
@@ -51,6 +66,9 @@ export const POST: APIRoute = async ({ request }) => {
   if (!isSameOrigin(request)) return json({ error: 'Origen no permitido.' }, 403);
 
   try {
+    const limited = await rateLimitResponse(request);
+    if (limited) return limited;
+
     let body: unknown;
     try {
       body = await request.json();
