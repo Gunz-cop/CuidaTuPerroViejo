@@ -4,6 +4,10 @@ Lista viva de ideas y tareas que el dueño del sitio menciona en las sesiones. L
 
 Cuando el dueño mencione una idea o algo que no quiere olvidar, regístrala aquí.
 
+## Seguridad de endpoints públicos (2026-11-28)
+
+- [ ] **Revisión del despliegue por el propietario.** Tras la auditoría independiente, revisar los bindings `CONTACT_LIMIT` y `FEEDBACK_LIMIT` y sus cupos. La comprobación en producción queda registrada en [seguridad aplicada](docs/seguridad-aplicada.md).
+
 ## Escritorio administrativo (2026-11-11)
 
 - [x] **Entrega 1: archivo diario de audiencia (2026-11-12). Desplegada:** [PR #176](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/176), merge `51ebd22`; migración 0006 aplicada y verificada (meses intactos); único cron `0 8 * * *`; `AUDIENCE_RECOVERY_TOKEN` ausente; `/` 200, `/admin` 401 y recuperación 401 sin credenciales (verificado por Claude Code el 2026-11-12). Implementación en `feature/admin-archivo-diario`: serie D1 independiente, cierre +48 h compartido con mensual, cron diario con siete días elegibles de reintento y recuperación histórica separada/deshabilitada por defecto. La recuperación requiere su propia autorización; no se ejecutó. Diseño y límites: `docs/admin/archivo-diario.md`; procedimiento preparado: `docs/admin/recuperacion-diaria-procedimiento.md`. Medición real de latencia +1/+24/+48 h pendiente.
