@@ -15,6 +15,7 @@ const DISCOVERY_LINKS = [
 // así que se repiten aquí. Si se tocan, hay que tocar las dos.
 const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ['X-Content-Type-Options', 'nosniff'],
+  ['X-Frame-Options', 'SAMEORIGIN'],
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', 'geolocation=(), microphone=(), camera=()'],
   ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
