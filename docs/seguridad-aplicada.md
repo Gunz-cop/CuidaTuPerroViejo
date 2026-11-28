@@ -68,7 +68,7 @@ Controles confirmados en `src/lib/admin/access.ts` y `src/lib/contact/security.t
 | Comparación de credenciales en tiempo constante (`timingSafeEqual`) | Aplicado |
 | Límite de peticiones (`ADMIN_LIMIT`) **antes** de leer D1; si falla el limitador, responde 503 | Aplicado |
 | Respuestas privadas sin caché y con `noindex` | Aplicado |
-| Salida de datos del usuario escapada con `escapeHtml` en las vistas del panel | Aplicado |
+| Existe `escapeHtml` para escapar texto del usuario; **no se comprobó** que todas las vistas del panel lo usen | Sin verificar |
 | Sin segundo factor, sin bloqueo por intentos fallidos y sin sesión: cada petición lleva las credenciales | **Débil** (ver §7) |
 
 Comprobado: `https://cuidatuperroviejo.com/admin` responde 401 sin credenciales.
@@ -110,6 +110,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
 - Aplicaciones y políticas de Cloudflare Access (el token no mostró ese permiso).
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
+- El uso de `escapeHtml` en cada vista del panel (los textos de contacto son entrada de usuarios no confiables).
 - Las páginas del panel (`contact-messages`, `asistente`, `monetizacion`) y las rutas `/api/admin/*` línea por línea: autorización por operación y validación de entradas.
 - El asistente de IA: defensa frente a inyección de instrucciones y manejo de la salida del modelo.
 - La tarea programada diaria (`crons = ["0 8 * * *"]`) y el envío de correo (`send_email`).
