@@ -132,6 +132,12 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 
 **Cloudflare:** no hay un ajuste gratuito que configure parsers de XML. XXE se evita en el parser. En este repo no hace falta una regla de zona, porque ningún endpoint acepta XML.
 
+## Regla: HSTS con `includeSubDomains` y subdominios nuevos
+
+Este sitio envía `Strict-Transport-Security` con `includeSubDomains` en el repo (`src/middleware.ts` y `public/_headers`). Los navegadores que lo han visto **obligan a usar HTTPS en el dominio y en todos sus subdominios** durante la duración de `max-age`, y sin opción de «continuar de todos modos» si el certificado falla. No se puede retirar a los visitantes que ya lo guardaron: solo caduca (o se renueva con `max-age=0` cuando vuelven a visitar el sitio por HTTPS).
+
+**Antes de crear cualquier subdominio** (por ejemplo `dev.`, `panel.`, `staging.`): comprobar que sirve HTTPS con un certificado válido. En Cloudflare, el certificado gratuito cubre el dominio y **un solo nivel** de subdominio (`panel.dominio.com` sí; `a.panel.dominio.com` no, saldría con error de certificado y quedaría inaccesible). Un servidor propio solo con HTTP, un panel de una máquina local o un host de un tercero sin HTTPS dejarían de abrirse en los navegadores que ya visitaron el sitio. No añadir `preload` sin una decisión expresa del dueño.
+
 ## Sin verificar
 
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
