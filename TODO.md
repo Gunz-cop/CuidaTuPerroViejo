@@ -6,7 +6,7 @@ Cuando el dueño mencione una idea o algo que no quiere olvidar, regístrala aqu
 
 ## Seguridad de endpoints públicos (2026-11-28)
 
-- [ ] **Revisión del despliegue por el propietario.** Tras la auditoría independiente, revisar los bindings `CONTACT_LIMIT` y `FEEDBACK_LIMIT` y sus cupos. La comprobación en producción queda registrada en [seguridad aplicada](docs/seguridad-aplicada.md).
+- [ ] **Revisión del despliegue por el propietario.** Auditoría hecha el 2026-11-29 y desplegado. Falta revisar los bindings `CONTACT_LIMIT` y `FEEDBACK_LIMIT` y sus cupos. La comprobación en producción queda registrada en [seguridad aplicada](docs/seguridad-aplicada.md).
 
 ## Escritorio administrativo (2026-11-11)
 

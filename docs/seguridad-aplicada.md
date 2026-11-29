@@ -1,6 +1,6 @@
 # Seguridad aplicada
 
-Registro vivo de los controles de seguridad que **ya están aplicados** en `cuidatuperroviejo.com`, para no repetir la auditoría cada vez que alguien pregunte «¿qué tenemos?». Los cambios aún en rama se indican como pendientes de auditoría. Se consulta aquí primero; solo se va a Cloudflare o al código para confirmar un dato dudoso.
+Registro vivo de los controles de seguridad que **ya están aplicados** en `cuidatuperroviejo.com`, para no repetir la auditoría cada vez que alguien pregunte «¿qué tenemos?». Se consulta aquí primero; solo se va a Cloudflare o al código para confirmar un dato dudoso.
 
 - **Referencia:** OWASP ASVS 5.0. Los capítulos se citan de forma orientativa; todavía no hay una matriz formal requisito por requisito.
 - **Alcance:** este repo (sitio Astro y Worker `cuidatuperroviejo`) y la zona `cuidatuperroviejo.com` de Cloudflare.
@@ -35,7 +35,7 @@ Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 
 | --- | --- | --- |
 | `run_worker_first` solo para `/api/*` y `/admin*`; el resto sale de `dist/` | `wrangler.jsonc` | Aplicado |
 | Límites de peticiones por binding: `ASK_LIMIT` (10 por minuto), `ADMIN_LIMIT` (20 por minuto) y `CLICK_LIMIT` (20 por minuto) | `wrangler.jsonc` | Aplicado |
-| `CONTACT_LIMIT` (5 por minuto) y `FEEDBACK_LIMIT` (20 por minuto, compartido entre GET y POST), por IP y por ubicación de Cloudflare | `wrangler.jsonc` | Implementado el 2026-11-28, pendiente de auditoría. El propietario debe revisar el despliegue de los bindings |
+| `CONTACT_LIMIT` (5 por minuto) y `FEEDBACK_LIMIT` (20 por minuto, compartido entre GET y POST), por IP y por ubicación de Cloudflare | `wrangler.jsonc` | Implementado el 2026-11-28, auditado y aprobado (2026-11-29). El propietario debe revisar el despliegue de los bindings |
 | Registro de peticiones del Worker | `wrangler.jsonc` (`observability`) | Activado |
 | `global_fetch_strictly_public`: el Worker no puede hacer `fetch` a direcciones privadas | `wrangler.jsonc` | Aplicado |
 | Secretos fuera del repo: `CONTACT_ADMIN_USER`, `CONTACT_ADMIN_PASSWORD`, `CONTACT_IP_HASH_SALT`, `TURNSTILE_SECRET_KEY` | Worker de Cloudflare | Aplicado (nombres confirmados en el código; valores no revisables) |
@@ -53,13 +53,13 @@ Se aplican en `src/middleware.ts` (`SECURITY_HEADERS`) a las respuestas del Work
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | Geolocalización, micrófono y cámara desactivados |
-| `X-Frame-Options` | `SAMEORIGIN` en `SECURITY_HEADERS` y `public/_headers`. Implementado el 2026-11-28, pendiente de auditoría |
+| `X-Frame-Options` | `SAMEORIGIN` en `SECURITY_HEADERS` y `public/_headers`. Implementado el 2026-11-28, auditado y aprobado (2026-11-29) |
 | `Content-Security-Policy` | **No definida** |
 | Respuestas privadas del panel | `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow` y `Referrer-Policy: no-referrer` (`privateHeaders`) |
 
 Antes de este cambio en el repo, se comprobó con `curl -I` el 2026-11-28 en la página principal: aparecen HSTS, `nosniff`, `Referrer-Policy` y `Permissions-Policy`; no aparecen CSP ni `X-Frame-Options`.
 
-Desde el 2026-11-28, `tests/security-headers.test.ts` comprueba las cabeceras en la respuesta del middleware y en la regla global de `public/_headers`. Pendiente de auditoría.
+Desde el 2026-11-28, `tests/security-headers.test.ts` comprueba las cabeceras en la respuesta del middleware y en la regla global de `public/_headers`. auditado y aprobado (2026-11-29).
 
 ## 4. Panel de administración (`/admin`, `/api/admin`)
 
@@ -80,10 +80,10 @@ Comprobado: `https://cuidatuperroviejo.com/admin` responde 401 sin credenciales.
 
 | Endpoint | Control |
 | --- | --- |
-| `/api/contact` (POST) | Campo trampa (honeypot) que guarda el envío como sospechoso; validación técnica; Turnstile verificado en el servidor; puntuación de spam; IP guardada como hash con sal (`CONTACT_IP_HASH_SALT`); conserva `jsonOk` en los rechazos de spam y Turnstile. Mismo origen (403) y `CONTACT_LIMIT` (429) implementados el 2026-11-28, pendiente de auditoría |
-| `/api/ask` (asistente con IA) | Límite de tamaño de la petición (413); JSON obligatorio; `ASK_LIMIT` por IP; tope diario (200 por defecto, ajustable con `ASSISTANT_DAILY_LIMIT`); métricas con hash diario del visitante. Mismo origen (403) implementado el 2026-11-28, pendiente de auditoría |
-| `/api/feedback` | Valida `slug` y `type` (400); un voto por visitante y página (hash de IP con sal); consultas con parámetros. Mismo origen en POST (403) y `FEEDBACK_LIMIT` en GET y POST (429) implementados el 2026-11-28, pendiente de auditoría |
-| `/api/assistant-event` (POST) | Mismo origen (403) implementado el 2026-11-28, pendiente de auditoría |
+| `/api/contact` (POST) | Campo trampa (honeypot) que guarda el envío como sospechoso; validación técnica; Turnstile verificado en el servidor; puntuación de spam; IP guardada como hash con sal (`CONTACT_IP_HASH_SALT`); conserva `jsonOk` en los rechazos de spam y Turnstile. Mismo origen (403) y `CONTACT_LIMIT` (429) implementados el 2026-11-28, auditado y aprobado (2026-11-29) |
+| `/api/ask` (asistente con IA) | Límite de tamaño de la petición (413); JSON obligatorio; `ASK_LIMIT` por IP; tope diario (200 por defecto, ajustable con `ASSISTANT_DAILY_LIMIT`); métricas con hash diario del visitante. Mismo origen (403) implementado el 2026-11-28, auditado y aprobado (2026-11-29) |
+| `/api/feedback` | Valida `slug` y `type` (400); un voto por visitante y página (hash de IP con sal); consultas con parámetros. Mismo origen en POST (403) y `FEEDBACK_LIMIT` en GET y POST (429) implementados el 2026-11-28, auditado y aprobado (2026-11-29) |
+| `/api/assistant-event` (POST) | Mismo origen (403) implementado el 2026-11-28, auditado y aprobado (2026-11-29) |
 | `/api/affiliate-click` | Mismo origen obligatorio (403); cuerpo máximo de 256 bytes (413); `CLICK_LIMIT` (429); valida el cuerpo (400) |
 | `/agent-api/*`, `/agent-content/*`, `/.well-known/*` | Datos públicos de solo lectura, CORS abierto |
 
@@ -95,6 +95,19 @@ Los POST de mismo origen usan `Origin` y recurren a `Referer` si falta. Los dos 
 - Always Use HTTPS activado.
 - Comprobado antes y después: `http://` redirige con 308, `www` redirige con 301, el sitio responde 200, `/admin` responde 401 y `/api/contact` por GET responde 404.
 - Sin cambios en SSL (ya era strict) ni en DNSSEC (ya estaba activo).
+
+## 6b. Auditoría y verificación en producción (2026-11-29)
+
+Revisó un auditor independiente de quien implementó (implementó Codex; audita otra sesión). Se ejecutaron `npm test` (185 de 185), `npm run check` (0 errores) y `astro build` en una copia aparte, y se leyó el diff completo. Integrado a `main` el 2026-11-29 y comprobado en producción:
+
+| Qué | Resultado |
+| --- | --- |
+| `X-Frame-Options: SAMEORIGIN` y las otras cuatro cabeceras en `/`, `/admin` y una ruta de la API | Presentes |
+| `POST` con `Origin` ajeno a `/api/contact`, `/api/ask`, `/api/feedback` y `/api/assistant-event` | 403 en los cuatro |
+| `/`, `GET /api/feedback` legítimo | 200 |
+| `/admin` sin credenciales | 401 (sin cambios) |
+
+**No verificado en producción:** que `CONTACT_LIMIT` y `FEEDBACK_LIMIT` devuelvan 429 con los cupos elegidos (no se provocó para no afectar al sitio) y que el formulario de contacto real funcione de extremo a extremo con el nuevo filtro de origen. Conviene enviar un mensaje de prueba desde `/contacto` y votar en un artículo.
 
 ## 7. Pendientes
 
@@ -140,4 +153,5 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | --- | --- |
 | 2026-11-28 | Primera versión. TLS mínimo 1.2 y HTTPS forzado en la zona. |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
-| 2026-11-28 | Validación de origen en cuatro POST públicos, límites de contacto y feedback, y protección anti-incrustación con pruebas locales. Pendiente de auditoría y de verificación en producción. |
+| 2026-11-29 | Auditada, aprobada, integrada a `main` y verificada en producción (cabeceras y 403 por origen). |
+| 2026-11-28 | Validación de origen en cuatro POST públicos, límites de contacto y feedback, y protección anti-incrustación con pruebas locales. auditado y aprobado (2026-11-29) y de verificación en producción. |
