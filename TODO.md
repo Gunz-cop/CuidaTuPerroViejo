@@ -8,6 +8,14 @@ Cuando el dueño mencione una idea o algo que no quiere olvidar, regístrala aqu
 
 - [ ] **Revisión del despliegue por el propietario.** Auditoría hecha el 2026-11-29 y desplegado. Falta revisar los bindings `CONTACT_LIMIT` y `FEEDBACK_LIMIT` y sus cupos. La comprobación en producción queda registrada en [seguridad aplicada](docs/seguridad-aplicada.md).
 
+## Diseño de temporada y rediseño con scroll (anotado: 2026-11-30)
+
+En espera: el propietario está con las aplicaciones de seguridad. No arrancar sin su visto bueno.
+
+- [ ] **Skin navideña reutilizable año con año.** Capa encima del diseño actual, sin cambiarlo, que se activa sola del 1 de diciembre al 6 de enero y se apaga sola. Acento rojo arándano y dorado sobre el verde de la marca, en claro y oscuro. Huella del logo con gorro o acebo (iconos geométricos en código, sin dibujar perros). Nieve ligera solo en la cabecera de la portada, respetando `prefers-reduced-motion`. Guirnalda fina bajo la navegación. Franja «Navidad segura para tu perro mayor» con los artículos de petardos, pólvora, temblores y comida casera. Tiene que sobrevivir al rediseño de enero, así que va aislada (tokens y componentes propios), no mezclada en los estilos base.
+- [ ] **Rediseño con animaciones ligadas al scroll, estilo Apple (enero 2027).** Secuencias de fotogramas que avanzan y retroceden con el scroll, en lugar de vídeo, porque el vídeo se traba al retroceder. Evaluar alternativas más ligeras que cientos de imágenes sueltas: secuencia en `<canvas>` con AVIF/WebP precargados por tramos, vídeo codificado solo con fotogramas clave, o capas con `animation-timeline: scroll()` de CSS. Fotogramas generados con fal.ai o Higgsfield (generar un vídeo y extraer los fotogramas da más coherencia que imágenes sueltas). Medir peso en móvil y Core Web Vitals antes de decidir.
+- [ ] **Avisos emergentes que lleven a contenido.** Generar las piezas visuales con fal.ai. Que no sean intersticiales a pantalla completa en móvil: Google los penaliza y pesan en la revisión de AdSense. Preferir una tarjeta lateral o inferior que se cierra fácil.
+
 ## Escritorio administrativo (2026-11-11)
 
 - [x] **Entrega 1: archivo diario de audiencia (2026-11-12). Desplegada:** [PR #176](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/176), merge `51ebd22`; migración 0006 aplicada y verificada (meses intactos); único cron `0 8 * * *`; `AUDIENCE_RECOVERY_TOKEN` ausente; `/` 200, `/admin` 401 y recuperación 401 sin credenciales (verificado por Claude Code el 2026-11-12). Implementación en `feature/admin-archivo-diario`: serie D1 independiente, cierre +48 h compartido con mensual, cron diario con siete días elegibles de reintento y recuperación histórica separada/deshabilitada por defecto. La recuperación requiere su propia autorización; no se ejecutó. Diseño y límites: `docs/admin/archivo-diario.md`; procedimiento preparado: `docs/admin/recuperacion-diaria-procedimiento.md`. Medición real de latencia +1/+24/+48 h pendiente.
