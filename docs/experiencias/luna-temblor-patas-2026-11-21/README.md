@@ -18,6 +18,12 @@ Los temblores no son continuos ni crónicos: aparecen en ciertas ocasiones. Lo q
 
 > Idea práctica para el artículo, salida del propio caso: grabar el episodio con el móvil para enseñarlo al veterinario, porque el temblor intermitente no suele aparecer en la consulta.
 
+**Situación 2: al comer (contada el 2026-11-30).** Mientras come, a Luna le tiemblan principalmente las patas traseras. Come con el plato a nivel del suelo y se queda de pie, «como tensa», con las patas traseras rígidas. El dueño lo compara con los caballos en reposo: están quietos y de repente, «¡pum!», les tiemblan los músculos; algo así se le ve en las patas de atrás. Él se pregunta si es por apoyarse y sostener esa postura rígida. A Luna no le han subido el plato.
+
+**Dakota, en la misma situación.** A Dakota (nacida en 2014, sobrepeso de 20–23 kg y displasia de cadera; ver `../dakota-picadura-abeja-2026-11-11/`) también le tiemblan las patas traseras al comer de pie, y al dueño le parece esperable por su peso y su cadera. Lo que hizo: le subió un poco el plato para que pueda comer incluso sentada, y a veces le pone el comedero cerca de la cama, de modo que llega, se sienta y come bajando solo un poco el cuello.
+
+> Para el artículo: contraste natural entre las dos perras (una con la adaptación del comedero y otra sin ella). Es una observación del dueño, no una prueba de causa; el brief debe tratarlo así.
+
 ## Videos
 
 Copias comprimidas (720p, H.264, sin audio) del clip original IMG_6248, que el dueño envió en dos partes por el límite de tamaño. Los originales (1080p, 29 MB en total, con audio) no se suben al repositorio; los conserva el dueño.
