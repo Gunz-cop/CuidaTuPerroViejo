@@ -245,6 +245,7 @@ Para alcanzar el objetivo de **mínimo 10 artículos por cada pilar de texto**, 
 - [🔒] *Mi perro mayor pierde peso y los análisis salen normales: qué pruebas faltan y cuándo pedir una segunda opinión* (Caso propio: Luna) **[RESERVA PERSONAL — no priorizar ni seleccionar sin petición expresa]**
 - [x] *Mal aliento en perros viejos: causas y cuándo consultar al veterinario* (Publicado — PR #145; publicación confirmada por el propietario el 2026-10-24. URL: `/salud-perros-mayores/mal-aliento-perros-viejos`; brief: `briefings/briefing-mal-aliento-perros-viejos.md`; expediente: `docs/contenido/mal-aliento-perros-viejos/README.md`)
 - [ ] *Limpieza bucal y anestesia en perros ancianos: balanceando riesgos y beneficios de la profilaxis* (Búsqueda GSC)
+- [~] *¿Por qué mi perro tiembla? Lo que significa en un perro mayor y cuándo ir al veterinario* (Redactado el 2026-11-30, texto validado localmente; pendiente de auditoría del artículo, 3 imágenes y videos; `src/content/blog/por-que-tiembla-mi-perro-viejo.mdx`; brief `briefings/briefing-por-que-tiembla-mi-perro-viejo.md`; experiencia propia de Luna, videos reales; primera prueba del método de palabras clave) **[Nuevo - 2026-11-30, elegido con Ubersuggest]**
 - [ ] *Convulsiones y ataques epilépticos en la vejez: causas, riesgos y cómo actuar en una crisis* (Búsqueda GSC)
 - [ ] *Insuficiencia Renal Crónica (IRC) en perros senior: síntomas silenciosos y diagnóstico temprano*
 - [ ] *Enfermedad cardíaca canina: cómo identificar y cuidar a un perro viejo con soplo o tos cardíaca*
@@ -294,7 +295,7 @@ Para alcanzar el objetivo de **mínimo 10 artículos por cada pilar de texto**, 
 - [~] *La importancia de una rutina diaria rígida para perros con disfunción cognitiva* (En Briefing — ver `briefings/briefing-rutina-diaria-perros-disfuncion-cognitiva.md`)
 - [~] *Feromonas, fitoterapia y terapias naturales para calmar la ansiedad geriátrica* (En Briefing — ver `briefings/briefing-feromonas-terapias-naturales-ansiedad-perros-mayores.md`)
 - [x] *Agresividad de aparición tardía en perros mayores: cuándo es dolor y cuándo es deterioro cognitivo* (Publicado — 2026-08-15) **[Nuevo - Tema añadido 2026-08-14, no previsto en el catálogo original]**
-- [~] **[LA-01]** *Miedo a la pólvora en perros mayores: cómo cuidarlo el 24 y el 31 de diciembre* (Redactado y validado — `src/content/blog/miedo-polvora-perros-mayores.mdx`, R3 con reservas cerradas; se marca Publicado tras comprobar la URL pública) **[Nuevo - 2026-10-26: versión latinoamericana de P1-03, con palabra clave, H2 y FAQ propios para no canibalizar el artículo de España]**
+- [x] **[LA-01]** *Miedo a la pólvora en perros mayores: cómo cuidarlo el 24 y el 31 de diciembre* (Redactado y validado — `src/content/blog/miedo-polvora-perros-mayores.mdx`, R3 con reservas cerradas; se marca Publicado tras comprobar la URL pública) **[Nuevo - 2026-10-26: versión latinoamericana de P1-03, con palabra clave, H2 y FAQ propios para no canibalizar el artículo de España]**
 
 ### Pilar 6: Higiene y Hogar para Perros Senior (11 artículos totales propuestos)
 *Estado: 5 artículos implementados y publicados, incluidos ojos/oídos; 6 temas solo en briefing. Publicación de ojos/oídos comprobada en producción el 2026-10-16.*
