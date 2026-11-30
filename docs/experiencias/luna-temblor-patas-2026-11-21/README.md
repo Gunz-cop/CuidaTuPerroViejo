@@ -24,6 +24,18 @@ Los temblores no son continuos ni crónicos: aparecen en ciertas ocasiones. Lo q
 
 > Para el artículo: contraste natural entre las dos perras (una con la adaptación del comedero y otra sin ella). Es una observación del dueño, no una prueba de causa; el brief debe tratarlo así.
 
+Cuando Luna termina de comer y empieza a caminar con normalidad, el temblor de las patas desaparece.
+
+**Situación 3: «bailando conga» mientras la familia come (contada el 2026-11-30).** Cuando la familia come y Luna los mira, le tiembla todo el cuerpo: cuello, cabeza, patas delanteras y traseras. En casa lo llaman en broma «bailar conga». El dueño lo describe como una temblorina «como si realmente tuviera frío», como un perro empapado o recién bañado que tirita. Les da risa porque saben que es porque quiere comer; creen que puede ser algo así como una «adicción» a la comida. No siempre le dan; cuando le dan, son cositas, a veces un poco del propio bocado. El dueño la llama una temblorina «bastante vacilante» (en tono de broma, en sentido costarricense).
+
+**Por qué Luna tiene «carta blanca» con la comida:** tuvo una bajada de peso muy grande (llegó a 13 kg; hoy ronda los 15, según `perro-viejo-se-cree-cachorro.mdx`). Su veterinario les permite darle incluso un poco de lo que ellos comen, siempre que coma y no baje de peso. Ese tema ya está contado en `perro-viejo-se-cree-cachorro.mdx` y `mi-perro-viejo-defeca-mucho-poliquezia.mdx`, los dos con la etiqueta `perros: ["luna", …]`.
+
+> Para el artículo: este episodio da el contraste que más ayuda al lector. Es un temblor de todo el cuerpo ligado a la expectativa de comida, que se interpreta por el contexto y no por el temblor en sí. Sirve para enseñar a anotar cuándo aparece. Cuidado: la explicación («quiere comer») es una interpretación del dueño, no un diagnóstico. El brief debe pedir que el texto lo diga así y que explique qué señales harían pensar en otra cosa (temblor que no cesa al acabar la comida, que aparece sin comida delante, o que se acompaña de decaimiento).
+
+## Antecedentes de Luna útiles para el artículo (ya publicados)
+
+De `perro-viejo-se-cree-cachorro.mdx`: resbalones, a veces se queda a medio camino al echarse o baja de golpe, crujido ocasional, varias caídas de cachorra intentando subir a sitios altos y sospecha de algo en el cuello (sin diagnóstico). Usar solo como contexto, sin vincularlo como causa del temblor.
+
 ## Videos
 
 Copias comprimidas (720p, H.264, sin audio) del clip original IMG_6248, que el dueño envió en dos partes por el límite de tamaño. Los originales (1080p, 29 MB en total, con audio) no se suben al repositorio; los conserva el dueño.
