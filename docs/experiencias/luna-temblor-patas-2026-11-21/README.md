@@ -32,6 +32,12 @@ Cuando Luna termina de comer y empieza a caminar con normalidad, el temblor de l
 
 > Para el artículo: este episodio da el contraste que más ayuda al lector. Es un temblor de todo el cuerpo ligado a la expectativa de comida, que se interpreta por el contexto y no por el temblor en sí. Sirve para enseñar a anotar cuándo aparece. Cuidado: la explicación («quiere comer») es una interpretación del dueño, no un diagnóstico. El brief debe pedir que el texto lo diga así y que explique qué señales harían pensar en otra cosa (temblor que no cesa al acabar la comida, que aparece sin comida delante, o que se acompaña de decaimiento).
 
+**Situación 4: cuando el dueño se le acerca sin hablarle (contada el 2026-11-30).** A veces el dueño se le acerca y Luna «no sabe qué pasa»: se pone nerviosa y empieza a temblar mucho, «como si se estuviera desarmando», como si estuviera realmente asustada. Cuando él le habla, se va calmando poco a poco. El dueño subraya que nunca le pega ni nada parecido; lo atribuye a la incertidumbre de no saber qué va a pasar.
+
+**Temperamento de Luna:** siempre ha sido muy nerviosa. Ejemplo: una vez el viento movía la puerta del baño y ese ruido la ponía nerviosa; se iba a acostar a otra habitación o al cuarto de pilas (lavadero), lejos del ruido. Encaja con lo ya contado de ella en `miedo-petardos-perros-mayores.mdx` y `miedo-polvora-perros-mayores.mdx`.
+
+> Para el artículo: temblor por miedo o incertidumbre que cede cuando la persona le habla. Da pie a una recomendación práctica que sale del caso: anunciarse con la voz antes de acercarse o tocar a un perro mayor, sobre todo si ve u oye peor (comprobar la evidencia sobre pérdida sensorial en el brief, sin atribuírsela a Luna). Enlazar con los artículos de miedo a petardos y pólvora en vez de repetirlos.
+
 ## Antecedentes de Luna útiles para el artículo (ya publicados)
 
 De `perro-viejo-se-cree-cachorro.mdx`: resbalones, a veces se queda a medio camino al echarse o baja de golpe, crujido ocasional, varias caídas de cachorra intentando subir a sitios altos y sospecha de algo en el cuello (sin diagnóstico). Usar solo como contexto, sin vincularlo como causa del temblor.
