@@ -2,6 +2,8 @@
 **Sitio:** cuidatuperroviejo.com | **Pilar:** Salud de Perros Mayores | **Tipo:** Artículo spoke (Astro/MDX)
 
 > [!NOTE]
+> **Publicado:** ✅ 2026-11-30, PR #190 (`main` 5790361), verificado en producción: https://cuidatuperroviejo.com/salud-perros-mayores/por-que-tiembla-mi-perro-viejo
+>
 > **Redacción:** ✅ texto redactado en `src/content/blog/por-que-tiembla-mi-perro-viejo.mdx` el 2026-11-30 (entrega: `docs/contenido/por-que-tiembla-mi-perro-viejo/entrega-redaccion.md`). Pendientes: 3 imágenes y videos.
 >
 > **Producción visual (2026-11-30):** ilustraciones generadas con fal.ai. El modelo generó un **beagle macho** en vez de la hembra pedida; el propietario decidió no regenerar: alt, pies y nombres de archivo van en masculino (`beagle-senior-nervioso-cuidadora-habla.webp`, `beagle-senior-dormido-cuidador-observa.webp`) y los pies de video dicen que el beagle es ilustrativo, no Luna. Uso en `docs/contenido/por-que-tiembla-mi-perro-viejo/uso-fal-ai.md`.
