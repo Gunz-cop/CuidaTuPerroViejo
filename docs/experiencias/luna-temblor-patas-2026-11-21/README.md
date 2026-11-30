@@ -2,7 +2,7 @@
 
 Experiencia propia aportada por el dueño el 2026-11-30. Material de procedencia para el artículo sobre temblores en perros mayores (tema elegido el 2026-11-30 con Ubersuggest: ~4.900 búsquedas/mes en México y ~2.500 en España para el grupo «mi perro tiembla», dificultad SEO 12–26). No publicar sin revisar.
 
-**Estado del relato: en curso.** El dueño va a completar lo que ha observado en otros episodios.
+**Estado del relato: completo (2026-11-30).** Seis situaciones, patrón del temblor y cronología. Falta solo la autorización de uso de los videos.
 
 ## Contexto
 
@@ -12,9 +12,11 @@ Experiencia propia aportada por el dueño el 2026-11-30. Material de procedencia
 
 ## Relato del dueño
 
-Los temblores no son continuos ni crónicos: aparecen en ciertas ocasiones. Lo que más le tiembla son las patas traseras; en este episodio se nota también en las delanteras.
+Los temblores no son continuos ni crónicos: aparecen en ciertas ocasiones. Lo que más le tiembla son las patas traseras; en varias situaciones también las delanteras o todo el cuerpo.
 
-**Episodio grabado (2026-11-21, 9:03 p. m., hora del video):** Luna llegó adonde estaba el dueño y se echó a su lado; lo busca para que la acaricie. Nada más echarse, empezó a temblar. El dueño decidió grabarla para tener evidencia y mostrárselo al veterinario en una futura consulta.
+**Cómo es el temblor, en todas las situaciones:** intermitente. No tiembla cinco o seis minutos seguidos: es un temblor de un segundo, se detiene unos dos segundos, otro temblor de un segundo, otra pausa, y así. Constante en el sentido de que se repite, pero a golpes. El dueño lo describe como un temblor **muscular**, «no un temblor de hueso».
+
+**Situación 1: mientras la acaricia (episodio grabado el 2026-11-21, 9:03 p. m., hora del video).** Luna llega, se sienta frente al dueño y él ya sabe que quiere cariño. Empieza a acariciarla, de repente se echa al suelo, le pone la panza, y empieza a temblar entera: patas delanteras y traseras. El dueño no sabe si es que se pone tensa. Al principio pensó que tenía frío, pero se volvió más constante. No pasa cada vez: más o menos una de cada cinco veces que la acaricia en el día. Empezó hace poco, unos dos meses (≈ septiembre–octubre de 2026). En el episodio grabado, llegó, se echó a su lado buscando caricias y nada más echarse empezó a temblar. El dueño decidió grabarla para tener evidencia y mostrárselo al veterinario en una futura consulta.
 
 > Idea práctica para el artículo, salida del propio caso: grabar el episodio con el móvil para enseñarlo al veterinario, porque el temblor intermitente no suele aparecer en la consulta.
 
@@ -42,8 +44,17 @@ Cuando Luna termina de comer y empieza a caminar con normalidad, el temblor de l
 
 ## Cronología y cambio de lectura
 
-- **Hace al menos un año:** los temblores relacionados con la comida (la «conga») ya existían. En casa les daba risa y lo veían como «una gracia de la perra», un comportamiento propio de ella.
-- **Desde hace unos 3–4 meses (≈ agosto de 2026):** el dueño nota que le tiemblan las patas traseras **dormida**. No sabe si antes ocurría. Junto con el temblor de patas traseras al comer de pie, es lo que le hizo pensar «no, ocupa veterinario». Desde entonces la graba («videillos») para llevarlo a una consulta.
+Fechas aproximadas del dueño:
+
+| Desde | Situación |
+| --- | --- |
+| ≈ finales de 2025 (al menos un año) | Temblor de todo el cuerpo cuando la familia come (la «conga»). En casa daba risa: «uy, vea ese perro, qué frío que tiene». Lo veían como «una gracia de la perra». |
+| ≈ inicios de 2026 | Temblor de patas traseras al comer de pie. |
+| ≈ agosto de 2026 (3–4 meses) | Temblor de patas traseras dormida. No sabe si antes ocurría. |
+| ≈ septiembre–octubre de 2026 (2 meses) | Temblor de todo el cuerpo mientras la acaricia, panza arriba (≈ 1 de cada 5 sesiones de caricias). |
+| Sin fecha | Temblor por nervios cuando el dueño se acerca sin hablarle; Luna siempre ha sido nerviosa. |
+
+El temblor de patas al comer y, sobre todo, el temblor dormida son lo que le hizo pensar «no, ocupa veterinario». Desde entonces la graba («videillos») para llevarlo a una consulta.
 
 **Hipótesis del propio dueño (no son diagnósticos):** algo neurológico; inicio de síntomas de displasia de cadera; debilidad muscular por falta de músculo y grasa después de la gran bajada de peso.
 
@@ -64,13 +75,7 @@ Copias comprimidas (720p, H.264, sin audio) del clip original IMG_6248, que el d
 
 Observación de los fotogramas (1 por segundo), no una valoración veterinaria: en imágenes fijas no se aprecia la amplitud del temblor; sí se ve el contexto, que es **echada y en reposo, junto al dueño**, no de pie ni caminando. Antes de publicar: recortar el encuadre para quitar el pie y el pantalón del dueño.
 
-## Pendiente del relato
+## Pendiente
 
-- Desde cuándo y con qué frecuencia ocurre.
-- En qué otros momentos: al levantarse, después de caminar, de pie, dormida; frío, baño, ruidos.
-- Cómo es: fino o fuerte, si se le doblan las patas, cuánto dura y cómo se le pasa.
-- Si en este episodio estaba despierta o adormilada, y qué pasaba antes (frío esa noche, venía de caminar, de comer).
-- Si se acompaña de decaimiento, quejidos, jadeo, falta de apetito o dificultad para levantarse.
-- Qué han hecho (taparla, cambiarla de postura, caricias) y si algo lo corta.
-- Peso, medicación o suplementos, diagnósticos previos de artrosis o lesiones.
-- Autorización para usar los videos recortados en el artículo.
+- Autorización del dueño para usar los videos recortados en el artículo.
+- Datos que no constan y el artículo no debe inventar: peso actual exacto, medicación o suplementos, diagnósticos de artrosis o lesiones de Luna, y cómo terminó el episodio grabado.
