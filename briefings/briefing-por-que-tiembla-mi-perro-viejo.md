@@ -184,9 +184,9 @@ perros: ["luna", "dakota"]
 * El cuerpo no empieza con `#`. Párrafos de 3 líneas en móvil como máximo. H3 cada 150–200 palabras.
 * Imágenes: `<img src="/images/blog/por-que-tiembla-mi-perro-viejo/{{nombre}}.webp" alt="{{alt}}" width="1200" height="675" loading="lazy" decoding="async" />`.
 * **Videos reales de Luna:** patrón de `perro-viejo-se-cree-cachorro.mdx` (`<video controls muted playsinline preload="metadata" poster="…" width="…" height="…">` + `<source … type="video/mp4" />`), sin audio, con las dimensiones reales del archivo final:
-  - **Clip de caricias:** un solo archivo con los dos tramos unidos (video-01 y luego video-02, mismo episodio), recortado y sin audio. Dimensiones: las del archivo final tras el recorte (como máximo 406 × 720, vertical); se ponen en `width`/`height` con esos valores. Póster: un fotograma del propio clip en el que se vea a Luna entera, exportado a `.webp`. El clip va centrado y con ancho máximo para que en móvil no pase de ~1,2 pantallas (regla de apoyos visuales), en el **H2 1**, H3 «Cómo se ve: fino, fuerte, a golpes», y su pie dice: «Video real de Luna, 11 años, el 21 de noviembre de 2026: tiembla entera, echada, mientras pide caricias». No se presenta como ejemplo del temblor de patas traseras.
-  - **Clip comiendo de pie** (pendiente, D4; horizontal): va en el **H2 3**, con sus dimensiones reales y pie «Video real de Luna comiendo de pie: le tiemblan sobre todo las patas traseras». Si no llega antes de redactar, el H2 3 se escribe sin video y no lo promete.
-  - **Pie y pantalón del dueño:** recortar el encuadre si no corta a Luna. En video-02 las patas delanteras apoyan en su pie: ahí se acepta encuadre parcial o difuminado, según decida el propietario (D5). Autorización de uso: concedida el 2026-11-30.
+  - **Clip de caricias:** retirado por decisión del propietario (2026-11-30): en él apenas se aprecia el temblor.
+  - **Clip comiendo de pie:** publicado en el **H2 3** (`luna-tiembla-comiendo.mp4`, 1280 × 720, 28,6 s, sin audio), unión de IMG_6379 e IMG_6381 del 2026-11-30.
+  - **Pie y pantalón del dueño:** ya no aplica (el clip de caricias se retiró).
 * TOC automático (`PostReader.astro`): no añadir índice.
 
 ---
@@ -374,7 +374,7 @@ No aplica: ningún apoyo requiere un recorte del perro. Un video narrado con voz
 - [ ] 3 `AlertBox`: `info` (intro), `danger` (H2 5), `warning` (H2 6).
 - [ ] 1 `FAQ` con 7 preguntas.
 - [ ] 1 tabla de registro con `TablaApilable label="Registro de episodios de temblor" compacta` (H2 6), con la fila del 2026-11-21 y «no consta» donde falte el dato.
-- [ ] Clip real de Luna comiendo de pie en el H2 3 (D4). El clip de caricias se retiró por decisión del propietario del 2026-11-30 (apenas se aprecia el temblor); la promesa de la introducción la cumple el clip comiendo.
+- [x] Clip real de Luna comiendo de pie en el H2 3 (D4). El clip de caricias se retiró por decisión del propietario del 2026-11-30 (apenas se aprecia el temblor); la promesa de la introducción («El video de Luna es real…») la cumple el clip comiendo.
 - [ ] Enlace a la calculadora de calidad de vida y los enlaces de la Sección 5 (dos spokes del pilar).
 
 **4. Arco documentado:**
@@ -414,8 +414,8 @@ No aplica: ningún apoyo requiere un recorte del perro. Un video narrado con voz
 
 | Recurso | Ubicación | Ruta | Estado | Prueba previa |
 |---|---|---|---|---|
-| Clip real de caricias (video-01 + video-02), recortado, sin audio, 406 × 720, con póster | H2 1 | `/videos/blog/por-que-tiembla-mi-perro-viejo/` | Planificado (originales en `docs/experiencias/…`) | Reproducir en móvil y escritorio. **Comprobar a 390 px que el temblor se ve.** Si no se ve, el pie describe solo el contexto y la postura y no promete ver el temblor, o se pide otro clip al propietario. Comprobar que no se ven el pie ni el pantalón del dueño (o el tratamiento elegido en D5). Altura en móvil ≤ ~1,2 pantallas. |
-| Clip real comiendo de pie (horizontal) | H2 3 | idem | **Pendiente del propietario (D4)** | Mismas pruebas; si no llega, se retira del H2 3 sin prometerlo |
+| Clip real de caricias | — | — | **Retirado** por decisión del propietario (2026-11-30) | — |
+| Clip real de Luna comiendo de pie | H2 3 | `/videos/blog/por-que-tiembla-mi-perro-viejo/luna-tiembla-comiendo.mp4` | **Publicado en la rama** (R3) | Reproducir en móvil real tras el despliegue; el propietario confirma que el temblor se aprecia |
 | Tabla de registro de episodios | H2 6 | En el cuerpo (`TablaApilable`) | Planificado | Ver a 390 y 1366 px, claro y oscuro |
 | 3 ilustraciones | Hero, H2 2, H2 4 | `/images/blog/por-que-tiembla-mi-perro-viejo/` | Planificado; el propietario las genera (ChatGPT o Higgsfield), hero primero como referencia | Comprobación senior a 390 px por rasgo; alt y pie coherentes |
 | 2 videos ilustrativos narrados («cómo grabar», H2 6; «si tiembla dormido», H2 4), con subtítulos y transcripción | H2 4 y H2 6 | `/videos/blog/por-que-tiembla-mi-perro-viejo/` | **Creados** (fal.ai, 2026-11-30); voz aprobada por el propietario | Reproducir con subtítulos en móvil y escritorio |
@@ -425,8 +425,8 @@ No aplica: ningún apoyo requiere un recorte del perro. Un video narrado con voz
 - **D1.** ¿Luna ha tenido decaimiento, falta de apetito, quejidos o dificultad para levantarse en relación con los temblores? Si no consta, el texto no lo afirma ni lo niega.
 - **D2.** Permiso para usar los videos: **concedido el 2026-11-30**.
 - **D3.** Si la consulta veterinaria ocurre antes de publicar, se actualiza el cierre con lo que diga el veterinario (y el brief, con una nota de versión).
-- **D4.** Video comiendo de pie, en horizontal y con las patas traseras enteras: comprometido por el propietario el 2026-11-30; pendiente de recibir.
-- **D5.** Tratamiento del pie del dueño en video-02 si recortarlo corta las patas de Luna: encuadre parcial o difuminado.
+- **D4.** Video comiendo de pie: **recibido** el 2026-11-30 e integrado en el H2 3.
+- **D5.** Ya no aplica: el clip de caricias se retiró.
 
 **Gate editorial antes de publicar:**
 
