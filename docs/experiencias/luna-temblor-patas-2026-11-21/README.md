@@ -77,5 +77,6 @@ Observación de los fotogramas (1 por segundo), no una valoración veterinaria: 
 
 ## Pendiente
 
-- Autorización del dueño para usar los videos recortados en el artículo.
+- ~~Autorización para usar los videos recortados~~: **concedida el 2026-11-30** («Sí»), recortando el pie y el pantalón del dueño.
 - Datos que no constan y el artículo no debe inventar: peso actual exacto, medicación o suplementos, diagnósticos de artrosis o lesiones de Luna, y cómo terminó el episodio grabado.
+- Brief: `briefings/briefing-por-que-tiembla-mi-perro-viejo.md` (2026-11-30).
