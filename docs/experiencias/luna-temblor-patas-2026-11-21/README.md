@@ -2,7 +2,7 @@
 
 Experiencia propia aportada por el dueño el 2026-11-30. Material de procedencia para el artículo sobre temblores en perros mayores (tema elegido el 2026-11-30 con Ubersuggest: ~4.900 búsquedas/mes en México y ~2.500 en España para el grupo «mi perro tiembla», dificultad SEO 12–26). No publicar sin revisar.
 
-**Estado del relato: completo (2026-11-30).** Seis situaciones, patrón del temblor y cronología. Falta solo la autorización de uso de los videos.
+**Estado del relato: completo (2026-11-30).** Cinco situaciones, patrón del temblor y cronología. Falta solo la autorización de uso de los videos.
 
 ## Contexto
 
