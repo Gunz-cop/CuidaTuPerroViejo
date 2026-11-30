@@ -4,6 +4,14 @@ Primera aplicación del [método de palabras clave en prueba](../../seo/metodo-p
 
 Países e IDs: México 2484 · España 2724 · Argentina 2032 · Chile 2152. Son los cuatro países de más tráfico del sitio según el propietario.
 
+## Semillas usadas por país
+
+- México (2484): «perro viejo», «perro anciano»; «síntomas de que un perro va a morir», «eutanasia perro», «cuando dormir a un perro»; «vitaminas para perro», «perro bebe mucha agua», «perro tiembla»; «perro viejo tiembla», «perro mayor tiembla», «perro tiembla patas traseras».
+- España (2724): «perro viejo», «perro mayor», «perro senior»; «síntomas de que un perro va a morir», «eutanasia perro», «perro bebe mucha agua»; «perro tiembla», «perro viejo tiembla patas traseras».
+- Argentina (2032) y Chile (2152): «perro tiembla», «porque mi perro tiembla».
+
+La salida bruta no se guardó (limitación de esta primera prueba). Las cifras «~4.900 en México y ~2.500 en España» del README de la experiencia y de la primera propuesta al propietario son la suma de **todo el grupo temático «mi perro tiembla»** (principal + secundarias); las de abajo separan la principal (2.210 y 810) de las secundarias. Cifra de referencia del artículo: la de la principal.
+
 ## Variante senior
 
 «perro viejo tiembla», «perro mayor tiembla», «porque un perro mayor tiembla», «por qué un perro viejo tiembla»: **0 búsquedas** en México. En España solo «temblor perro mayor» (90, SD 13). Conclusión: la búsqueda real es genérica; el enfoque senior va en título y contenido.

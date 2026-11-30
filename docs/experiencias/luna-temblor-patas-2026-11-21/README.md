@@ -60,6 +60,16 @@ El temblor de patas al comer y, sobre todo, el temblor dormida son lo que le hiz
 
 > Para el artículo: el paso de «es una gracia» a «esto hay que consultarlo» es el arco narrativo. Lo que lo provocó no fue la intensidad sino el contexto nuevo (patas traseras, en reposo y dormida). El brief debe tratar con fuentes la diferencia entre las sacudidas normales del sueño y un temblor que conviene consultar, sin decir cuál es el caso de Luna. Las hipótesis del dueño pueden aparecer como las preguntas que se hizo y que llevará a la consulta, nunca como causa.
 
+## Aclaraciones del dueño (2026-11-30, tras la auditoría R1 del brief)
+
+Respuestas literales a cinco preguntas, depuradas solo en la forma:
+
+1. **¿La «conga» se le pasa cuando terminan de comer o retiran la comida?** «Sí, deja de temblar.»
+2. **¿Comprobó si era frío cuando tiembla con las caricias (taparla, etc.)?** «No, pero hay un patrón. Le pasa incluso estando en su cama.» No hubo comprobación de abrigo; lo que el dueño observa es que ocurre también cuando está en su cama, no solo en el piso.
+3. **¿Le habla a propósito antes de acercarse, por lo que pasa con ella?** «Sí, le hablo y [la] chineo» (chinear: mimar, en Costa Rica). Lo hace a propósito: le habla y la mima.
+4. **¿Qué hace cuando tiembla dormida?** «No la despierto.»
+5. **Video comiendo de pie:** se compromete a grabarla comiendo de pie, en horizontal y con las patas traseras enteras, el mismo 2026-11-30. Pendiente de recibir.
+
 ## Antecedentes de Luna útiles para el artículo (ya publicados)
 
 De `perro-viejo-se-cree-cachorro.mdx`: resbalones, a veces se queda a medio camino al echarse o baja de golpe, crujido ocasional, varias caídas de cachorra intentando subir a sitios altos y sospecha de algo en el cuello (sin diagnóstico). Usar solo como contexto, sin vincularlo como causa del temblor.

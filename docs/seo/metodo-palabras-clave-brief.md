@@ -33,3 +33,14 @@ La plantilla del brief ya tiene «Keyword principal» y cinco «Keywords secunda
 | Fecha | Etapa | Observación / ajuste |
 |---|---|---|
 | 2026-11-30 | Brief de temblores | Primera aplicación. Datos en `docs/contenido/por-que-tiembla-mi-perro-viejo/palabras-clave-2026-11-30.md`. |
+| 2026-11-30 | Auditoría R1 del brief | Tabla verificable sin volver a consultar Ubersuggest (lo mejor de la prueba). Faltaban las semillas y la salida bruta (semillas añadidas a posteriori; la salida bruta no se guardó). Cifra de referencia por grupo sin definir (se aclara: principal frente a grupo temático). Dos casos sin regla: búsqueda genérica igual a la principal («mi perro tiembla», se fusiona) y FAQ que copia un término «con cuidado» (se prohíbe). Una secundaria de matiz clínico («en reposo») puede empujar a un diagnóstico del caso: ubicarla en la sección de definición. |
+
+### Ajustes propuestos tras la R1 (pendientes de decidir al final de la prueba)
+
+- Guardar semillas por país y la salida bruta de Ubersuggest en la carpeta del artículo.
+- Una sola cifra de referencia por grupo, con su definición (variantes incluidas).
+- Búsqueda genérica con la misma intención que la principal: se fusiona con ella y se anota.
+- Términos «con cuidado»: no aparecen en títulos ni preguntas del FAQ.
+- La principal va en el primer párrafo (no necesariamente la primera frase), para no chocar con abrir con la historia.
+- Vigilar que una secundaria no arrastre el texto hacia un encuadre clínico del caso real.
+
