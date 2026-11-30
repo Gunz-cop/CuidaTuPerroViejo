@@ -34,6 +34,7 @@ La plantilla del brief ya tiene «Keyword principal» y cinco «Keywords secunda
 |---|---|---|
 | 2026-11-30 | Brief de temblores | Primera aplicación. Datos en `docs/contenido/por-que-tiembla-mi-perro-viejo/palabras-clave-2026-11-30.md`. |
 | 2026-11-30 | Auditoría R1 del brief | Tabla verificable sin volver a consultar Ubersuggest (lo mejor de la prueba). Faltaban las semillas y la salida bruta (semillas añadidas a posteriori; la salida bruta no se guardó). Cifra de referencia por grupo sin definir (se aclara: principal frente a grupo temático). Dos casos sin regla: búsqueda genérica igual a la principal («mi perro tiembla», se fusiona) y FAQ que copia un término «con cuidado» (se prohíbe). Una secundaria de matiz clínico («en reposo») puede empujar a un diagnóstico del caso: ubicarla en la sección de definición. |
+| 2026-11-30 | Auditoría R2 del brief | Observaciones de R1 atendidas. Nuevas: las semillas se guardaron después (en la próxima prueba, guardarlas al consultar); regla «una vez» frente a FAQ (se permite repetir en una pregunta del FAQ si la pregunta lo pide); vigilar qué material del caso comparte sección con una palabra clave de matiz clínico. |
 
 ### Ajustes propuestos tras la R1 (pendientes de decidir al final de la prueba)
 
