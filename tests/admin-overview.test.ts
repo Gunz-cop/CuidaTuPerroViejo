@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { overviewQueries, loadOverview } from '../src/lib/admin/overview';
-import { requireAdmin } from '../src/lib/admin/access';
+import { guardAdmin } from '../src/lib/admin/access';
+import { asRequest, env, makeFixture, sign } from './helpers/access-jwt';
 
 const now = new Date('2026-11-11T00:00:01Z');
 test('agregados SQL reales: límites UTC, producción, consultas repetidas y moderación', () => {
@@ -42,22 +43,18 @@ test('sin binding y fallos parciales nunca se convierten en ceros ni filtran err
   assert.equal(result.messages.data?.quarantine, 0);
 });
 
-const request = (authorization?: string) => new Request('https://example.com/admin', {headers: authorization ? {authorization} : {}});
-const basic = 'Basic ' + btoa('admin:fixture');
-test('autenticación cerrada sin secretos, inválida, ausente y válida', async () => {
-  for (const header of [undefined, 'Basic invalid!', 'Bearer x', 'Basic ' + btoa('admin:wrong')]) {
-    const response = await requireAdmin(request(header), {CONTACT_ADMIN_USER:'admin', CONTACT_ADMIN_PASSWORD:'fixture'});
-    assert.equal(response?.status, 401);
-    assert.match(response!.headers.get('Cache-Control')!, /no-store/);
-    assert.ok(response!.headers.get('WWW-Authenticate'));
-  }
-  assert.equal((await requireAdmin(request(basic), {}))?.status,401);
-  assert.equal(await requireAdmin(request(basic), {CONTACT_ADMIN_USER:'admin',CONTACT_ADMIN_PASSWORD:'fixture'}), null);
+const request = (token?: string) => asRequest(token);
+test('autenticación cerrada sin configuración, sin JWT y con JWT válido', async () => {
+  const fx = await makeFixture();
+  const token = await sign({ key: fx.privateKey });
+  assert.equal((await guardAdmin(request(), env, { keys: fx.keys }))?.status, 403);
+  assert.equal((await guardAdmin(request(token), {}, { keys: fx.keys }))?.status, 503);
+  assert.equal(await guardAdmin(request(token), env, { keys: fx.keys }), null);
 });
 test('rate limit bloquea y falla de forma cerrada', async () => {
   for (const broken of [false, true]) {
     const ADMIN_LIMIT = {async limit() { if (broken) throw Error('down'); return {success:false}; }} as RateLimit;
-    const response = await requireAdmin(request(basic), {ADMIN_LIMIT});
+    const response = await guardAdmin(request(), {...env, ADMIN_LIMIT});
     assert.equal(response?.status, broken ? 503 : 429);
     assert.match(response!.headers.get('Cache-Control')!, /no-store/);
   }

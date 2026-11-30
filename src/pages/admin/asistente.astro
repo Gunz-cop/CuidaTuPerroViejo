@@ -2,25 +2,12 @@
 // Panel de uso del asistente IA. Lee las tablas de
 // migrations/0003_assistant_metrics.sql y está protegido igual que el resto de /admin.
 import { env } from 'cloudflare:workers';
-import { hashIp, hasValidBasicAuth, unauthorizedResponse } from '../../lib/contact/security';
+import { guardAdmin } from '../../lib/admin/access';
 
 export const prerender = false;
 
-if (env.ADMIN_LIMIT) {
-  const ip = Astro.request.headers.get('cf-connecting-ip') || 'unknown';
-  const key = await hashIp(ip, env.CONTACT_IP_HASH_SALT || 'admin-rate-limit');
-  const outcome = await env.ADMIN_LIMIT.limit({ key });
-  if (!outcome.success) {
-    return new Response('Demasiadas solicitudes. Inténtalo de nuevo en un minuto.', {
-      status: 429,
-      headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' },
-    });
-  }
-}
-
-if (!hasValidBasicAuth(Astro.request, env.CONTACT_ADMIN_USER, env.CONTACT_ADMIN_PASSWORD)) {
-  return unauthorizedResponse();
-}
+const denied = await guardAdmin(Astro.request, env);
+if (denied) return denied;
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 
