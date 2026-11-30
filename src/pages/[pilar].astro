@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleByline from '../components/ArticleByline.astro';
 import AuthorNote from '../components/AuthorNote.astro';
 import { buildSrcset } from '../utils/image';
+import { allowInlineStyle } from '../lib/csp-inline';
 
 export async function getStaticPaths() {
   const pilaresEntries = await getCollection('pilares');
@@ -276,11 +277,11 @@ const modernSignalCards = modernConfig.signalCards;
 const modernRelatedTitle = modernConfig.relatedTitle;
 const modernRelatedDescription = modernConfig.relatedDescription;
 
-const hideHeroCSS = heroImage
+const hideHeroCSS = await allowInlineStyle(Astro.csp, heroImage
   ? `.content-body img[src="${heroImage}"],
      .content-body p:has(> img[src="${heroImage}"]) { display: none !important; }
      .content-body p:has(> img[src="${heroImage}"]) + p:has(> em:only-child) { display: none !important; }`
-  : '';
+  : '');
 ---
 
 <BaseLayout

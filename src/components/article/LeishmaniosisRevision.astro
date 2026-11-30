@@ -1,4 +1,13 @@
 ---
+import { allowInlineStyle } from '../../lib/csp-inline';
+const noscriptCss = await allowInlineStyle(Astro.csp, `
+    @media screen and (max-width:640px) {
+      [data-leish-revision] .lv-board,[data-leish-revision] .lv-intro { display:none!important; }
+      [data-leish-revision] .lv-panels li { padding:.35rem 0!important; }
+      [data-leish-revision] .lv-panels h4 { font-size:.95rem!important; line-height:1.3!important; }
+      [data-leish-revision] .lv-panels p { font-size:.85rem!important; line-height:1.45!important; }
+    }
+`);
 const uid = `leish-revision-${crypto.randomUUID().slice(0, 8)}`;
 const image = '/images/blog/leishmaniosis-perros-mayores/mestizo-senior-recorte-perfil-v4';
 const steps = [
@@ -53,14 +62,7 @@ const steps = [
 </section>
 
 <noscript>
-  <style is:inline>
-    @media screen and (max-width:640px) {
-      [data-leish-revision] .lv-board,[data-leish-revision] .lv-intro { display:none!important; }
-      [data-leish-revision] .lv-panels li { padding:.35rem 0!important; }
-      [data-leish-revision] .lv-panels h4 { font-size:.95rem!important; line-height:1.3!important; }
-      [data-leish-revision] .lv-panels p { font-size:.85rem!important; line-height:1.45!important; }
-    }
-  </style>
+  <style is:inline set:html={noscriptCss} />
 </noscript>
 
 <script>

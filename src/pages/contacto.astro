@@ -7,6 +7,10 @@ export const prerender = true;
 const title = "Contacto | Cuida tu perro viejo";
 const description = "¿Tienes dudas sobre el cuidado de tu perro senior? Escríbenos y resolveremos tus preguntas. Formulario de contacto directo.";
 const turnstileSiteKey = env.TURNSTILE_SITE_KEY || import.meta.env.TURNSTILE_SITE_KEY;
+// Turnstile solo se permite en esta página (CSP por página, no global).
+Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
+Astro.csp?.insertDirective('frame-src https://challenges.cloudflare.com');
+Astro.csp?.insertDirective('connect-src https://challenges.cloudflare.com');
 ---
 
 <BaseLayout title={title} description={description}>

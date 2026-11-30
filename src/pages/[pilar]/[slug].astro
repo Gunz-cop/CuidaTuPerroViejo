@@ -1,4 +1,5 @@
 ---
+import { allowInlineStyle } from '../../lib/csp-inline';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -114,11 +115,11 @@ const blogPostingSchema = {
 };
 
 // CSS para ocultar la heroImage dentro del body del post (evita imagen duplicada)
-const hideHeroCSS = heroImage
+const hideHeroCSS = await allowInlineStyle(Astro.csp, heroImage
   ? `.content-body img[src="${heroImage}"],
      .content-body p:has(> img[src="${heroImage}"]) { display: none !important; }
      .content-body p:has(> img[src="${heroImage}"]) + p:has(> em:only-child) { display: none !important; }`
-  : '';
+  : '');
 ---
 
 <BaseLayout

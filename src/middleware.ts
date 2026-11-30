@@ -19,6 +19,9 @@ const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', 'geolocation=(), microphone=(), camera=()'],
   ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
+  // Parte de la CSP que no puede ir en <meta>. La política de scripts y estilos
+  // (con hashes por página) la emite Astro en cada HTML; ver astro.config.mjs.
+  ['Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"],
 ];
 
 function withSecurityHeaders(response: Response): Response {

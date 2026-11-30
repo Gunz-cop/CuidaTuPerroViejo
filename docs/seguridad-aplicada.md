@@ -5,7 +5,7 @@ Registro vivo de los controles de seguridad que **ya están aplicados** en `cuid
 - **Referencia:** OWASP ASVS 5.0. Los capítulos se citan de forma orientativa; todavía no hay una matriz formal requisito por requisito.
 - **Alcance:** este repo (sitio Astro y Worker `cuidatuperroviejo`) y la zona `cuidatuperroviejo.com` de Cloudflare.
 - **Regla de mantenimiento:** quien cambie un control (en el repo o en la zona) actualiza la tabla y la fecha en la misma tarea. Lo no comprobado va en «Sin verificar», nunca en las tablas de arriba.
-- **Última revisión completa:** 2026-11-28. Origen: lectura del código y de la API de Cloudflare ese día.
+- **Última revisión completa:** 2026-11-28 (la CSP de §3b es posterior: 2026-11-30, pendiente de auditoría). Origen: lectura del código y de la API de Cloudflare ese día.
 
 ## 1. Zona de Cloudflare (`cuidatuperroviejo.com`)
 
@@ -54,12 +54,53 @@ Se aplican en `src/middleware.ts` (`SECURITY_HEADERS`) a las respuestas del Work
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | Geolocalización, micrófono y cámara desactivados |
 | `X-Frame-Options` | `SAMEORIGIN` en `SECURITY_HEADERS` y `public/_headers`. Implementado el 2026-11-28, auditado y aprobado (2026-11-29) |
-| `Content-Security-Policy` | **No definida** |
+| `Content-Security-Policy` (cabecera) | `frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'`. Implementada el 2026-11-30 en la rama `seguridad/ctpv-csp`, **pendiente de auditoría, sin desplegar**. Va en `SECURITY_HEADERS` y en `public/_headers` |
+| `Content-Security-Policy` (`<meta>` en cada HTML) | Política de scripts, estilos y orígenes, con hashes por página; ver §3b |
 | Respuestas privadas del panel | `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow` y `Referrer-Policy: no-referrer` (`privateHeaders`) |
 
 Antes de este cambio en el repo, se comprobó con `curl -I` el 2026-11-28 en la página principal: aparecen HSTS, `nosniff`, `Referrer-Policy` y `Permissions-Policy`; no aparecen CSP ni `X-Frame-Options`.
 
 Desde el 2026-11-28, `tests/security-headers.test.ts` comprueba las cabeceras en la respuesta del middleware y en la regla global de `public/_headers`. auditado y aprobado (2026-11-29).
+
+## 3b. Content-Security-Policy (2026-11-30, rama `seguridad/ctpv-csp`, pendiente de auditoría, sin desplegar)
+
+**Estado:** implementada y probada en local; **no está en producción**. `script-src` ya no lleva `'unsafe-inline'` ni `'unsafe-eval'` (antes no había CSP).
+
+**Cómo se entrega.** Las páginas son HTML estático servido por Cloudflare sin pasar por el Worker, así que una cabecera con hashes por página no es posible. Por eso hay dos piezas que se combinan (el navegador aplica ambas):
+
+1. `<meta http-equiv="content-security-policy">` que genera Astro (`security.csp` en `astro.config.mjs`, SHA-256) en cada HTML, con los hashes de esa página.
+2. Cabecera HTTP con lo que `<meta>` no admite (`frame-ancestors`) más `base-uri`, `object-src` y `form-action`. Sale del Worker (`src/middleware.ts`, también en `/api/*` y `/admin`) y de `public/_headers` para los estáticos.
+
+| Directiva | Valor | Motivo |
+| --- | --- | --- |
+| `default-src` | `'self'` | Base restrictiva |
+| `script-src` | `'self'`, hashes SHA-256 (de Astro y de los scripts en línea propios), `https://static.cloudflareinsights.com`, `https://pagead2.googlesyndication.com`, `https://ep2.adtrafficquality.google`, `https://fundingchoicesmessages.google.com` | Beacon de Cloudflare (decisión del dueño: permitir); cargador de AdSense y lo que éste pide al ejecutarse |
+| `script-src-attr` | no definida: hereda `script-src`, así que `on*=` y `javascript:` quedan bloqueados | |
+| `style-src-elem` | `'self'`, `https://fonts.googleapis.com`, hashes | Hojas de fuentes y estilos en línea hasheados |
+| `style-src-attr` | `'unsafe-inline'` | **Deuda que queda:** hay ~555 atributos `style=""` en el HTML (plantillas y valores dinámicos). No afecta a `<style>` ni `<link>`. Un atributo `style` inyectado sí se aplicaría; no ejecuta código |
+| `img-src` | `'self'`, `data:`, `https://pagead2.googlesyndication.com`, `https://ep1.adtrafficquality.google` | Imágenes propias, SVG en `data:` y píxel de calidad de AdSense |
+| `font-src` | `'self'`, `https://fonts.gstatic.com` | Google Fonts |
+| `connect-src` | `'self'`, `https://cloudflareinsights.com`, `https://pagead2.googlesyndication.com`, `https://ep1.adtrafficquality.google` (+ `https://challenges.cloudflare.com` solo en `/contacto`) | Beacon y AdSense |
+| `frame-src` | `https://googleads.g.doubleclick.net`, `https://tpc.googlesyndication.com`, `https://ep2.adtrafficquality.google`, `https://www.google.com` (+ `https://challenges.cloudflare.com` solo en `/contacto`) | AdSense; Turnstile |
+| `media-src`, `manifest-src`, `worker-src` | `'self'` | Vídeos y Pagefind propios |
+| `object-src` / `base-uri` / `form-action` | `'none'` / `'self'` / `'self'` | Cabecera y `<meta>` |
+| `frame-ancestors` | `'self'` (solo en cabecera) | Equivale a `X-Frame-Options: SAMEORIGIN` |
+
+Sin comodines. Turnstile solo se autoriza en `/contacto` (`Astro.csp.insertScriptResource`/`insertDirective` en la propia página).
+
+**Cambios de código para cumplirla (sin tocar contenido, SEO ni diseño):**
+
+- Scripts en línea: el de modo oscuro y el de activación de las hojas de fuentes viven en `src/lib/inline-scripts.mjs` y su hash se calcula desde el mismo texto. Los scripts del menú móvil y del adaptador WebMCP pasaron a scripts procesados por Astro.
+- `onload="this.media='all'"` de las hojas de Google Fonts (98 apariciones) → atributo `data-async-css` y un script con hash.
+- `onsubmit="return false"` (2 formularios: calculadora de edad y constructor de procesionaria) → `addEventListener('submit', preventDefault)`.
+- Estilos `is:inline` (tabla compacta, `<noscript>` de leishmaniosis y CSS para ocultar la imagen principal repetida) → `set:html` con hash por página (`src/lib/csp-inline.ts`).
+- **Hueco de Astro que se cubre aparte:** Astro 7.2 no hashea los estilos de componentes que solo se importan desde MDX ni los `<style>` dentro de expresiones de plantilla (afectaba a ~20 páginas: el navegador los bloqueaba). `scripts/csp-complete-hashes.mjs`, integración de `astro build`, añade a la `<meta>` los hashes de todos los `<script>` y `<style>` en línea del HTML ya generado (solo contenido del repo). `tests/csp.test.ts` comprueba que no falte ninguno.
+
+**Pruebas (`tests/csp.test.ts`, necesita el build):** sin `'unsafe-inline'`/`'unsafe-eval'` en scripts (el único `'unsafe-inline'` es `style-src-attr`); sin comodines ni esquemas abiertos; orígenes externos exactos por directiva; Turnstile solo en `/contacto`; todo `<script>` y `<style>` en línea con su hash; ningún HTML con `on*=` ni `javascript:`; cabecera en middleware y `_headers`.
+
+**Verificación en navegador (Chromium, `astro preview` con el Worker real, 2026-11-30):** 49 páginas × 1280 y 390 px (98 cargas, 1031 clics en controles, menú, tema, buscador), calculadora de edad, calidad de vida, selector de movilidad, constructor de procesionaria, asistente, formulario de contacto y 404: **0 eventos `securitypolicyviolation` y 0 errores CSP de consola**. Inyecciones de prueba bloqueadas: `<script>` en línea, `onerror`, `javascript:`, `eval`, `new Function`, script y `iframe` externos, `fetch` a origen ajeno y `<style>` inyectado. Los scripts de prueba no están en el repo.
+
+**Sin CSP de scripts/estilos (documentado):** respuestas que no son HTML (JSON de `/api/*`, `llms.txt`, `/agent-*`, `/.well-known/*`, ficheros de `public/`, PDF): llevan solo la cabecera de arriba; no ejecutan scripts. Las páginas SSR del panel (`/admin/*`) son HTML de Astro con su propia `<meta>`: sin scripts ni manejadores en línea y estilos procesados; **no se pudieron renderizar en el navegador** (exigen el JWT de Access), ver «Sin verificar».
 
 ## 4. Panel de administración (`/admin`, `/api/admin`)
 
@@ -157,7 +198,7 @@ Revisó un auditor independiente de quien implementó (implementó Codex; audita
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
 
 1. ~~Sustituir el acceso Basic del panel por Cloudflare Access~~: implementado el 2026-11-30 en la rama `seguridad/ctpv-access`, **auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (§4b).
-2. Definir una política `Content-Security-Policy` para el sitio.
+2. ~~Definir una política `Content-Security-Policy` para el sitio~~: implementada en la rama `seguridad/ctpv-csp` (§3b), **pendiente de auditoría, sin desplegar**. Queda la deuda de `style-src-attr 'unsafe-inline'` (atributos `style=""`) y, tras desplegar, vigilar AdSense (ver «Sin verificar»).
 3. **Revisar registros DNS heredados:** `ftp` y `mail` (CNAME al raíz), registros `_caldav` y `_carddav`, y un `ip4:91.223.82.72` en el SPF que autoriza una IP del hosting anterior. Si ya no se usan, quitarlos reduce superficie. No se tocó nada en esta ronda.
 4. ~~Desactivar `workers_dev` y `preview_urls`~~: hecho en la misma rama (§4b): **auditada y aprobada; desplegada y verificada en producción el 2026-11-30**.
 5. Añadir Dependabot y un paso de revisión de dependencias al CI (`audit:*` en `package.json` son auditorías de contenido, no de dependencias).
@@ -199,6 +240,9 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - Protección de la rama `main` y accesos al repositorio en GitHub.
 - Escaneo completo (ASVS por requisito, pruebas de intrusión o análisis de dependencias). Está por decidir si se hace.
 
+- **CSP, solo comprobable en producción tras desplegar:** (a) inyecciones de Cloudflare en el HTML (el beacon de Web Analytics; cualquier otra inyección del borde, como Rocket Loader o Email Obfuscation si estuvieran activas, sería un script en línea sin hash y se bloquearía); (b) la caché de borde del HTML con la `<meta>` nueva; (c) Safari y Firefox (se probó solo Chromium); (d) que el beacon `static.cloudflareinsights.com` se cargue y envíe a `cloudflareinsights.com`; (e) **AdSense**: los orígenes de Google se midieron contra el cargador real desde esta máquina (`show_ads_impl.js` revisión `m202611110101`), pero el cargador cambia de versión y puede pedir otros orígenes o no mostrar anuncios aquí; no se vio un anuncio renderizado. Si tras el despliegue Search Console/AdSense avisan o hay violaciones, ajustar la lista (no añadir comodines sin decidirlo); (f) Turnstile en `/contacto`: local no hay `TURNSTILE_SITE_KEY`, así que no se vio el widget; el origen y el `frame-src`/`connect-src` salen de la documentación de Cloudflare, no de una prueba; (g) las páginas `/admin/*` (renderizadas por el Worker) con la `<meta>` y sus estilos, hasta que el dueño abra el panel; (h) que Pagefind funcione sin `'wasm-unsafe-eval'` en Safari y Firefox (en Chromium funciona: el WASM corre en un Worker cuya respuesta no lleva `script-src`).
+- La directiva `report-uri`/`report-to` no está configurada: las violaciones en producción no se recogen en ningún sitio.
+
 ## Historial
 
 | Fecha | Cambio |
@@ -209,3 +253,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Validación de origen en cuatro POST públicos, límites de contacto y feedback, y protección anti-incrustación con pruebas locales. auditado y aprobado (2026-11-29) y de verificación en producción. |
 | 2026-11-30 | Panel con Cloudflare Access: guarda única `guardAdmin` con verificación del JWT (`jose`), retirada de Basic Auth del código, `workers_dev` y `preview_urls` desactivados. **auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (rama `seguridad/ctpv-access`). |
 | 2026-11-30 | `seguridad/ctpv-access` auditada de forma independiente (sin bloqueantes) e integrada a `main`; aplicación de Access creada en Cloudflare; alias `workers.dev` cerrado. Verificado en producción sin credenciales. Falta el inicio de sesión real del dueño. |
+| 2026-11-30 | CSP sin `'unsafe-inline'` en `script-src` (hashes de Astro más integración `csp-complete-hashes`, cabecera con `frame-ancestors`, Turnstile solo en `/contacto`), reescritura de `on*=` y estilos en línea, `tests/csp.test.ts`. Rama `seguridad/ctpv-csp`: **pendiente de auditoría, sin desplegar**. |
