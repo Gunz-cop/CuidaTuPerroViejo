@@ -4,6 +4,8 @@
 > [!NOTE]
 > **Redacción:** ✅ texto redactado en `src/content/blog/por-que-tiembla-mi-perro-viejo.mdx` el 2026-11-30 (entrega: `docs/contenido/por-que-tiembla-mi-perro-viejo/entrega-redaccion.md`). Pendientes: 3 imágenes y videos.
 >
+> **Producción visual (2026-11-30):** ilustraciones generadas con fal.ai. El modelo generó un **beagle macho** en vez de la hembra pedida; el propietario decidió no regenerar: alt, pies y nombres de archivo van en masculino (`beagle-senior-nervioso-cuidadora-habla.webp`, `beagle-senior-dormido-cuidador-observa.webp`) y los pies de video dicen que el beagle es ilustrativo, no Luna. Uso en `docs/contenido/por-que-tiembla-mi-perro-viejo/uso-fal-ai.md`.
+>
 > **Estado:** v2.1, 2026-11-30. Corrige la auditoría R1 (NO APTO: 1 P0, 5 P1, 9 P2; `docs/contenido/por-que-tiembla-mi-perro-viejo/auditoria-brief-r1.md`). Pendiente de auditoría R2 en otra sesión (quedan dos rondas). Primera aplicación del [método de palabras clave en prueba](../docs/seo/metodo-palabras-clave-brief.md): la tabla de palabras clave de la Sección 1 es intencional.
 >
 > **Historial:** v1 (2026-11-30, `7372572`) → R1 NO APTO → v2 (`d2d11c9`) → R2 APTO CON RESERVAS (`docs/contenido/por-que-tiembla-mi-perro-viejo/auditoria-brief-r2.md`) → v2.1 (este archivo): corrige solo los 4 P1 y los P2 de la R2, línea por línea. Cambios: hechos de Luna limitados al expediente y a las aclaraciones del dueño del 2026-11-30; el paso «por qué pasa» se plantea como posibilidades que separará el veterinario; matices de F1, F2, F3, F7 y F8; tabla de registro con el episodio fechado; plan y gate de videos rehechos; prompts 2 y 3 completos; decisiones de palabras clave anotadas.

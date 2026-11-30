@@ -6,7 +6,7 @@ Precios: los que devolvió la API de precios de fal ese día. Son estimaciones: 
 
 | # | Fecha | Modelo (endpoint) | Para qué | Parámetros | request_id | Coste estimado |
 |---|---|---|---|---|---|---|
-| 1 | 2026-11-30 | `google/nano-banana-2.1` | Hero: beagle mayor comiendo mientras la graban | 1 imagen, 16:9, 1K | `01a22c58-e80c-73d2-bb41-7639968b4d58` | Ver panel (tarifa «1 unit») |
+| 1 | 2026-11-30 | `google/nano-banana-2.1` | Hero: beagle mayor comiendo (el modelo lo generó macho) mientras la graban | 1 imagen, 16:9, 1K | `01a22c58-e80c-73d2-bb41-7639968b4d58` | Ver panel (tarifa «1 unit») |
 | 2 | 2026-11-30 | `google/nano-banana-2.1/edit` | Imagen 2 (H2 2): cuidadora le habla, con la hero como referencia | 1 imagen, 16:9, 1K | `01a22c59-ae7c-7e33-a96a-64d67bd6842f` | Ver panel |
 | 3 | 2026-11-30 | `google/nano-banana-2.1/edit` | Imagen 3 (H2 4): dormida, cuidador anota, con la hero como referencia | 1 imagen, 16:9, 1K | `01a22c59-fbcf-7182-beef-373d6d1f5e13` | Ver panel |
 | 4 | 2026-11-30 | `alibaba/wan-3.0-prime/image-to-video` | Clip animado de la hero (comiendo) | 5 s, 720p, sin audio | `01a22c5b-18f5-7510-8f5e-bcd0537bdcf4` | ≈ 0,25 USD (0,05 USD/s) |
@@ -26,8 +26,8 @@ Precios: los que devolvió la API de precios de fal ese día. Son estimaciones: 
 
 ## Revisión visual (propia, no del propietario)
 
-- Senior a tamaño móvil (390 px): hero, canas en hocico y cara blanqueada visibles, lomo y cuartos traseros delgados, postura prudente: sí. Imagen 2: sí. Imagen 3: sí (dormida, ojos cerrados). Misma perra en las tres.
+- Senior a tamaño móvil (390 px): hero, canas en hocico y cara blanqueada visibles, lomo y cuartos traseros delgados, postura prudente: sí. Imagen 2: sí. Imagen 3: sí (dormida, ojos cerrados). Mismo perro en las tres. El modelo generó un **beagle macho**, no la hembra que pedía el brief; el propietario decidió el 2026-11-30 no regenerar y ajustar alt y pies en masculino. Archivos renombrados: `beagle-senior-nervioso-cuidadora-habla`, `beagle-senior-dormido-cuidador-observa`.
 - Manos, móvil y libreta sin deformaciones visibles; sin texto ni logotipos.
-- Detalle aceptado: en la imagen 3 el cuidador mira la libreta más que a la perra.
+- Detalle aceptado: en la imagen 3 el cuidador mira la libreta más que al perro.
 - En los clips, la cámara de Wan abrió un poco el encuadre respecto a la imagen fija; el corte entre clip y paneo es visible pero no confuso.
 - **No escuché el audio** (no puedo reproducirlo aquí): se comprobó duración, pausas y sincronía de subtítulos con `silencedetect`. **Pendiente: que el propietario escuche las dos voces** y confirme acento y naturalidad.
