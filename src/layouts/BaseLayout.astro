@@ -5,6 +5,7 @@ import CanineAiAssistant from '../components/CanineAiAssistant.astro';
 import AgentToolsScript from '../components/AgentToolsScript.astro';
 import SiteSearch from '../components/SiteSearch.astro';
 import { mobileImageFor } from '../utils/image';
+import { ASYNC_STYLES_SCRIPT, ADSENSE_LOADER_SCRIPT } from '../lib/inline-scripts.mjs';
 
 interface Props {
   title: string;
@@ -106,12 +107,13 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href={textFontsURL} media="print" onload="this.media='all'" />
-    <link rel="stylesheet" href={materialSymbolsURL} media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href={textFontsURL} media="print" data-async-css />
+    <link rel="stylesheet" href={materialSymbolsURL} media="print" data-async-css />
     <noscript>
       <link rel="stylesheet" href={textFontsURL} />
       <link rel="stylesheet" href={materialSymbolsURL} />
     </noscript>
+    <script is:inline set:html={ASYNC_STYLES_SCRIPT} />
     <style is:global>
       :root {
         --color-bg-base: #faf9f4; /* Marfil base Stitch */
@@ -416,7 +418,7 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
       }
     </style>
     <slot name="head" />
-    <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>
+    <script is:inline set:html={ADSENSE_LOADER_SCRIPT} />
   </head>
   <body class={`bg-brand-bg text-brand-text transition-colors duration-200 antialiased min-h-screen relative flex flex-col justify-between overflow-x-hidden selection:bg-brand-accent selection:text-white ${isAsistenteIaPage ? 'path-asistente-ia' : ''}`}>
     <a href="#main-content" class="sr-only fixed left-4 top-4 z-[100] rounded-xl bg-brand-primary px-4 py-3 font-bold text-white focus:not-sr-only focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/30">

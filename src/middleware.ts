@@ -19,6 +19,9 @@ const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', 'geolocation=(), microphone=(), camera=()'],
   ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
+  // Solo protecciones que no tocan scripts, estilos ni anuncios (ver src/lib/csp-report-only.mjs).
+  // La política de scripts va en Report-Only desde public/_headers y no bloquea nada.
+  ['Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"],
 ];
 
 function withSecurityHeaders(response: Response): Response {

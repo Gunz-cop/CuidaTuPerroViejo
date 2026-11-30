@@ -133,7 +133,7 @@ const lavadoChecks = [
       </header>
       <p class="lead">Toca lo que sepas; lo que no, déjalo. Nada se envía ni se guarda.</p>
 
-      <form class="builder" onsubmit="return false">
+      <form class="builder">
         <fieldset>
           <legend>1. ¿Qué ocurrió?</legend>
           <div class="chips" data-field="que" data-single>
@@ -189,6 +189,10 @@ const lavadoChecks = [
 
 <script>
   type Cleanup = () => void;
+  // Sin onsubmit en línea (CSP): evita el envío nativo de cualquier formulario del constructor.
+  document.addEventListener('submit', (event) => {
+    if ((event.target as HTMLElement | null)?.closest?.('.builder')) event.preventDefault();
+  });
   const live = new Map<HTMLElement, Cleanup>();
 
   function initRuta(root: HTMLElement): Cleanup {

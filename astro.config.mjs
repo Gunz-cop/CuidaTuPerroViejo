@@ -6,6 +6,7 @@ import sitemap from '@astrojs/sitemap';
 import { discoveryIntegration } from './scripts/agent-readiness/discovery.mjs';
 import { projectionIntegration } from './scripts/agent-readiness/projection.mjs';
 import { agentApiIntegration } from './scripts/agent-readiness/agent-api.mjs';
+import { cspReportOnlyIntegration } from './scripts/csp-report-only.mjs';
 import { pagefindIntegration } from './scripts/pagefind-integration.mjs';
 import {
   externalLinks,
@@ -75,6 +76,7 @@ export default defineConfig({
     projectionIntegration(),
     agentApiIntegration(),
     pagefindIntegration(),
+    cspReportOnlyIntegration(),
   ],
   markdown: {
     processor: satteri({ hastPlugins: [externalLinks] })
@@ -85,6 +87,10 @@ export default defineConfig({
     remoteBindings: false
   }),
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    // Que Astro no deje scripts de página como archivos aparte: con la política
+    // Report-Only ('strict-dynamic') un <script src> en el HTML se informaría
+    // como violación y cada script en línea lleva su hash (scripts/csp-report-only.mjs).
+    build: { assetsInlineLimit: 1024 * 1024 }
   }
 });

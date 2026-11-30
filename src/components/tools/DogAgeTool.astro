@@ -36,7 +36,7 @@ const dogSvg = `<svg class="dat__dog" viewBox="0 0 200 180">
 <section id="calculadora" class="dat" aria-labelledby="dat-title" data-stage="senior">
   <div class="dat__grid">
     <!-- Formulario -->
-    <form class="dat__card dat__form" id="dat-form" onsubmit="return false">
+    <form class="dat__card dat__form" id="dat-form">
       <p class="dat__kicker">Calculadora gratuita</p>
       <h2 id="dat-title" class="dat__title">Calcula su edad</h2>
 
@@ -325,6 +325,8 @@ const dogSvg = `<svg class="dat__dog" viewBox="0 0 200 180">
   const root = document.querySelector<HTMLElement>('.dat');
   const $ = <T,>(id: string) => document.getElementById(id) as T | null;
   const form = $<HTMLFormElement>('dat-form');
+  // Sin onsubmit en línea (CSP): evita el envío nativo del formulario.
+  form?.addEventListener('submit', (event) => event.preventDefault());
   const nameInput = $<HTMLInputElement>('dat-name');
   const years = $<HTMLInputElement>('dat-years');
   const months = $<HTMLSelectElement>('dat-months');
