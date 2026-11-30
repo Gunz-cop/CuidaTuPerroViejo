@@ -68,7 +68,7 @@ Respuestas literales a cinco preguntas, depuradas solo en la forma:
 2. **¿Comprobó si era frío cuando tiembla con las caricias (taparla, etc.)?** «No, pero hay un patrón. Le pasa incluso estando en su cama.» No hubo comprobación de abrigo; lo que el dueño observa es que ocurre también cuando está en su cama, no solo en el piso.
 3. **¿Le habla a propósito antes de acercarse, por lo que pasa con ella?** «Sí, le hablo y [la] chineo» (chinear: mimar, en Costa Rica). Lo hace a propósito: le habla y la mima.
 4. **¿Qué hace cuando tiembla dormida?** «No la despierto.»
-5. **Video comiendo de pie:** se compromete a grabarla comiendo de pie, en horizontal y con las patas traseras enteras, el mismo 2026-11-30. Pendiente de recibir.
+5. **Video comiendo de pie:** recibido el 2026-11-30 (dos clips, ver tabla de videos).
 
 ## Antecedentes de Luna útiles para el artículo (ya publicados)
 
@@ -76,12 +76,14 @@ De `perro-viejo-se-cree-cachorro.mdx`: resbalones, a veces se queda a medio cami
 
 ## Videos
 
-Copias comprimidas (720p, H.264, sin audio) del clip original IMG_6248, que el dueño envió en dos partes por el límite de tamaño. Los originales (1080p, 29 MB en total, con audio) no se suben al repositorio; los conserva el dueño.
+Copias comprimidas (720p, H.264, sin audio). Videos 01 y 02: clip original IMG_6248, que el dueño envió en dos partes por el límite de tamaño. Los originales (1080p, 29 MB en total, con audio) no se suben al repositorio; los conserva el dueño.
 
 | Archivo | Duración | Qué muestra |
 | --- | --- | --- |
 | `video-01.mp4` | 6,3 s | Primer plano de los cuartos traseros; Luna echada y enroscada sobre piso de cerámica, pegada a la pierna del dueño. Al final, plano abierto de lado con una pata delantera junto al pie del dueño. |
 | `video-02.mp4` | 10,5 s | Cabeza y patas delanteras; Luna de lado, quieta, ojos entrecerrados, patas delanteras apoyadas en el pie del dueño. Aspecto tranquilo, sin signos visibles de queja ni tensión. |
+| `video-03-comiendo-lado.mp4` | 14,6 s | IMG_6379, 2026-11-30, 9:48 a. m. Luna come de pie del plato, en el suelo, junto a una reja; plano lateral del cuerpo entero. Hacia los 5 s pasa por delante la cola de un gato. |
+| `video-04-comiendo-patas-traseras.mp4` | 14 s | IMG_6381, 2026-11-30, 9:49 a. m. Primer plano desde atrás y de lado de los cuartos traseros mientras come. |
 
 Observación de los fotogramas (1 por segundo), no una valoración veterinaria: en imágenes fijas no se aprecia la amplitud del temblor; sí se ve el contexto, que es **echada y en reposo, junto al dueño**, no de pie ni caminando. Antes de publicar: recortar el encuadre para quitar el pie y el pantalón del dueño.
 
