@@ -63,3 +63,7 @@ Auditoría independiente del artículo (`auditar-articulo-blog`) en otra sesión
 - Dos videos ilustrativos con voz y subtítulos, idea del propietario: «cómo grabar» (H2 6) y «si tiembla dormido» (H2 4), con transcripción plegada. Uso y costes en `uso-fal-ai.md`.
 - Siguen pendientes los videos reales de Luna (clip de caricias, D5; clip comiendo de pie, D4).
 - Decisiones del propietario aplicadas: título de la caja de peligro «Llama al veterinario ahora si tiembla y además…» y «Todavía no le hemos pedido cita: toca hacerlo» en el H2 5.
+
+## Actualización 2026-11-30: hoja de registro en PDF
+
+Pedido del propietario. `public/descargas/hoja-registro-temblores-perros.pdf` (1 página, A4 apaisado, 38 KB), generado con Chromium (Playwright `page.pdf`) desde `docs/contenido/por-que-tiembla-mi-perro-viejo/pdf/hoja-registro-temblores.html`. Contenido tomado del artículo: caja de alarma idéntica a la `AlertBox danger`, «qué observar», «cómo grabarlo» y la tabla de registro con la fila de ejemplo de Luna y 7 filas vacías. Enlazado con `download` en el H3 «Anota el contexto». Revisado en imagen a 70 ppp: cabe en una página, sin cortes. Sin prueba de impresión física ni en tamaño Carta.
