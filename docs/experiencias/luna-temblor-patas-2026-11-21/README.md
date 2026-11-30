@@ -38,6 +38,17 @@ Cuando Luna termina de comer y empieza a caminar con normalidad, el temblor de l
 
 > Para el artículo: temblor por miedo o incertidumbre que cede cuando la persona le habla. Da pie a una recomendación práctica que sale del caso: anunciarse con la voz antes de acercarse o tocar a un perro mayor, sobre todo si ve u oye peor (comprobar la evidencia sobre pérdida sensorial en el brief, sin atribuírsela a Luna). Enlazar con los artículos de miedo a petardos y pólvora en vez de repetirlos.
 
+**Situación 5: dormida (contada el 2026-11-30).** Luna está dormida tranquilamente y le empiezan a temblar las patas traseras, sin despertarse. Es lo que más ha llamado la atención del dueño y lo que lo llevó a empezar a grabarla.
+
+## Cronología y cambio de lectura
+
+- **Hace al menos un año:** los temblores relacionados con la comida (la «conga») ya existían. En casa les daba risa y lo veían como «una gracia de la perra», un comportamiento propio de ella.
+- **Desde hace unos 3–4 meses (≈ agosto de 2026):** el dueño nota que le tiemblan las patas traseras **dormida**. No sabe si antes ocurría. Junto con el temblor de patas traseras al comer de pie, es lo que le hizo pensar «no, ocupa veterinario». Desde entonces la graba («videillos») para llevarlo a una consulta.
+
+**Hipótesis del propio dueño (no son diagnósticos):** algo neurológico; inicio de síntomas de displasia de cadera; debilidad muscular por falta de músculo y grasa después de la gran bajada de peso.
+
+> Para el artículo: el paso de «es una gracia» a «esto hay que consultarlo» es el arco narrativo. Lo que lo provocó no fue la intensidad sino el contexto nuevo (patas traseras, en reposo y dormida). El brief debe tratar con fuentes la diferencia entre las sacudidas normales del sueño y un temblor que conviene consultar, sin decir cuál es el caso de Luna. Las hipótesis del dueño pueden aparecer como las preguntas que se hizo y que llevará a la consulta, nunca como causa.
+
 ## Antecedentes de Luna útiles para el artículo (ya publicados)
 
 De `perro-viejo-se-cree-cachorro.mdx`: resbalones, a veces se queda a medio camino al echarse o baja de golpe, crujido ocasional, varias caídas de cachorra intentando subir a sitios altos y sospecha de algo en el cuello (sin diagnóstico). Usar solo como contexto, sin vincularlo como causa del temblor.
