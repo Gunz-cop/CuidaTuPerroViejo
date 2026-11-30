@@ -56,3 +56,10 @@ Total de imágenes pendientes: **3** (hero incluida). Los marcadores de video so
 ## Siguiente paso
 
 Auditoría independiente del artículo (`auditar-articulo-blog`) en otra sesión. Máximo tres rondas.
+
+## Actualización 2026-11-30: recursos generados con fal.ai
+
+- Las 3 ilustraciones ya existen (`public/images/blog/por-que-tiembla-mi-perro-viejo/`).
+- Dos videos ilustrativos con voz y subtítulos, idea del propietario: «cómo grabar» (H2 6) y «si tiembla dormido» (H2 4), con transcripción plegada. Uso y costes en `uso-fal-ai.md`.
+- Siguen pendientes los videos reales de Luna (clip de caricias, D5; clip comiendo de pie, D4).
+- Decisiones del propietario aplicadas: título de la caja de peligro «Llama al veterinario ahora si tiembla y además…» y «Todavía no le hemos pedido cita: toca hacerlo» en el H2 5.
