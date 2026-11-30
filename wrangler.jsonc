@@ -6,6 +6,8 @@
     "enabled": true
   },
   "main": "./src/worker.ts",
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_flags": [
     "global_fetch_strictly_public",
     "nodejs_compat"
@@ -36,7 +38,9 @@
   "triggers": { "crons": ["0 8 * * *"] },
   "vars": {
     "CF_ANALYTICS_ACCOUNT_ID": "972ab3666747a93c084965dd4585d4cc",
-    "CF_ANALYTICS_SITE_TAG": "5642920ab9f443fca3a7c9e006f3788f"
+    "CF_ANALYTICS_SITE_TAG": "5642920ab9f443fca3a7c9e006f3788f",
+    "ACCESS_TEAM_DOMAIN": "https://long-base-d235.cloudflareaccess.com",
+    "ACCESS_AUD": "841c344a27865fd2b1c616a8c43bb525f19073dbc8c0a44e4451c93b53f83320"
   },
   "ai": {
     "binding": "AI"
