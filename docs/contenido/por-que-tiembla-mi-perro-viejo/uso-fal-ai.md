@@ -30,4 +30,4 @@ Precios: los que devolvió la API de precios de fal ese día. Son estimaciones: 
 - Manos, móvil y libreta sin deformaciones visibles; sin texto ni logotipos.
 - Detalle aceptado: en la imagen 3 el cuidador mira la libreta más que al perro.
 - En los clips, la cámara de Wan abrió un poco el encuadre respecto a la imagen fija; el corte entre clip y paneo es visible pero no confuso.
-- **No escuché el audio** (no puedo reproducirlo aquí): se comprobó duración, pausas y sincronía de subtítulos con `silencedetect`. **Pendiente: que el propietario escuche las dos voces** y confirme acento y naturalidad.
+- No escuché el audio (no puedo reproducirlo aquí): se comprobó duración, pausas y sincronía de subtítulos con `silencedetect`. **El propietario escuchó los dos videos el 2026-11-30: «Se ve y escucha bien».**

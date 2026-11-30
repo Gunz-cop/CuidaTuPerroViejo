@@ -418,7 +418,8 @@ No aplica: ningún apoyo requiere un recorte del perro. Un video narrado con voz
 | Clip real comiendo de pie (horizontal) | H2 3 | idem | **Pendiente del propietario (D4)** | Mismas pruebas; si no llega, se retira del H2 3 sin prometerlo |
 | Tabla de registro de episodios | H2 6 | En el cuerpo (`TablaApilable`) | Planificado | Ver a 390 y 1366 px, claro y oscuro |
 | 3 ilustraciones | Hero, H2 2, H2 4 | `/images/blog/por-que-tiembla-mi-perro-viejo/` | Planificado; el propietario las genera (ChatGPT o Higgsfield), hero primero como referencia | Comprobación senior a 390 px por rasgo; alt y pie coherentes |
-| Video narrado con voz | — | — | **No prometido**; idea a decidir al final | — |
+| 2 videos ilustrativos narrados («cómo grabar», H2 6; «si tiembla dormido», H2 4), con subtítulos y transcripción | H2 4 y H2 6 | `/videos/blog/por-que-tiembla-mi-perro-viejo/` | **Creados** (fal.ai, 2026-11-30); voz aprobada por el propietario | Reproducir con subtítulos en móvil y escritorio |
+| Hoja de registro en PDF (pedido del propietario, 2026-11-30) | H2 6, «Anota el contexto» | `/descargas/hoja-registro-temblores-perros.pdf` | **Creada** | Abrir, 1 página A4 y Carta, caja de alarma igual a la del artículo |
 
 **Decisiones pendientes del propietario (no bloquean la auditoría del brief):**
 - **D1.** ¿Luna ha tenido decaimiento, falta de apetito, quejidos o dificultad para levantarse en relación con los temblores? Si no consta, el texto no lo afirma ni lo niega.
