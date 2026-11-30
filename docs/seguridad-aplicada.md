@@ -41,7 +41,7 @@ Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 
 | Secretos fuera del repo: `CONTACT_IP_HASH_SALT`, `TURNSTILE_SECRET_KEY`. `CONTACT_ADMIN_USER` y `CONTACT_ADMIN_PASSWORD` siguen en Cloudflare pero **el código ya no los lee** (2026-11-30; el dueño puede borrarlos tras verificar el panel) | Worker de Cloudflare | Aplicado (nombres confirmados en el código; valores no revisables) |
 | `main` despliega a producción mediante Cloudflare Workers Builds | `AGENTS.md` | Aplicado |
 | CI en GitHub Actions (`ci.yml`) y línea base de IndexNow (`sdi-baseline.yml`) | `.github/workflows/` | Aplicado |
-| URL `workers.dev` y vistas previas: `"workers_dev": false` y `"preview_urls": false` | `wrangler.jsonc` | Implementado el 2026-11-30, **pendiente de auditoría y sin desplegar** (ver §4b). Hasta desplegar, el alias sigue activo |
+| URL `workers.dev` y vistas previas: `"workers_dev": false` y `"preview_urls": false` | `wrangler.jsonc` | Implementado el 2026-11-30, **auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (ver §4b). El alias `cuidatuperroviejo.g1721m.workers.dev` pasó de 401 a **404** en todas las rutas del panel y en `/` |
 
 ## 3. Cabeceras de seguridad (en el repo)
 
@@ -76,9 +76,9 @@ Estado **desplegado** (hasta que se integre la rama `seguridad/ctpv-access`; ver
 
 Comprobado: `https://cuidatuperroviejo.com/admin` responde 401 sin credenciales.
 
-## 4b. Panel con Cloudflare Access (2026-11-30, pendiente de auditoría y sin desplegar)
+## 4b. Panel con Cloudflare Access (2026-11-30, desplegado y verificado)
 
-Implementado en la rama `seguridad/ctpv-access`. **Pendiente de auditoría y sin desplegar**: no pasar a la tabla de «aplicado» hasta que un auditor independiente lo apruebe y se despliegue.
+Implementado en la rama `seguridad/ctpv-access`; **auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (ver «Auditoría y verificación» al final de esta sección). La aplicación de Access en Cloudflare la creó el revisor el 2026-11-30 a petición del dueño.
 
 **Flujo (dos capas):**
 
@@ -111,6 +111,13 @@ Pruebas: `tests/admin-access.test.ts` (par RSA generado en la prueba: JWT válid
 **Riesgo y reversión:** si la verificación del JWT fallara (por ejemplo un `ACCESS_AUD` equivocado o las claves de Access inaccesibles), el panel queda **inaccesible** (falla cerrado: 403 o 503), nunca abierto. Reversión: revertir el commit de integración (vuelve Basic Auth; los secretos siguen en Cloudflare) y, si hace falta, reactivar `workers_dev`. Mientras tanto, la aplicación de Access del borde se puede dejar o pausar sin afectar al código antiguo.
 
 **Efecto en herramientas:** `scripts/admin/verify-preview.py` y los procedimientos de `docs/admin/` que describen Basic (por ejemplo la recuperación diaria) quedan **obsoletos** hasta que se actualicen: las llamadas desde un script necesitarían un JWT de Access (p. ej. un token de servicio, que la guarda actual **no** admite porque exige `sub` no vacío). No se tocaron en esta tarea.
+
+
+**Auditoría y verificación (2026-11-30).** Revisó un auditor distinto de quien implementó. Se ejecutaron `npm test` (195 de 195), `npm run check` (0 errores), `npm run types:worker` (sin diferencias) y `astro build` (genera `workers_dev: false`, `preview_urls: false`, las variables de Access y los cinco límites intactos). Se escribieron 8 baterías de ataque propias contra `guardAdmin` con claves generadas en la prueba: algoritmo `none`, HS256 firmado con la clave pública como secreto (PEM y JWK), ES256, otra clave con el mismo `kid`, payload manipulado, emisor con barra o distinto, audiencia distinta o en array, `exp` y `nbf`, falta de `sub` o de `nbf`, cabecera ausente o con prefijo `Bearer`, solo el correo, Basic Auth antiguo, solo la cookie, configuración inválida (503 incluso con JWT válido), mutaciones de origen cruzado y límite evaluado primero: todas pasan. Con el Worker real construido, sin cabecera, con basura, con solo el correo o con Basic Auth da 403 en las rutas del panel, y un JWT con todos los claims correctos firmado con una clave ajena da 403 con `ERR_JWKS_NO_MATCHING_KEY`. Las seis rutas del panel pasan por la guarda (la API de días a través de `handleRecovery`) y no queda rastro del Basic Auth.
+
+Comprobado en producción tras desplegar (sin credenciales): las seis rutas del panel redirigen al login de Access; el alias `workers.dev` responde 404 en `/`, `/admin`, `/admin/contact-messages` y `/api/admin/contact-messages/1`; el sitio público, `/api/feedback`, `/llms.txt` y el filtro de origen de `/api/contact` (403) siguen igual.
+
+**Decisión del dueño (2026-11-30):** no usa la recuperación diaria ni los scripts contra el panel (`recover-days`, `scripts/admin/*`), y abre el panel como mucho una vez por semana. Por eso no se creó un *service token* de Access. **`docs/admin/` y `scripts/admin/verify-preview.py` siguen describiendo Basic Auth y están obsoletos**; si algún día se necesitaran, haría falta un service token con su política y adaptar la guarda (los tokens de servicio no traen `sub`).
 
 ## 5. Endpoints públicos
 
@@ -149,10 +156,10 @@ Revisó un auditor independiente de quien implementó (implementó Codex; audita
 
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
 
-1. ~~Sustituir el acceso Basic del panel por Cloudflare Access~~: implementado el 2026-11-30 en la rama `seguridad/ctpv-access`, **pendiente de auditoría y sin desplegar** (§4b).
+1. ~~Sustituir el acceso Basic del panel por Cloudflare Access~~: implementado el 2026-11-30 en la rama `seguridad/ctpv-access`, **auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (§4b).
 2. Definir una política `Content-Security-Policy` para el sitio.
 3. **Revisar registros DNS heredados:** `ftp` y `mail` (CNAME al raíz), registros `_caldav` y `_carddav`, y un `ip4:91.223.82.72` en el SPF que autoriza una IP del hosting anterior. Si ya no se usan, quitarlos reduce superficie. No se tocó nada en esta ronda.
-4. ~~Desactivar `workers_dev` y `preview_urls`~~: en la misma rama (§4b), pendiente de auditoría y sin desplegar.
+4. ~~Desactivar `workers_dev` y `preview_urls`~~: hecho en la misma rama (§4b): **auditada y aprobada; desplegada y verificada en producción el 2026-11-30**.
 5. Añadir Dependabot y un paso de revisión de dependencias al CI (`audit:*` en `package.json` son auditorías de contenido, no de dependencias).
 6. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*` y `/admin`). Hoy no hay ninguna.
 
@@ -179,9 +186,9 @@ Este sitio envía `Strict-Transport-Security` con `includeSubDomains` en el repo
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
 - En producción, la cabecera `X-Frame-Options` en assets y respuestas del Worker, el rechazo por origen en los cuatro POST nuevos y el funcionamiento de `CONTACT_LIMIT` y `FEEDBACK_LIMIT` con los cupos configurados. Las pruebas locales de los endpoints usan bindings simulados.
-- Aplicaciones y políticas de Cloudflare Access (el token no mostró ese permiso). La aplicación de Access del panel la creó el dueño; su política y su cobertura de rutas **no se verificaron** desde aquí.
-- El panel funcionando con el JWT real de producción: las pruebas usan un par RSA propio; no se ha probado contra Access real ni contra `/cdn-cgi/access/certs` de producción.
-- Que `jose` y `createRemoteJWKSet` funcionen en el runtime de Workers de producción (el build compila, pero no se desplegó ni se probó con `wrangler dev` y un Access real).
+- La **política** de Access del panel (qué correo admite) no se imprime ni se escribe en el repo; se copió de la de Vet24-cr. Su cobertura de rutas sí se verificó (ver §4b).
+- Entrar al panel **con una persona**: se comprobó que el Worker descarga las claves reales de Access y rechaza un JWT forjado con todos los claims correctos (`ERR_JWKS_NO_MATCHING_KEY`), pero **no se hizo un inicio de sesión real** (código por correo). Lo comprobará el dueño abriendo `/admin` en un navegador.
+- Que `jose` y `createRemoteJWKSet` funcionen con un JWT **válido** en el runtime de producción: en `wrangler dev` con las claves reales se comprobó el camino de rechazo, no el de aceptación.
 - Que el alias `workers.dev` deje de responder tras desplegar `workers_dev: false`.
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
 - El uso de `escapeHtml` en cada vista del panel (los textos de contacto son entrada de usuarios no confiables).
@@ -200,4 +207,5 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
 | 2026-11-29 | Auditada, aprobada, integrada a `main` y verificada en producción (cabeceras y 403 por origen). |
 | 2026-11-28 | Validación de origen en cuatro POST públicos, límites de contacto y feedback, y protección anti-incrustación con pruebas locales. auditado y aprobado (2026-11-29) y de verificación en producción. |
-| 2026-11-30 | Panel con Cloudflare Access: guarda única `guardAdmin` con verificación del JWT (`jose`), retirada de Basic Auth del código, `workers_dev` y `preview_urls` desactivados. **Pendiente de auditoría y sin desplegar** (rama `seguridad/ctpv-access`). |
+| 2026-11-30 | Panel con Cloudflare Access: guarda única `guardAdmin` con verificación del JWT (`jose`), retirada de Basic Auth del código, `workers_dev` y `preview_urls` desactivados. **auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (rama `seguridad/ctpv-access`). |
+| 2026-11-30 | `seguridad/ctpv-access` auditada de forma independiente (sin bloqueantes) e integrada a `main`; aplicación de Access creada en Cloudflare; alias `workers.dev` cerrado. Verificado en producción sin credenciales. Falta el inicio de sesión real del dueño. |
