@@ -12,3 +12,9 @@ Corrige quien redactó, no el auditor. Base: `auditoria-articulo-r2.md`.
 | R2 P2-3 (PDF) | Caja de alarma igual a la del artículo («no responde como siempre», «Si no estás seguro, llama»); ejemplo con año y «No consta»; el artículo dice «una fila de ejemplo y siete para rellenar». Probado también en Carta apaisado: cabe en 1 página. |
 | R2 P2-4 | Alt de la imagen 3: «sentado a su lado, anota en una libreta». La manta del video «dormido» se mantiene (decisión del propietario si quiere regenerar). |
 | R2 P2-5 | Brief §11 con los videos narrados y el PDF como creados; `uso-fal-ai.md` con la escucha del propietario. |
+
+## Decisiones del propietario (2026-11-30, tras la R2)
+
+1. **Voz del video «dormido»:** no se cambia. En palabras del propietario: «No es incoherencia, la urgencia está implícita y se entiende». Se mantiene «consulta pronto con tu veterinario» en voz, subtítulo y transcripción.
+2. **Portada:** no se regenera («El perro se ve bien, no acepto el cambio»). Aceptación expresa del propietario frente al P1-2 de la R2. Se corrige solo el alt, que decía «de cara blanca»: ahora «de hocico canoso».
+3. **Videos de Luna:** el propietario grabará hoy a Luna comiendo de pie (D4). Ese clip irá en el H2 3 y cumple la promesa de la introducción. El clip de caricias (D5) se retira del plan: marcador del H2 1 quitado; en él apenas se aprecia el temblor (R1 P1-5).

@@ -374,7 +374,7 @@ No aplica: ningún apoyo requiere un recorte del perro. Un video narrado con voz
 - [ ] 3 `AlertBox`: `info` (intro), `danger` (H2 5), `warning` (H2 6).
 - [ ] 1 `FAQ` con 7 preguntas.
 - [ ] 1 tabla de registro con `TablaApilable label="Registro de episodios de temblor" compacta` (H2 6), con la fila del 2026-11-21 y «no consta» donde falte el dato.
-- [ ] Clip real de caricias en el H2 1; clip comiendo de pie en el H2 3 solo si llegó (D4).
+- [ ] Clip real de Luna comiendo de pie en el H2 3 (D4). El clip de caricias se retiró por decisión del propietario del 2026-11-30 (apenas se aprecia el temblor); la promesa de la introducción la cumple el clip comiendo.
 - [ ] Enlace a la calculadora de calidad de vida y los enlaces de la Sección 5 (dos spokes del pilar).
 
 **4. Arco documentado:**
