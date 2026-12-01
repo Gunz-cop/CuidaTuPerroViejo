@@ -10,7 +10,8 @@ import {
   buildReportOnlyPolicy,
   reportOnlyHeadersBlock,
 } from '../src/lib/csp-report-only.mjs';
-import { ADSENSE_CLIENT, ADSENSE_LOADER_SCRIPT } from '../src/lib/inline-scripts.mjs';
+import { readFileSync as readSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { scriptsOf } from '../scripts/csp-report-only.mjs';
 
 const envModule = 'data:text/javascript,export const env = { CONTACT_IP_HASH_SALT: "test-salt" }';
@@ -84,14 +85,18 @@ test('public/_headers y el middleware solo envían la CSP que no bloquea scripts
 
 // ── Cargador de AdSense ─────────────────────────────────────────────────────
 
-test('el cargador de AdSense conserva URL, client, async y crossorigin', () => {
-  assert.equal(ADSENSE_CLIENT, 'ca-pub-5094917394495886');
-  assert.match(ADSENSE_LOADER_SCRIPT, /https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-5094917394495886'/);
-  assert.match(ADSENSE_LOADER_SCRIPT, /s\.async = true/);
-  assert.match(ADSENSE_LOADER_SCRIPT, /s\.crossOrigin = 'anonymous'/);
-  const layout = read('src/layouts/BaseLayout.astro');
-  assert.doesNotMatch(layout, /<script[^>]*src="https:\/\/pagead2/, 'ya no hay etiqueta estática de AdSense');
-  assert.equal(layout.match(/ADSENSE_LOADER_SCRIPT/g)?.length, 2, 'import + una sola inserción');
+test('la etiqueta de AdSense del layout es idéntica, byte a byte, a la de main', () => {
+  const tag = (text: string) => text.split('\n').filter((l) => l.includes('pagead2.googlesyndication.com'));
+  const current = tag(readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8'));
+  assert.equal(current.length, 1);
+  assert.equal(current[0].trim(), '<script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>');
+  // Comparación con main solo si el repositorio lo tiene a mano (en CI con clon superficial puede faltar).
+  try {
+    const onMain = tag(execFileSync('git', ['show', 'origin/main:src/layouts/BaseLayout.astro'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    assert.deepEqual(current, onMain);
+  } catch (error) {
+    if (error instanceof assert.AssertionError) throw error;
+  }
 });
 
 test('scriptsOf distingue en línea, externos y bloques de datos', () => {
