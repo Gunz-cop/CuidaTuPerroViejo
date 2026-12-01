@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { hashIp } from '../../lib/contact/security';
 import {
   ACCEPTED_TYPES,
+  MAX_REPORTS_LOGGED,
   isKnownFirstPartyNoise,
   parseCspReports,
   readBodyLimited,
@@ -41,9 +42,8 @@ export const POST: APIRoute = async ({ request }) => {
     } catch {
       return reply(400);
     }
-    for (const violation of parseCspReports(payload)) {
-      if (!isKnownFirstPartyNoise(violation)) console.log(JSON.stringify(violation));
-    }
+    const relevant = parseCspReports(payload).filter((violation) => !isKnownFirstPartyNoise(violation));
+    for (const violation of relevant.slice(0, MAX_REPORTS_LOGGED)) console.log(JSON.stringify(violation));
   } catch {
     // Un informe perdido no es un error para el navegador.
   }

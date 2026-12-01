@@ -10,15 +10,12 @@
 //    Ver docs/seguridad-aplicada.md §3b.
 
 export const CSP_REPORT_PATH = '/api/csp-report';
-export const CSP_REPORT_GROUP = 'csp-endpoint';
 
 // Cabecera que bloquea. frame-ancestors repite lo que ya hace X-Frame-Options:
 // SAMEORIGIN. base-uri y object-src son los que la propia Google incluye en su
 // política recomendada para AdSense. NO lleva script-src, default-src ni
 // style-src: nada de lo que cargue AdSense depende de esta cabecera.
 export const ENFORCED_CSP = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'";
-
-export const REPORTING_ENDPOINTS = `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`;
 
 /** Política Report-Only a partir de los hashes (`sha256-…` en base64) de los scripts en línea propios. */
 export function buildReportOnlyPolicy(hashes) {
@@ -30,21 +27,19 @@ export function buildReportOnlyPolicy(hashes) {
     // form-action solo se mide: los marcos de anuncios que heredan la política
     // (about:blank, srcdoc) podrían enviar formularios a destinos de Google.
     "form-action 'self'",
+    // Solo report-uri: con report-to presente Chrome lo prefiere y deja de usar report-uri,
+    // y la entrega por report-to no se pudo verificar (solo funciona sobre HTTPS).
     `report-uri ${CSP_REPORT_PATH}`,
-    `report-to ${CSP_REPORT_GROUP}`,
   ].join('; ');
 }
 
 // Cloudflare ignora una línea de _headers de más de 2000 caracteres.
 export const HEADERS_LINE_LIMIT = 2000;
 
-/** Bloque de public/_headers que se añade al build: cabecera Report-Only y su destino de informes. */
+/** Bloque que el build añade a _headers: la cabecera Report-Only (con su report-uri). */
 export function reportOnlyHeadersBlock(hashes) {
   const policy = buildReportOnlyPolicy(hashes);
-  const lines = [
-    `  Content-Security-Policy-Report-Only: ${policy}`,
-    `  Reporting-Endpoints: ${REPORTING_ENDPOINTS}`,
-  ];
+  const lines = [`  Content-Security-Policy-Report-Only: ${policy}`];
   const tooLong = lines.find((l) => l.length > HEADERS_LINE_LIMIT);
   return { block: ['/*', ...lines].join('\n') + '\n', policy, tooLong: Boolean(tooLong), length: Math.max(...lines.map((l) => l.length)) };
 }

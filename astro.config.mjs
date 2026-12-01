@@ -87,10 +87,6 @@ export default defineConfig({
     remoteBindings: false
   }),
   vite: {
-    plugins: [tailwindcss()],
-    // Que Astro no deje scripts de página como archivos aparte: con la política
-    // Report-Only ('strict-dynamic') un <script src> en el HTML se informaría
-    // como violación y cada script en línea lleva su hash (scripts/csp-report-only.mjs).
-    build: { assetsInlineLimit: 1024 * 1024 }
+    plugins: [tailwindcss()]
   }
 });

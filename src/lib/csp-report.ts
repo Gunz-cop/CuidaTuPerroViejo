@@ -3,7 +3,10 @@
 // ninguna URL, sin muestra del código (`script-sample`), sin cabeceras ni IP.
 
 export const MAX_REPORT_BYTES = 8 * 1024;
-export const MAX_REPORTS_PER_REQUEST = 5;
+// Se examinan hasta MAX_REPORTS_SCANNED informes (el cuerpo ya está acotado a 8 KB); el ruido
+// conocido se descarta ANTES de aplicar el tope de MAX_REPORTS_LOGGED al registro.
+export const MAX_REPORTS_SCANNED = 50;
+export const MAX_REPORTS_LOGGED = 5;
 export const ACCEPTED_TYPES = ['application/csp-report', 'application/reports+json', 'application/json'];
 
 export interface CspViolation {
@@ -66,7 +69,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 /** Acepta el formato `report-uri` (`{"csp-report": {...}}`) y el de la Reporting API (`[{type, body}]`). */
 export function parseCspReports(payload: unknown): CspViolation[] {
   const out: CspViolation[] = [];
-  const items = Array.isArray(payload) ? payload.slice(0, MAX_REPORTS_PER_REQUEST) : [payload];
+  const items = Array.isArray(payload) ? payload.slice(0, MAX_REPORTS_SCANNED) : [payload];
   for (const item of items) {
     if (!isRecord(item)) continue;
     let violation: CspViolation | null = null;

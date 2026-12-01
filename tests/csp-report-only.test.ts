@@ -45,14 +45,15 @@ test('la política Report-Only es estricta: hashes + strict-dynamic, sin comodin
   assert.equal(directive(policy, 'object-src'), "object-src 'none'");
   assert.equal(directive(policy, 'base-uri'), "base-uri 'self'");
   assert.equal(directive(policy, 'report-uri'), 'report-uri /api/csp-report');
-  assert.equal(directive(policy, 'report-to'), 'report-to csp-endpoint');
+  assert.equal(directive(policy, 'report-to'), '', 'sin report-to: Chrome lo prefiere a report-uri y no se pudo verificar');
 });
 
-test('la cabecera Report-Only va junto a Reporting-Endpoints y cabe en una línea de _headers', () => {
+test('la cabecera Report-Only va sola (sin Reporting-Endpoints) y cabe en una línea de _headers', () => {
   const { block, tooLong } = reportOnlyHeadersBlock(sample);
   assert.equal(tooLong, false);
   assert.match(block, /^\/\*\n {2}Content-Security-Policy-Report-Only: script-src /);
-  assert.match(block, /\n {2}Reporting-Endpoints: csp-endpoint="\/api\/csp-report"\n$/);
+  assert.doesNotMatch(block, /Reporting-Endpoints/i);
+  assert.equal(block.trim().split('\n').length, 2);
   assert.doesNotMatch(block, /^ {2}Content-Security-Policy:/m);
   assert.ok(HEADERS_LINE_LIMIT === 2000);
 });
@@ -239,6 +240,13 @@ test('endpoint: informes sin directiva válida o de otro tipo no se registran, y
   const many = Array.from({ length: 20 }, () => modern[0]);
   const second = await captureLogs(() => post(JSON.stringify(many), { 'Content-Type': 'application/reports+json' }));
   assert.equal(second.logs.length, 5);
+
+  // El ruido conocido se descarta ANTES del tope: una violación real tras 5 de ruido se registra.
+  const noise = (i: number) => ({ type: 'csp-violation', body: { documentURL: 'https://cuidatuperroviejo.com/', effectiveDirective: 'script-src-elem', blockedURL: `https://cuidatuperroviejo.com/_astro/a${i}.js`, disposition: 'report' } });
+  const real = { type: 'csp-violation', body: { documentURL: 'https://cuidatuperroviejo.com/', effectiveDirective: 'script-src-elem', blockedURL: 'inline', disposition: 'report' } };
+  const third = await captureLogs(() => post(JSON.stringify([...[0, 1, 2, 3, 4, 5, 6].map(noise), real]), { 'Content-Type': 'application/reports+json' }));
+  assert.equal(third.logs.length, 1);
+  assert.equal(JSON.parse(third.logs[0]).blockedURI, 'inline');
 });
 
 test('endpoint: los scripts propios de /_astro/ (ruido conocido de strict-dynamic) no se registran, pero sí lo desconocido', async () => {
