@@ -1,9 +1,11 @@
-// Completa la CSP de cada HTML construido con los hashes de TODOS sus scripts y
-// estilos en línea. Astro hashea lo que procesa, pero omite los estilos de
-// componentes que solo se importan desde MDX y los <style> dentro de
-// expresiones de plantilla (se comprobó en el build: ~20 páginas quedaban con
-// <style> sin hash y el navegador los bloqueaba). Esto se ejecuta sobre el HTML
-// ya generado, es decir, solo autoriza contenido escrito en el repositorio.
+// Completa la CSP de cada HTML construido con los hashes de sus <style> en línea.
+// Astro hashea lo que procesa, pero omite los estilos de componentes que solo se
+// importan desde MDX y los <style> dentro de expresiones de plantilla (18
+// páginas, 21 estilos: el navegador los bloqueaba). Solo estilos: los scripts
+// NO se completan a propósito, para que un <script> en línea inesperado quede
+// bloqueado y tests/csp.test.ts lo detecte. Debe registrarse ANTES de las
+// integraciones que leen el HTML (projection, agent-api, pagefind) porque
+// cambia los bytes de la página.
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -30,11 +32,7 @@ export function completeCspHashes(html) {
     const [name, ...values] = part.trim().split(/\s+/);
     if (name) directives.set(name, values);
   }
-  const wanted = { 'script-src': new Set(), 'style-src-elem': new Set() };
-  for (const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
-    if (/\ssrc=/.test(m[1]) || /type="application\/ld\+json"/.test(m[1])) continue;
-    wanted['script-src'].add(hash(m[2]));
-  }
+  const wanted = { 'style-src-elem': new Set() };
   for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) wanted['style-src-elem'].add(hash(m[1]));
   let added = 0;
   for (const [name, hashes] of Object.entries(wanted)) {
@@ -60,7 +58,7 @@ export function cspCompleteHashesIntegration() {
           pages++;
           if (result.added) { added += result.added; await writeFile(file, result.html); }
         }
-        logger.info(`CSP: ${pages} páginas revisadas, ${added} hashes añadidos a los de Astro.`);
+        logger.info(`CSP: ${pages} páginas revisadas, ${added} hashes de estilo añadidos a los de Astro.`);
       },
     },
   };

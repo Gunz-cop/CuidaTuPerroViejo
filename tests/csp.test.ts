@@ -7,6 +7,8 @@ import { test } from 'node:test';
 // omiten con un aviso: la CI construye antes de probar.
 const DIST = new URL('../dist/client/', import.meta.url).pathname;
 const hasBuild = existsSync(join(DIST, 'index.html'));
+// En CI (paso posterior al build) faltar el build es un fallo, no una omisión.
+if (!hasBuild && process.env.CI === 'true') throw new Error('tests/csp.test.ts: falta dist/client; ejecútalo después de astro build');
 const opts = { skip: hasBuild ? false : 'falta dist/client: ejecuta npx astro build' };
 
 function htmlFiles(dir: string): string[] {

@@ -117,11 +117,12 @@ export default defineConfig({
         };
       },
     }),
+    // Antes de las que leen el HTML: reescribe la <meta> de CSP (cambia sus bytes).
+    cspCompleteHashesIntegration(),
     discoveryIntegration(),
     projectionIntegration(),
     agentApiIntegration(),
     pagefindIntegration(),
-    cspCompleteHashesIntegration(),
   ],
   markdown: {
     processor: satteri({ hastPlugins: [externalLinks] })
