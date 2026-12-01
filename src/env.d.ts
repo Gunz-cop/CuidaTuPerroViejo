@@ -8,8 +8,6 @@ declare namespace Cloudflare {
     TURNSTILE_SITE_KEY?: string;
     TURNSTILE_SECRET_KEY?: string;
     CONTACT_IP_HASH_SALT?: string;
-    CONTACT_ADMIN_USER?: string;
-    CONTACT_ADMIN_PASSWORD?: string;
     CONTACT_DESTINATION_EMAIL?: string;
     /** Motor del asistente: "workers-ai" (por defecto) o "anthropic". */
     ASSISTANT_PROVIDER?: string;

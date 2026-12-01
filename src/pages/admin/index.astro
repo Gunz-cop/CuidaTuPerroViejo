@@ -1,11 +1,11 @@
 ---
 import AdminAudience from '../../components/AdminAudience.astro';
 import { env } from 'cloudflare:workers';
-import { requireAdmin, privateHeaders } from '../../lib/admin/access';
+import { guardAdmin, privateHeaders } from '../../lib/admin/access';
 import { loadOverview } from '../../lib/admin/overview';
 
 export const prerender = false;
-const denied = await requireAdmin(Astro.request, env);
+const denied = await guardAdmin(Astro.request, env);
 if (denied) return denied;
 for (const [key, value] of Object.entries(privateHeaders)) Astro.response.headers.set(key, value);
 const { affiliate, assistant, messages, today, since7, since30 } = await loadOverview(env.CONTACT_DB);

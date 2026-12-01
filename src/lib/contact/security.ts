@@ -29,30 +29,3 @@ export function timingSafeEqual(a: string, b: string): boolean {
   }
   return result === 0;
 }
-
-export function hasValidBasicAuth(request: Request, user?: string, password?: string): boolean {
-  if (!user || !password) return false;
-  const authorization = request.headers.get('authorization') || '';
-  if (!authorization.startsWith('Basic ')) return false;
-
-  try {
-    const decoded = atob(authorization.slice('Basic '.length));
-    const separator = decoded.indexOf(':');
-    if (separator === -1) return false;
-    const suppliedUser = decoded.slice(0, separator);
-    const suppliedPassword = decoded.slice(separator + 1);
-    return timingSafeEqual(suppliedUser, user) && timingSafeEqual(suppliedPassword, password);
-  } catch {
-    return false;
-  }
-}
-
-export function unauthorizedResponse(): Response {
-  return new Response('Unauthorized', {
-    status: 401,
-    headers: {
-      'WWW-Authenticate': 'Basic realm="Contact admin", charset="UTF-8"',
-      'Cache-Control': 'no-store',
-    },
-  });
-}

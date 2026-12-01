@@ -1,15 +1,15 @@
-import { requireAdmin, privateHeaders } from './access';
+import { guardAdmin, privateHeaders, type GuardOptions } from './access';
 import { timingSafeEqual } from '../contact/security';
 import { recoverDays, dayRange, DAY_BATCH_SIZE } from './audience-archive';
 import type { AudienceEnv } from './audience';
 
 type RecoveryEnv = AudienceEnv & Partial<Pick<Cloudflare.Env,
-  'ADMIN_LIMIT'|'CONTACT_ADMIN_USER'|'CONTACT_ADMIN_PASSWORD'|'CONTACT_IP_HASH_SALT'|'AUDIENCE_RECOVERY_TOKEN'>>;
+  'ADMIN_LIMIT'|'ACCESS_TEAM_DOMAIN'|'ACCESS_AUD'|'CONTACT_IP_HASH_SALT'|'AUDIENCE_RECOVERY_TOKEN'>>;
 const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:privateHeaders});
 
 /** Sin secret independiente no existe vía de ejecución histórica HTTP. */
-export async function handleRecovery(request:Request,env:RecoveryEnv,recover:typeof recoverDays=recoverDays) {
-  const denied=await requireAdmin(request,env);
+export async function handleRecovery(request:Request,env:RecoveryEnv,recover:typeof recoverDays=recoverDays,access:GuardOptions={}) {
+  const denied=await guardAdmin(request,env,access);
   if(denied) return denied;
   if(!env.AUDIENCE_RECOVERY_TOKEN) return reply({error:'Recuperación deshabilitada.'},503);
   if(!timingSafeEqual(request.headers.get('X-Audience-Recovery-Token')??'',env.AUDIENCE_RECOVERY_TOKEN)) return reply({error:'No autorizado.'},403);

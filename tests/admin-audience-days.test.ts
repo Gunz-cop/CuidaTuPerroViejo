@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { localDay, archiveEligible, closedMonths, type AudienceEnv, type Settings } from '../src/lib/admin/audience';
 import { archive, archiveRecentDays, recoverDays, recentDays, dayWindow, dayRange, writeDays, runArchiveSchedule as scheduled, DAY_QUERY_VERSION, MAX_DAY_REQUESTS } from '../src/lib/admin/audience-archive';
 import { handleRecovery } from '../src/lib/admin/audience-recovery';
+import { asRequest, env as accessEnv, makeFixture, sign } from './helpers/access-jwt';
 const now=new Date('2026-11-12T08:00:00Z');
 const DAY=86400000;
 
@@ -202,23 +203,23 @@ test('cron conserva meses guardados; falta 0006 no impide el archivo mensual',as
     assert.doesNotMatch(scheduledCode,/recoverDays/);
   } finally {d.dispose();}
 });
-test('ruta histórica cerrada por defecto; requiere Basic, secret separado, confirmación y rango acotado',async()=>{
-  const bindings={CONTACT_ADMIN_USER:'admin',CONTACT_ADMIN_PASSWORD:'fixture'};
-  const request=(body:unknown,headers:Record<string,string>={})=>new Request('https://example.com/api/admin/audience/recover-days',{method:'POST',headers:{Authorization:'Basic '+btoa('admin:fixture'),'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+test('ruta histórica cerrada por defecto; requiere Access, secret separado, confirmación y rango acotado',async()=>{
+  const fx=await makeFixture();const token=await sign({key:fx.privateKey});const access={keys:fx.keys};
+  const request=(body:unknown,headers:Record<string,string>={},jwt:string|undefined=token)=>asRequest(jwt,{url:'https://example.com/api/admin/audience/recover-days',method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
   const body={from:'2026-11-01',to:'2026-11-07',reason:'Autorización de prueba',confirm:'RECOVER_AUDIENCE_DAYS'};
   let calls=0;
   const recover:typeof recoverDays=async()=>{calls++;return {coverage:[],requests:0};};
-  assert.equal((await handleRecovery(request(body),bindings,recover)).status,503);
-  const env={...bindings,AUDIENCE_RECOVERY_TOKEN:'separate-fixture'};
-  assert.equal((await handleRecovery(request(body),env,recover)).status,403);
+  assert.equal((await handleRecovery(request(body),accessEnv,recover,access)).status,503);
+  const withToken={...accessEnv,AUDIENCE_RECOVERY_TOKEN:'separate-fixture'};
+  assert.equal((await handleRecovery(request(body),withToken,recover,access)).status,403);
   const headers={'X-Audience-Recovery-Token':'separate-fixture'};
-  assert.equal((await handleRecovery(request(body,{...headers,Authorization:'wrong'}),env,recover)).status,401);
-  assert.equal((await handleRecovery(request({...body,to:'2026-11-08'},headers),env,recover)).status,400);
-  assert.equal((await handleRecovery(request({...body,confirm:undefined},headers),env,recover)).status,400);
-  assert.equal((await handleRecovery(request(body,{...headers,Origin:'https://evil.example'}),env,recover)).status,403);
-  assert.equal((await handleRecovery(request({padding:'x'.repeat(3000)},headers),env,recover)).status,413);
+  assert.equal((await handleRecovery(request(body,headers,''),withToken,recover,access)).status,403);
+  assert.equal((await handleRecovery(request({...body,to:'2026-11-08'},headers),withToken,recover,access)).status,400);
+  assert.equal((await handleRecovery(request({...body,confirm:undefined},headers),withToken,recover,access)).status,400);
+  assert.equal((await handleRecovery(request(body,{...headers,Origin:'https://evil.example'}),withToken,recover,access)).status,403);
+  assert.equal((await handleRecovery(request({padding:'x'.repeat(3000)},headers),withToken,recover,access)).status,413);
   assert.equal(calls,0);
-  const response=await handleRecovery(request(body,headers),env,recover);
+  const response=await handleRecovery(request(body,headers),withToken,recover,access);
   assert.equal(response.status,200);assert.match(response.headers.get('Cache-Control')!,/no-store/);assert.equal(calls,1);
 });
 
