@@ -36,14 +36,47 @@ test('rangos pedidos: válidos, invertidos, fuera de límites, inválidos y dema
   assert.equal(late.to, '2026-11-29');assert.match(late.notes[0], /todavía se están cerrando/);
   const before = resolveRange('2026-09-01', '2026-09-10', FIRST, now)!;
   assert.deepEqual([before.from, before.to], [FIRST, FIRST]);
-  for (const bad of [['x', '2026-11-20'], ['2026-02-30', '2026-11-20'], ['2026-11-20', '<script>']]) {
+  for (const [bad, expected, note] of [
+    [['x', '2026-11-20'], [FIRST, '2026-11-20'], 'fecha «Desde» inválida'],
+    [['2026-02-30', '2026-11-20'], [FIRST, '2026-11-20'], 'fecha «Desde» inválida'],
+    [['2026-11-20', '<script>'], ['2026-11-20', '2026-11-29'], 'fecha «Hasta» inválida'],
+  ] as const) {
     const r = resolveRange(bad[0], bad[1], FIRST, now)!;
-    assert.deepEqual([r.from, r.to], [FIRST, '2026-11-29']);assert.ok(r.notes.includes('fecha inválida'));
+    assert.deepEqual([r.from, r.to], expected);assert.deepEqual(r.notes, [note]);
   }
   const far = new Date('2027-06-01T09:00:00Z');
   const long = resolveRange(FIRST, '2027-05-01', FIRST, far)!;
   assert.equal((Date.parse(long.to) - Date.parse(long.from)) / 86400000 + 1, MAX_RANGE_DAYS);
   assert.match(long.notes.at(-1)!, /vista Meses/);
+});
+
+test('auditoría #197: nunca from > to, y cada aviso corresponde a lo pedido', () => {
+  const cases: [string | null, string | null][] = [
+    ['2027-01-01', '2027-02-01'], ['2027-01-01', null], [null, '2026-01-01'], ['2026-01-01', '2026-02-01'],
+    ['2026-11-25', '2026-11-20'], ['x', 'y'], ['2026-12-25', '2026-10-01'], [null, null], ['2026-11-29', null],
+  ];
+  for (const [d, h] of cases) {
+    const r = resolveRange(d, h, FIRST, now)!;
+    assert.ok(r.from <= r.to, `${d}..${h}: ${r.from} > ${r.to}`);
+    assert.ok(r.from >= FIRST && r.to <= '2026-11-29', `${d}..${h} fuera de límites`);
+  }
+  const future = resolveRange('2027-01-01', '2027-02-01', FIRST, now)!;
+  assert.deepEqual([future.from, future.to], ['2026-11-29', '2026-11-29']);
+  assert.ok(!future.notes.includes('fechas invertidas'));
+  assert.deepEqual(resolveRange('2027-01-01', null, FIRST, now)!.notes, ['los días después del 29 nov todavía se están cerrando']);
+  assert.deepEqual(resolveRange(null, '2026-01-01', FIRST, now)!.notes, ['el archivo diario empieza el 17 nov']);
+  assert.deepEqual(resolveRange('2026-02-30', '2026-11-25', FIRST, now), { from: FIRST, to: '2026-11-25', notes: ['fecha «Desde» inválida'] });
+  const oneBad = resolveRange('2026-11-20', 'nope', FIRST, now)!;
+  assert.deepEqual([oneBad.from, oneBad.to], ['2026-11-20', '2026-11-29']);
+});
+
+test('eje X: lunes en días, «≈» solo en valores estimados', () => {
+  const rows: DayRow[] = [{ day: '2026-11-24', visits: 40, pageviews: 50, sample_interval: 1 }];
+  const cols = dayColumns(classifyDays(rows, FIRST, '2026-11-29', now), 'visits');
+  assert.deepEqual(cols.filter((c) => c.tick).map((c) => c.key), ['2026-11-23']); // único lunes
+  assert.deepEqual(dayColumns(classifyDays([], '2026-11-25', '2026-11-27', now), 'visits').filter((c) => c.tick).map((c) => c.key), ['2026-11-25']);
+  const partial = columnsSvg([{ key: '2026-06', tick: '06/26', value: 100, hatched: true, approx: false, title: 't' }], { width: 800, height: 220, id: 'm', label: 'x' });
+  assert.match(partial, />100</);assert.doesNotMatch(partial, /≈/);
 });
 
 test('estados: guardado, estimado, pendiente dentro de la ventana y sin dato fuera de ella; nunca cero', () => {

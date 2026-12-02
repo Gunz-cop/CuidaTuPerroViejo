@@ -18,13 +18,15 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('es-CR', { timeZo
 let range: Range | null = null, points: DayPoint[] = [], dayError: string | null = null, first: string | null = null;
 const max = lastClosedDay(now);
 if (view.vista === 'dias') {
+  // Cualquier fallo deja la tarjeta con un aviso; el resto del escritorio sigue funcionando.
   try {
     first = await firstArchivedDay(env);
-    range = resolveRange(view.desde, view.hasta, first, now);
-    if (range) points = classifyDays(await dayHistory(env, range.from, range.to), range.from, range.to, now);
-  } catch { dayError = 'No disponible: archivo diario en D1. Revisa CONTACT_DB y la migración 0006.'; }
+    const resolved = resolveRange(view.desde, view.hasta, first, now);
+    if (resolved) { points = classifyDays(await dayHistory(env, resolved.from, resolved.to), resolved.from, resolved.to, now); range = resolved; }
+  } catch { range = null; points = []; dayError = 'No disponible: archivo diario en D1. Revisa CONTACT_DB y la migración 0006.'; }
 }
-const summary = points.length ? daySummary(points, view.serie) : null;
+const summary = range && points.length ? daySummary(points, view.serie) : null;
+const monthlyWarning = Boolean(a.historyError || a.settingsError || a.provisional.error || a.pending === null || (a.pending && a.pending.length));
 
 type MonthBar = { period: string; state: string; visits: number; pageviews: number; estimated: boolean; coverage: string };
 const months: MonthBar[] = view.vista === 'meses' ? [
@@ -34,7 +36,7 @@ const months: MonthBar[] = view.vista === 'meses' ? [
 const monthLabel = (period: string) => `${period.slice(5)}/${period.slice(2, 4)}`;
 const monthColumns: Column[] = months.map((m) => {
   const value = view.serie === 'visits' ? m.visits : m.pageviews;
-  return { key: m.period, tick: monthLabel(m.period), value, hatched: m.state !== 'completo', title: `${m.period} · ${m.estimated ? '≈ ' : ''}${n(value)} ${serieName} · ${m.state} · ${m.coverage}` };
+  return { key: m.period, tick: monthLabel(m.period), value, hatched: m.state !== 'completo', approx: m.estimated, title: `${m.period} · ${m.estimated ? '≈ ' : ''}${n(value)} ${serieName} · ${m.state} · ${m.coverage}` };
 });
 
 const columns = view.vista === 'dias' ? dayColumns(points, view.serie) : monthColumns;
@@ -59,9 +61,10 @@ const quick = range && first ? [
   </nav>
 
   {view.vista === 'dias' && <>
+    {monthlyWarning && <p class="adjust" role="status">Hay avisos del archivo mensual. <a href={viewHref(view, { vista: 'meses' })}>Ver en la vista Meses</a>.</p>}
     {dayError && <p class="error">{dayError}</p>}
     {!dayError && !range && <p role="status">Todavía no hay días guardados. El cron diario guarda cada día 48 horas después de cerrarse.</p>}
-    {range && first && <>
+    {range && first && summary && <>
       <form method="get" action="/admin#evolucion">
         {view.serie === 'pageviews' && <input type="hidden" name="serie" value="paginas" />}
         <label>Desde<input type="date" name="desde" value={range.from} min={first} max={max} required /></label>
@@ -70,8 +73,8 @@ const quick = range && first ? [
       </form>
       <p class="quick">{quick.map((q) => <a href={viewHref(view, { desde: q.desde, hasta: q.hasta })}>{q.text}</a>)}</p>
       {range.notes.length > 0 && <p class="adjust" role="status">Se ajustó el rango a los días disponibles: {range.notes.join(' · ')}.</p>}
-      <p class="summary">{shortDate(range.from)} – {shortDate(range.to)} · {summary!.line}</p>
-      <p class="muted sum">{summary!.sum}</p>
+      <p class="summary">{shortDate(range.from)} – {shortDate(range.to)} · {summary.line}</p>
+      <p class="muted sum">{summary.sum}</p>
     </>}
   </>}
 
@@ -107,9 +110,13 @@ const quick = range && first ? [
   </>}
 </article>
 <style>
-.evolution{--serie:#2f7a45;--grid:#e6e7df;--surface:#fff;--pill:#45634f;--warn:#fff7e6}
-.pills{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}.pills .sep{flex:1 0 8px}
-.pills a{border:1px solid #dedfd5;border-radius:999px;padding:6px 14px;color:inherit;text-decoration:none;font-size:.85rem;min-height:32px}
+/* Estilos de tarjeta propios: los de AdminAudience tienen scope y no llegan a este componente. */
+.evolution{--serie:#2f7a45;--grid:#e6e7df;--surface:#fff;--pill:#45634f;--warn:#fff7e6;min-width:0;background:var(--surface);border:1px solid #dedfd5;border-radius:12px;padding:24px;margin-bottom:20px;overflow-wrap:anywhere}
+h3{margin:0 0 12px}.muted{color:#526154;font-size:.85rem}
+.error{background:#fff1ee;color:#862d22;padding:14px;border-radius:6px}
+a{color:#37533f;text-underline-offset:4px}
+.pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 8px}.pills .sep{flex:1 0 8px}
+.pills a{display:inline-flex;align-items:center;line-height:1.2;border:1px solid #dedfd5;border-radius:999px;padding:6px 14px;color:inherit;text-decoration:none;font-size:.85rem;min-height:32px}
 .pills a[aria-current]{background:var(--pill);border-color:var(--pill);color:#fff}
 form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0 4px}
 label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:#526154}
@@ -123,7 +130,7 @@ button{font:inherit;border:0;border-radius:8px;padding:8px 18px;min-height:40px;
 .chart :global(.hatched){stroke:var(--serie);stroke-width:1}
 .chart :global(.grid){stroke:var(--grid)}.chart :global(.gap){stroke:#526154;stroke-width:2;stroke-dasharray:3 3}
 .chart :global(.axis){font-size:11px;fill:#526154}.chart :global(.value){font-size:11px;fill:currentColor}
-.narrow{display:none}@media(max-width:600px){.wide{display:none}.narrow{display:block}}
+.narrow{display:none}@media(max-width:600px){.wide{display:none}.narrow{display:block}}@media(max-width:650px){.evolution{padding:20px}}
 .key{display:flex;flex-wrap:wrap;gap:16px;font-size:.8rem;color:#526154;margin:8px 0}
 .key i{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:6px;border-radius:2px}
 .k-serie{background:var(--serie)}.k-hatch{background:repeating-linear-gradient(45deg,var(--serie) 0 2px,var(--surface) 2px 5px);outline:1px solid var(--serie)}
@@ -131,7 +138,8 @@ button{font:inherit;border:0;border-radius:8px;padding:8px 18px;min-height:40px;
 details{margin-top:12px;font-size:.85rem}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:8px}
 th,td{padding:4px 8px;border-bottom:1px solid #dedfd5;text-align:left}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(prefers-color-scheme:dark){
-  .evolution{--serie:#45a060;--grid:#33413a;--surface:#222d26;--pill:#a2c69e;--warn:#3a3524}
+  .evolution{--serie:#45a060;--grid:#33413a;--surface:#222d26;--pill:#a2c69e;--warn:#3a3524;border-color:#47594b}
+  .muted{color:#bdc9bd}.error{background:#492b29;color:#ffcec5}a{color:#bdd8b5}
   .pills a{border-color:#47594b}.pills a[aria-current]{color:#18201b}button{color:#18201b}
   label,.key{color:#bdc9bd}.chart :global(.axis){fill:#bdc9bd}.chart :global(.gap){stroke:#bdc9bd}.k-gap{border-color:#bdc9bd}
   input[type=date]{border-color:#47594b;color-scheme:dark}th,td{border-color:#47594b}

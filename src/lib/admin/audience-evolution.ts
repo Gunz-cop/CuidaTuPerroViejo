@@ -29,16 +29,27 @@ export function resolveRange(desde: string | null, hasta: string | null, firstDa
   if (!firstDay || firstDay > max) return null;
   const min = firstDay;
   const notes: string[] = [];
-  const asked = desde !== null || hasta !== null;
-  let to = hasta ?? max, from = desde ?? shift(to, -(DEFAULT_RANGE_DAYS - 1));
-  if (!validDay(from) || !validDay(to)) {
-    to = max; from = shift(max, -(DEFAULT_RANGE_DAYS - 1));
-    notes.push('fecha inválida');
-  }
-  if (from > to) { [from, to] = [to, from]; notes.push('fechas invertidas'); }
-  if (to > max) { to = max; notes.push(`los días después del ${shortDate(max)} todavía se están cerrando`); }
-  if (to < min) { to = min; }
-  if (from < min) { from = min; if (asked && desde !== null) notes.push(`el archivo diario empieza el ${shortDate(min)}`); }
+  const early = `el archivo diario empieza el ${shortDate(min)}`;
+  const closing = `los días después del ${shortDate(max)} todavía se están cerrando`;
+  // Cada fecha se valida por separado: una inválida no descarta la otra.
+  const askedFrom = desde !== null && validDay(desde) ? desde : null;
+  const askedTo = hasta !== null && validDay(hasta) ? hasta : null;
+  if (desde !== null && askedFrom === null) notes.push('fecha «Desde» inválida');
+  if (hasta !== null && askedTo === null) notes.push('fecha «Hasta» inválida');
+  let from = askedFrom, to = askedTo;
+  // Solo se intercambian dos fechas pedidas; una sola fecha nunca está «invertida».
+  if (from !== null && to !== null && from > to) { [from, to] = [to, from]; notes.push('fechas invertidas'); }
+  to ??= max;
+  from ??= shift(to < max ? to : max, -(DEFAULT_RANGE_DAYS - 1));
+  // Los dos extremos quedan dentro de [min, max]; el aviso sale solo si se pidió esa fecha.
+  const clamp = (day: string, asked: boolean) => {
+    if (day > max) { if (asked) notes.push(closing); return max; }
+    if (day < min) { if (asked) notes.push(early); return min; }
+    return day;
+  };
+  to = clamp(to, askedTo !== null);
+  from = clamp(from, askedFrom !== null);
+  if (from > to) from = to;
   if (span(from, to) > MAX_RANGE_DAYS) { from = shift(to, -(MAX_RANGE_DAYS - 1)); notes.push(`máximo ${MAX_RANGE_DAYS} días; para periodos más largos usá la vista Meses`); }
   return { from, to, notes: [...new Set(notes)] };
 }
@@ -72,7 +83,8 @@ export function shortDate(day: string) {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString('es-CR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
-export type Column = { key: string; tick: string; value: number | null; hatched: boolean; title: string };
+/** `hatched` = rayado (estimado, parcial o provisional); `approx` = el valor es estimado y lleva «≈». */
+export type Column = { key: string; tick: string; value: number | null; hatched: boolean; approx: boolean; title: string };
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => n.toLocaleString('es');
@@ -96,7 +108,10 @@ export function columnsSvg(columns: Column[], o: { width: number; height: number
   const r2 = (n: number) => Math.round(n * 100) / 100;
   const firstMax = columns.find((c) => c.value === max && max > 0);
   const last = [...columns].reverse().find((c) => c.value !== null);
-  const every = Math.max(1, Math.ceil(columns.length / (W < 500 ? 5 : 10)));
+  // Solo las columnas con rótulo (lunes o meses); se raleán para que no se pisen.
+  const ticked = columns.filter((c) => c.tick);
+  const every = Math.max(1, Math.ceil(ticked.length / (W < 500 ? 5 : 10)));
+  const showTick = new Set(ticked.filter((_, i) => i % every === 0));
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(o.label)}"><defs><pattern id="${o.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="surface"/><rect width="2.5" height="6" class="serie"/></pattern></defs>`;
   for (let g = 0; g <= 3; g++) {
     const v = (top * g) / 3, yy = r2(y(v));
@@ -114,10 +129,10 @@ export function columnsSvg(columns: Column[], o: { width: number; height: number
     if (c.value !== null && c.value > 0) {
       const yy = y(c.value), r = Math.min(4, bw / 2, H - B - yy);
       s += `<path d="M${r2(x + 1)} ${H - B}V${r2(yy + r)}q0 -${r2(r)} ${r2(r)} -${r2(r)}h${r2(bw - 2 * r)}q${r2(r)} 0 ${r2(r)} ${r2(r)}V${H - B}Z" ${c.hatched ? `fill="url(#${o.id})" class="hatched"` : 'class="serie"'}/>`;
-      if (c === firstMax || c === last) s += `<text x="${r2(x + cw / 2)}" y="${r2(yy - 5)}" text-anchor="middle" class="value">${c.hatched ? '≈' : ''}${fmt(c.value)}</text>`;
+      if (c === firstMax || c === last) s += `<text x="${r2(x + cw / 2)}" y="${r2(yy - 5)}" text-anchor="middle" class="value">${c.approx ? '≈' : ''}${fmt(c.value)}</text>`;
     }
     s += `<rect x="${r2(x)}" y="${T}" width="${r2(cw)}" height="${H - T}" fill="transparent"><title>${escape(c.title)}</title></rect>`;
-    if (c.tick && (k % every === 0)) s += `<text x="${r2(x + cw / 2)}" y="${H - 6}" text-anchor="middle" class="axis">${escape(c.tick)}</text>`;
+    if (showTick.has(c)) s += `<text x="${r2(x + cw / 2)}" y="${H - 6}" text-anchor="middle" class="axis">${escape(c.tick)}</text>`;
   });
   return s + '</svg>';
 }
@@ -131,10 +146,14 @@ export const STATE_LABEL: Record<DayState, string> = {
 
 export function dayColumns(points: DayPoint[], serie: 'visits' | 'pageviews'): Column[] {
   const name = serie === 'visits' ? 'visitas' : 'páginas vistas';
-  return points.map((p) => {
+  // El eje marca los lunes; un rango sin lunes rotula su primer día.
+  const monday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay() === 1;
+  const anyMonday = points.some((p) => monday(p.day));
+  return points.map((p, k) => {
     const value = p[serie];
     return {
-      key: p.day, tick: shortDate(p.day), value, hatched: p.state === 'estimado',
+      key: p.day, tick: monday(p.day) || (!anyMonday && k === 0) ? shortDate(p.day) : '', value,
+      hatched: p.state === 'estimado', approx: p.state === 'estimado',
       title: `${shortDate(p.day)} · ${value === null ? '—' : `${p.state === 'estimado' ? '≈ ' : ''}${fmt(value)} ${name}`} · ${STATE_LABEL[p.state]}`,
     };
   });
