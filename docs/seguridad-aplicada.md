@@ -240,6 +240,12 @@ Este sitio envía `Strict-Transport-Security` con `includeSubDomains` en el repo
 
 **Antes de crear cualquier subdominio** (por ejemplo `dev.`, `panel.`, `staging.`): comprobar que sirve HTTPS con un certificado válido. En Cloudflare, el certificado gratuito cubre el dominio y **un solo nivel** de subdominio (`panel.dominio.com` sí; `a.panel.dominio.com` no, saldría con error de certificado y quedaría inaccesible). Un servidor propio solo con HTTP, un panel de una máquina local o un host de un tercero sin HTTPS dejarían de abrirse en los navegadores que ya visitaron el sitio. No añadir `preload` sin una decisión expresa del dueño.
 
+## Regla: los cambios de seguridad que tocan el build van por pull request
+
+El CI (`.github/workflows/ci.yml`) solo corre en `pull_request`. La CSP Report-Only (commit `e082dbd`) se integró en la rama sin pasar por un PR y rompió en silencio el paso «Verificar descubrimiento agent-readiness» de **todos** los PR posteriores: el build añade un bloque a `dist/client/_headers` y `discovery.mjs check` exigía igualdad exacta con `public/_headers`. Cualquier cambio de seguridad que modifique el build (integraciones de Astro, cabeceras generadas, `_headers`, `wrangler.jsonc`) debe ir por PR para que el CI corra **antes** de llegar a `main`. Si cambia lo que el build escribe, la comprobación del CI se actualiza en el mismo PR.
+
+Contrato actual del `_headers` construido: **reglas de `public/_headers` + exactamente el bloque `/*` con una única línea `Content-Security-Policy-Report-Only`** que produce `composeBuiltHeaders` (`scripts/csp-report-only.mjs`, con los hashes del HTML construido). `discovery.mjs check` reconstruye ese texto con la misma función y exige igualdad byte a byte; una línea extra, un bloque duplicado o movido, un hash que no corresponda al HTML o una `Content-Security-Policy` distinta fallan (`tests/agent-readiness/discovery.test.mjs`).
+
 ## Sin verificar
 
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
@@ -270,3 +276,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-30 | `seguridad/ctpv-access` auditada de forma independiente (sin bloqueantes) e integrada a `main`; aplicación de Access creada en Cloudflare; alias `workers.dev` cerrado. Verificado en producción sin credenciales. Falta el inicio de sesión real del dueño. |
 | 2026-12-01 | CSP en modo Report-Only (hashes + `'strict-dynamic'`) y cabecera mínima que sí bloquea (`frame-ancestors`, `base-uri`, `object-src`) y endpoint `/api/csp-report` con `CSP_REPORT_LIMIT` (rama `seguridad/ctpv-csp-reportonly`). La etiqueta de AdSense **no se modifica**. Auditoría independiente: aprobada con reservas (`docs/auditoria-csp-reportonly.md`); reservas H1–H8 corregidas. **Pendiente de despliegue; sin desplegar.** Sustituye a `seguridad/ctpv-csp`. |
 | 2026-12-01 | Segunda auditoría independiente (2026-12-01): aprobada con la condición del cargador de AdSense (revertido a la etiqueta original de `main`). |
+| 2026-12-02 | Arreglo del CI: `discovery.mjs check` acepta exactamente el bloque Report-Only generado por el build (igualdad exacta contra fuente + bloque) y se documenta que los cambios de seguridad que tocan el build van por PR (rama `fix/ci-headers-report-only`). **Pendiente de auditoría; sin desplegar.** |

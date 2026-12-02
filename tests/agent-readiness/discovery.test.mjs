@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { discoveryIntegration, runDiscoveryCheck, serializeLlms, F3_ASSET_TYPES, F3_LLMS_SECTION } from '../../scripts/agent-readiness/discovery.mjs';
 import { inventory } from '../../scripts/agent-readiness/inventory.mjs';
+import { collectScriptHashes, composeBuiltHeaders } from '../../scripts/csp-report-only.mjs';
 
 const ORIGIN = 'https://cuidatuperroviejo.com';
 const pillars = [
@@ -40,7 +41,8 @@ async function makeValidBuild(t) {
     await writeFile(fullPath, html);
   }
   await writeFile(join(assets, 'robots.txt'), await readFile(join(process.cwd(), 'public/robots.txt')));
-  await writeFile(join(assets, '_headers'), await readFile(join(process.cwd(), 'public/_headers')));
+  // Como el build real: reglas fuente + bloque Report-Only que añade la integración csp-report-only.
+  await writeFile(join(assets, '_headers'), composeBuiltHeaders(await readFile(join(process.cwd(), 'public/_headers'), 'utf8'), (await collectScriptHashes(assets)).hashes).text);
   const inventoryOut = join(root, 'inventory');
   assert.equal(await inventory(build, inventoryOut), 0);
   const inventoryData = JSON.parse(await readFile(join(inventoryOut, 'inventory.json'), 'utf8'));
@@ -114,4 +116,32 @@ test('hook real falla sin sitemap, no escribe llms y limpia su scratch', async (
   await assert.rejects(readFile(join(assets, 'llms.txt')), { code: 'ENOENT' });
   const after = (await readdir(tmpdir())).filter((name) => name.startsWith('ctpv-f1-discovery-')).sort();
   assert.deepEqual(after, before);
+});
+
+test('_headers construido: acepta exactamente el bloque Report-Only generado y rechaza cualquier otra diferencia', async (t) => {
+  const { build, assets } = await makeValidBuild(t);
+  const headersFile = join(assets, '_headers');
+  const good = await readFile(headersFile, 'utf8');
+  const source = await readFile(join(process.cwd(), 'public/_headers'), 'utf8');
+  const rule = good.slice(source.replace(/\s*$/, '\n\n').length);
+  assert.match(rule, /^\/\*\n {2}Content-Security-Policy-Report-Only: script-src /u);
+  const check = () => runDiscoveryCheck(['check', '--build-dir', build]);
+  // (a) el build actual, con el bloque, pasa
+  assert.equal(await check(), 0);
+  const casos = {
+    'línea extra al final': good + '  X-Extra: 1\n',
+    'línea extra en medio': good.replace('/*\n', '/*\n  X-Extra: 1\n'),
+    'bloque duplicado': good + '\n' + rule,
+    'bloque en otra posición': rule + '\n' + source,
+    'sin el bloque': source,
+    'CSP que bloquea distinta de la fuente': good.replace(/(Content-Security-Policy: [^\n]*)/u, '$1; img-src \'self\''),
+    'CSP que bloquea añadida': good.replace('/*\n', "/*\n  Content-Security-Policy: default-src 'self'\n"),
+    'hash que no corresponde al HTML': good.replace('script-src ', "script-src 'sha256-AAAA' "),
+  };
+  for (const [nombre, texto] of Object.entries(casos)) {
+    await writeFile(headersFile, texto);
+    assert.equal(await check(), 3, nombre);
+  }
+  await writeFile(headersFile, good);
+  assert.equal(await check(), 0);
 });
