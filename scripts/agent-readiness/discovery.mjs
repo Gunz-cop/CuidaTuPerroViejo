@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inventory } from './inventory.mjs';
+import { collectScriptHashes, composeBuiltHeaders } from '../csp-report-only.mjs';
 
 const SITE = 'https://cuidatuperroviejo.com';
 const MAX_BYTES = 64 * 1024;
@@ -199,7 +200,12 @@ export async function checkDiscoveryBuild(buildDir) {
       !sourceHeaders.includes('/llms.txt\n  Content-Type: text/plain; charset=utf-8')) {
     throw Object.assign(new Error('Reglas fuente o construidas de Link/MIME no coinciden con el contrato F1/F3.'), { exitCode: 3 });
   }
-  if (builtHeaders !== sourceHeaders) throw Object.assign(new Error('_headers construido difiere de las reglas fuente.'), { exitCode: 3 });
+  // _headers construido = reglas fuente + EXACTAMENTE el bloque Report-Only que añade la integración
+  // csp-report-only, reconstruido con la misma función y con los hashes del HTML construido.
+  // Cualquier otra diferencia (línea extra, bloque duplicado o movido, CSP distinta) falla.
+  const { text: expectedHeaders, tooLong } = composeBuiltHeaders(sourceHeaders, (await collectScriptHashes(assetRoot)).hashes);
+  if (tooLong) throw Object.assign(new Error('_headers construido: la cabecera CSP Report-Only no cabe en una línea de _headers (2000 caracteres) y el build no la añadió.'), { exitCode: 3 });
+  if (builtHeaders !== expectedHeaders) throw Object.assign(new Error('_headers construido difiere de las reglas fuente más el bloque CSP Report-Only generado.'), { exitCode: 3 });
   for (const [path, type] of F3_ASSET_TYPES) {
     const rule = `${path}\n  Content-Type: ${type}\n  Cache-Control: no-store\n  Access-Control-Allow-Origin: *`;
     if (count(sourceHeaders, rule) !== 1) throw Object.assign(new Error(`MIME/cache/CORS F3 inválidos para ${path}.`), { exitCode: 3 });
