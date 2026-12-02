@@ -15,10 +15,11 @@ Una consulta común pide horas por `datetimeHour`, el total del lote y un
 agregado separado por cada día local mediante aliases. Cada día empieza a las
 06:00 UTC y termina a las 06:00 UTC siguiente. Se comprueba igualdad estricta de
 ambos contadores: horas contra total del lote, y horas del día contra su agregado.
-Si las horas discrepan del total del lote, este falla sin escribir. Si el total
-del lote cuadra pero sus horas no coinciden con los aliases diarios, se descarta
-el lote padre y se divide por días: cada sublote debe superar de nuevo todas las
-comprobaciones antes de escribir. Así se evita mezclar muestras diferentes. Un
+Si un lote de varios días no supera alguna de las dos comparaciones (sus horas
+discrepan del total del lote o de los aliases diarios), se descarta el lote
+padre sin escribir y se divide: cada sublote debe superar de nuevo todas las
+comprobaciones antes de escribir. Antes de 2026-12 el desajuste con el total del
+lote no se dividía y solo se guardaban los días que quedaban sueltos (PR #193). Así se evita mezclar muestras diferentes. Un
 día indivisible incoherente falla. No hay tolerancia ni redondeo corrector; el
 operador debe investigar los fallos persistentes.
 

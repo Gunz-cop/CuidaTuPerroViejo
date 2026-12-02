@@ -35,7 +35,7 @@ print(json.dumps(out))
   return {db,sql:(sql:string)=>execute([{sql}])[0],dispose:()=>rmSync(dir,{recursive:true,force:true})};
 }
 const configured=(db:D1Database):AudienceEnv=>({CONTACT_DB:db,CONTACT_KV:{} as KVNamespace,CF_ANALYTICS_TOKEN:'fixture',CF_ANALYTICS_ACCOUNT_ID:'account',CF_ANALYTICS_SITE_TAG:'site'});
-function api(options:{maxPageSize?:number;maxDuration?:number;retention?:number;empty?:string;zero?:string;mismatch?:boolean;dailyMismatch?:boolean;failDay?:string;invalidHour?:boolean;sample?:number;coarseBatch?:boolean}={}) {
+function api(options:{maxPageSize?:number;maxDuration?:number;retention?:number;empty?:string;zero?:string;mismatch?:boolean;dailyMismatch?:boolean;failDay?:string;invalidHour?:boolean;sample?:number;coarseBatch?:boolean;batchTotalSkew?:boolean}={}) {
   const requests:Record<string,any>[]=[];
   const settings:Settings={enabled:true,notOlderThan:options.retention??184*86400,maxDuration:options.maxDuration??93*86400,maxPageSize:options.maxPageSize??10000};
   const hours=(f:{datetime_geq:string;datetime_lt:string})=>{
@@ -59,6 +59,8 @@ function api(options:{maxPageSize?:number;maxDuration?:number;retention?:number;
     assert.ok(b.variables.limit<=settings.maxPageSize!);
     const all=hours(b.variables.filter),t=total(all);
     if(options.mismatch) t.count++;
+    // Producción, 2026-12-01: el total de un lote de varios días no suma sus horas.
+    if(options.batchTotalSkew&&Date.parse(b.variables.filter.datetime_lt)-Date.parse(b.variables.filter.datetime_geq)>DAY) t.count+=7;
     const selected=all.slice(0,b.variables.limit);
     if(options.invalidHour&&selected.length) selected[0].dimensions.datetimeHour='2020-01-01T00:00:00Z';
     const a:Record<string,unknown>={hours:selected,total:[t]};
@@ -257,5 +259,17 @@ test('muestreo del lote amplio distinto al de cada día: descarta padre y valida
     const before=rows;
     await archiveRecentDays(env,now,a.transport);
     assert.deepEqual(d.sql('SELECT * FROM audience_days ORDER BY day').results,before);
+  } finally {d.dispose();}
+});
+
+test('total de un lote de varios días distinto de sus horas: divide hasta días sueltos y guarda los siete',async()=>{
+  // Antes solo se guardaba el día que quedaba solo; los lotes de dos o más fallaban sin dividirse.
+  const d=database();try {
+    const a=api({batchTotalSkew:true}),env=configured(d.db);
+    const result=await archiveRecentDays(env,now,a.transport);
+    assert.ok(result.coverage.every(r=>r.status==='archivado'));
+    assert.equal(result.requests,13);assert.ok(result.requests<=MAX_DAY_REQUESTS);
+    const rows=d.sql('SELECT * FROM audience_days ORDER BY day').results;
+    assert.equal(rows.length,7);assert.ok(rows.every((r:any)=>r.pageviews===72&&r.visits===24));
   } finally {d.dispose();}
 });
