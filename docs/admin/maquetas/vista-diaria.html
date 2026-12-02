@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · Evolución diaria</title>
+<style>
+:root{--bg:#f6f5ef;--card:#fff;--line:#dedfd5;--ink:#1d2a21;--muted:#526154;--serie:#2f7a45;--grid:#e6e7df;--band:#eeefe8;--nav:#45634f}
+@media(prefers-color-scheme:dark){:root{--bg:#18201b;--card:#222d26;--line:#47594b;--ink:#eef2ec;--muted:#bdc9bd;--serie:#45a060;--grid:#33413a;--band:#2b3830;--nav:#a2c69e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px 16px}
+main{max-width:860px;margin:0 auto}.note{font-size:.85rem;color:var(--muted);margin:0 0 16px}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+h3{margin:0 0 4px}.muted{color:var(--muted);font-size:.85rem;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}nav span{flex-basis:100%;height:0}
+nav a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--ink);text-decoration:none;font-size:.85rem;cursor:pointer}
+nav a[aria-current]{background:var(--nav);border-color:var(--nav);color:var(--card)}
+.summary{font-size:.9rem;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto;overflow:visible}.narrow{display:none}@media(max-width:600px){.wide{display:none}.narrow{display:block}}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:.8rem;color:var(--muted);margin-top:8px}.key i{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:6px;border-radius:2px}
+details{margin-top:16px;font-size:.85rem}table{border-collapse:collapse;width:100%;margin-top:8px}td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+<p class="note"><strong>Maqueta con datos ilustrativos.</strong> Muestra los cinco estados del diseño (<code>docs/admin/vista-diaria-diseno.md</code>). No son cifras reales del sitio.</p>
+<article>
+  <h3>Evolución</h3>
+  <p class="muted">Sin bots detectados · días de Costa Rica · fuente: archivo diario en D1</p>
+  <nav aria-label="Vista">
+    <a data-k="vista" data-v="dias">Días</a><a data-k="vista" data-v="meses">Meses</a><span></span>
+    <a data-k="rango" data-v="30">30 días</a><a data-k="rango" data-v="90">90 días</a><span></span>
+    <a data-k="serie" data-v="visitas">Visitas</a><a data-k="serie" data-v="paginas">Páginas vistas</a>
+  </nav>
+  <p class="summary" id="summary"></p>
+  <div id="chart"></div>
+  <div class="key" id="key"></div>
+  <details><summary>Ver tabla</summary><table id="table"></table></details>
+</article>
+</main>
+<script>
+// Solo para la maqueta: el panel real genera el mismo SVG en el servidor, sin JS.
+const today=new Date('2026-12-02T12:00:00Z'),DAY=864e5;
+const iso=d=>d.toISOString().slice(0,10);
+const fmt=s=>new Date(s+'T12:00:00Z').toLocaleDateString('es-CR',{day:'numeric',month:'short'});
+const seed=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%997;return h};
+function dayData(day){
+  // Estados ilustrativos: en cierre (hoy y 2 días), sin dato 20-25 nov salvo 22, pendiente 26 nov, antes del 12 nov sin dato.
+  const age=Math.round((today-new Date(day+'T12:00:00Z'))/DAY);
+  if(age<=1) return {day,state:'cierre'};
+  if(day==='2026-11-26') return {day,state:'pendiente'};
+  if(['2026-11-20','2026-11-21','2026-11-23','2026-11-24','2026-11-25'].includes(day)||day<'2026-11-12') return {day,state:'sin'};
+  const s=seed(day),v=30+s%95,est=s%3!==0;
+  return {day,state:est?'estimado':'guardado',visits:est?Math.round(v/10)*10:v,pages:est?Math.round(v*1.15/10)*10:Math.round(v*1.15)};
+}
+const months=[['2026-06',1840,2120,'parcial'],['2026-07',2310,2690,'completo'],['2026-08',2650,3010,'completo'],['2026-09',2490,2880,'completo'],['2026-10',2780,3240,'completo'],['2026-11',3010,3480,'completo'],['2026-12',60,70,'provisional']];
+const st={vista:'dias',rango:'30',serie:'visitas'};
+const label={guardado:'Guardado',estimado:'Guardado, estimado (≈)',pendiente:'Pendiente: el cron lo reintenta',sin:'Sin dato: solo con recuperación manual',cierre:'En cierre (margen de 48 h)'};
+function render(){
+  document.querySelectorAll('nav a').forEach(a=>{a.toggleAttribute('aria-current',st[a.dataset.k]===a.dataset.v);a.style.display=(a.dataset.k==='rango'&&st.vista==='meses')?'none':''});
+  const key=st.serie==='visitas'?'visits':'pages',name=st.serie==='visitas'?'visitas':'páginas vistas';
+  let items;
+  if(st.vista==='dias'){const n=+st.rango;items=Array.from({length:n},(_,i)=>dayData(iso(new Date(+today-(n-1-i)*DAY))));}
+  else items=months.map(([m,v,p,s])=>({day:m,state:s==='completo'?'guardado':'estimado',tag:s,visits:v,pages:p}));
+  const chart=(W,H,L,B,T)=>{const cw=(W-L)/items.length,vals=items.filter(d=>d[key]!=null).map(d=>d[key]);
+  const max=Math.max(...vals),top=Math.ceil(max/(max>500?500:50))*(max>500?500:50),y=v=>T+(H-T-B)*(1-v/top);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Columnas de ${name} por ${st.vista==='dias'?'día':'mes'}. Detalle en la tabla."><defs><pattern id="hatch${W}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--card)"/><rect width="2.5" height="6" fill="var(--serie)"/></pattern></defs>`;
+  for(let g=0;g<=3;g++){const v=top*g/3,yy=y(v);s+=`<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(v).toLocaleString('es')}</text>`;}
+  // Banda en cierre
+  const ci=items.findIndex(d=>d.state==='cierre');
+  if(ci>=0){const x=L+ci*cw;s+=`<rect x="${x}" y="${T}" width="${W-x}" height="${H-T-B}" fill="var(--band)"/><text x="${x+(W-x)/2}" y="${T+14}" text-anchor="middle" font-size="11" fill="var(--muted)">en cierre</text>`;}
+  // Tramos sin dato: una marca por tramo
+  let i=0;while(i<items.length){if(items[i].state==='sin'||items[i].state==='pendiente'){let j=i;while(j+1<items.length&&items[j+1].state===items[i].state)j++;const x1=L+i*cw+2,x2=L+(j+1)*cw-2;s+=`<line x1="${x1}" x2="${x2}" y1="${H-B-2}" y2="${H-B-2}" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 3"/>`;i=j+1;}else i++;}
+  const lastSaved=[...items].reverse().find(d=>d[key]!=null),firstMax=items.find(d=>d[key]===max);
+  items.forEach((d,k)=>{const x=L+k*cw,bw=Math.max(2,cw-2);const tip=`${st.vista==='dias'?fmt(d.day):d.day} · ${d[key]!=null?(d.state==='estimado'?'≈ ':'')+d[key].toLocaleString('es')+' '+name:'—'} · ${d.tag??label[d.state]}`;
+    if(d[key]!=null){const yy=y(d[key]),h=H-B-yy,r=Math.min(4,bw/2);s+=`<path d="M${x+1} ${H-B}V${yy+r}q0 -${r} ${r} -${r}h${bw-2*r}q${r} 0 ${r} ${r}V${H-B}Z" fill="${d.state==='estimado'?'url(#hatch${W})':'var(--serie)'}" stroke="${d.state==='estimado'?'var(--serie)':'none'}" stroke-width="1"/>`;
+      if(d===firstMax||d===lastSaved)s+=`<text x="${x+cw/2}" y="${yy-5}" text-anchor="middle" font-size="11" fill="var(--ink)">${d.state==='estimado'?'≈':''}${d[key].toLocaleString('es')}</text>`;}
+    s+=`<rect x="${x}" y="${T}" width="${cw}" height="${H-T}" fill="transparent"><title>${tip}</title></rect>`;
+    const dt=new Date(d.day+'T12:00:00Z');if(st.vista==='meses'||dt.getUTCDay()===1)s+=`<text x="${x+cw/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${st.vista==='dias'?fmt(d.day):d.day.slice(5)+'/'+d.day.slice(2,4)}</text>`;});
+  return s+'</svg>';};
+  // Dos tamaños generados en el servidor; CSS muestra uno según el ancho, para que el texto no se encoja.
+  document.getElementById('chart').innerHTML=`<div class="wide">${chart(800,220,40,24,16)}</div><div class="narrow">${chart(340,240,34,24,16)}</div>`;
+  const c=t=>items.filter(d=>d.state===t).length;
+  document.getElementById('summary').textContent=st.vista==='dias'?`${c('guardado')+c('estimado')} de ${items.length} días guardados · ${c('estimado')} estimados · ${c('pendiente')} ${c('pendiente')===1?'pendiente':'pendientes'} · ${c('sin')} sin dato · ${c('cierre')} en cierre`:`${items.length} meses · parciales y provisional con rayado, no se comparan con meses completos`;
+  document.getElementById('key').innerHTML=`<span><i style="background:var(--serie)"></i>Guardado</span><span><i style="background:repeating-linear-gradient(45deg,var(--serie) 0 2px,var(--card) 2px 5px);outline:1px solid var(--serie)"></i>${st.vista==='dias'?'Estimado (muestreo)':'Parcial o provisional'}</span>`+(st.vista==='dias'?`<span><i style="border-bottom:2px dashed var(--muted);height:6px;border-radius:0"></i>Sin dato o pendiente</span><span><i style="background:var(--band)"></i>En cierre</span>`:'');
+  document.getElementById('table').innerHTML=`<tr><th>${st.vista==='dias'?'Día':'Mes'}</th><th>Visitas</th><th>Páginas vistas</th><th>Estado</th></tr>`+[...items].reverse().map(d=>`<tr><td>${st.vista==='dias'?fmt(d.day):d.day}</td><td class="n">${d.visits!=null?(d.state==='estimado'?'≈ ':'')+d.visits.toLocaleString('es'):'—'}</td><td class="n">${d.pages!=null?(d.state==='estimado'?'≈ ':'')+d.pages.toLocaleString('es'):'—'}</td><td>${d.tag??label[d.state]}</td></tr>`).join('');
+}
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{st[a.dataset.k]=a.dataset.v;render()}));
+render();
+</script>
+</body>
+</html>
