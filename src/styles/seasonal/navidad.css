@@ -57,6 +57,9 @@ html[data-season="navidad"] .brand-mark::before {
   right: 0;
   top: calc(100% - 0.6rem);
   height: 1.9rem;
+  /* Detrás de todo lo de la navegación (desplegables incluidos); el nav
+     sticky crea el contexto de apilamiento, así que sigue sobre el contenido. */
+  z-index: -1;
   pointer-events: none;
   overflow: hidden;
 }
@@ -137,7 +140,7 @@ html[data-season="navidad"] .brand-mark::before {
 }
 /* Quien pidió menos movimiento no ve nieve ni parpadeo */
 @media (prefers-reduced-motion: reduce) {
-  .xmas-snow { display: none !important; }
+  html[data-season] .xmas-snow[data-season-only] { display: none !important; }
   .xmas-baubles { animation: none !important; }
 }
 
