@@ -4,9 +4,9 @@
 - **Rol:** auditor independiente (no corrige; ver `docs/metodologia-agentes.md`).
 - **Método:** `npm ci` + `npx astro build`; `dist/client` servido con `python3 -m http.server`; Playwright/Chromium a 1366 px e iPhone 13, claro y oscuro, `?temporada=navidad|off`; prueba unitaria de `activeSeason()`.
 
-## Veredicto: **NO APTO** (pasa a APTO con observaciones al corregir H1)
+## Veredicto final: **APTO** (tras re-verificación del 2026-12-03, ver abajo)
 
-Un único bloqueante de accesibilidad (H1), corregible con una línea de CSS. Lo demás cumple.
+Veredicto inicial: NO APTO por H1. Corregido en `bf6880e`; O1 y O2 también atendidos.
 
 ## Comprobaciones
 
@@ -38,3 +38,15 @@ Un único bloqueante de accesibilidad (H1), corregible con una línea de CSS. Lo
 ## Capturas
 - `docs/temporadas/auditoria/desk-dark-franja.png` — 1366 px, oscuro, franja y guirnalda.
 - `docs/temporadas/auditoria/iphone-menu.png` — iPhone, claro, menú móvil abierto.
+
+## Re-verificación (commit `bf6880e`)
+
+Solo se revisa lo corregido; el resto de la auditoría sigue vigente.
+
+| Hallazgo | Cambio | Evidencia | Estado |
+|---|---|---|---|
+| H1 | `html[data-season] .xmas-snow[data-season-only] { display:none !important }` dentro de `prefers-reduced-motion` | Playwright 1366 px, `?temporada=navidad`: con `reducedMotion:'reduce'` → nieve `display:none`, esferas `animation:none`; sin la preferencia → nieve `block`, esferas `xmas-sway` | **Resuelto** |
+| O1 | `rama-acebo.webp` a 560 px, `width/height` 560×378 | 147 282 → 78 528 bytes; proporción conservada (sin CLS) | **Atendido** (≈8 KB sobre el objetivo orientativo de 70 KB; aceptable) |
+| O2 | `.xmas-garland { z-index:-1 }` dentro del nav | Computa `z-index:-1`, sigue visible (30 px) sobre el contenido porque el nav sticky crea su contexto de apilamiento; sin scroll horizontal (`auditoria/reverif-desk-guirnalda.png`) | **Atendido** |
+
+`npx astro build` completo; `csp-report-only` igual que antes (21 hashes, mismo WARN preexistente). Sin hallazgos nuevos.
