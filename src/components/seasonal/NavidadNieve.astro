@@ -1,0 +1,17 @@
+---
+// Nieve ligera de la skin de Navidad. Solo transform y opacity (GPU), 18 copos
+// en escritorio y 9 en móvil. Desaparece con prefers-reduced-motion.
+// Posiciones fijas y deterministas: el HTML es idéntico en cada build.
+const flakes = Array.from({ length: 18 }, (_, i) => {
+  const x = (i * 37 + 11) % 100;
+  const s = 3 + ((i * 7) % 5);
+  const d = 11 + ((i * 5) % 9);
+  const delay = -((i * 13) % 17);
+  const drift = ((i % 2 === 0 ? 1 : -1) * (8 + ((i * 3) % 24)));
+  return `--x:${x}%;--s:${s}px;--d:${d}s;--delay:${delay}s;--drift:${drift}px`;
+});
+---
+
+<div class="xmas-snow" data-season-only="navidad" data-display="block" aria-hidden="true">
+  {flakes.map((style) => <i style={style}></i>)}
+</div>
