@@ -65,6 +65,8 @@ type DailyTotal = Totals & {avg:{sampleInterval:number}};
 type Budget = {requests:number};
 class BudgetExhausted extends Error {}
 class SplitBatch extends Error {}
+/** Las horas no suman el total de su propia consulta (muestreo adaptativo distinto). */
+class TotalMismatch extends Error {}
 
 export function dayWindow(day:string):Window {
   const start=midnight(day);
@@ -124,7 +126,7 @@ async function queryHours(env:AudienceEnv,window:Window,days:string[],s:Settings
   }
   // La igualdad no demuestra que un resultado al límite esté completo.
   const truncated=hours.length>=limit;
-  if(!truncated&&!sameTotal(hours,total)) throw Error('Las horas no coinciden con el total del lote.');
+  if(!truncated&&!sameTotal(hours,total)) throw new TotalMismatch('Las horas no coinciden con el total del lote.');
   return {hours,total,truncated,daily:days.map((_,i)=>(a[`d${i}`] as DailyTotal[]|undefined)?.[0])};
 }
 async function completeHours(env:AudienceEnv,window:Window,s:Settings,budget:Budget,transport:typeof fetch):Promise<Hour[]> {
@@ -143,7 +145,14 @@ async function completeHours(env:AudienceEnv,window:Window,s:Settings,budget:Bud
 /** Consulta común para archivo ordinario y recuperación. Nada se escribe aquí. */
 export async function fetchDays(env:AudienceEnv,days:string[],s:Settings,budget:Budget,transport:typeof fetch=fetch) {
   const window={start:dayWindow(days[0]).start,end:dayWindow(days.at(-1)!).end};
-  const r=await queryHours(env,window,days,s,budget,transport);
+  let r:Awaited<ReturnType<typeof queryHours>>;
+  try {r=await queryHours(env,window,days,s,budget,transport);}
+  catch(error) {
+    // Un lote de varios días puede muestrear sus horas distinto que su total.
+    // Igual que con los aliases diarios: descartarlo y consultar sublotes.
+    if(error instanceof TotalMismatch&&days.length>1) throw new SplitBatch();
+    throw error;
+  }
   let hours=r.hours;
   if(r.truncated) {
     if(days.length>1) throw new SplitBatch();

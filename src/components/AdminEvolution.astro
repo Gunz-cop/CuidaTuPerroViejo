@@ -1,0 +1,147 @@
+---
+// Tarjeta «Evolución»: días de audience_days con rango Desde–Hasta, y meses de audience_months.
+// Sin JavaScript de interfaz: formulario GET y enlaces. Diseño: docs/admin/vista-diaria-diseno.md.
+import type { AudienceEnv } from '../lib/admin/audience';
+import type { loadAudience } from '../lib/admin/audience-archive';
+import {
+  classifyDays, columnsSvg, dayColumns, dayHistory, daySummary, firstArchivedDay, lastClosedDay, readView,
+  resolveRange, shortDate, shiftDay, viewHref, MAX_RANGE_DAYS, STATE_LABEL, type Column, type DayPoint, type Range,
+} from '../lib/admin/audience-evolution';
+
+const { env, a } = Astro.props as { env: AudienceEnv; a: Awaited<ReturnType<typeof loadAudience>> };
+const now = new Date();
+const view = readView(Astro.url);
+const serieName = view.serie === 'visits' ? 'visitas' : 'páginas vistas';
+const n = (value: number) => value.toLocaleString('es');
+const date = (iso: string) => new Date(iso).toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica', day: 'numeric', month: 'short', year: 'numeric' });
+
+let range: Range | null = null, points: DayPoint[] = [], dayError: string | null = null, first: string | null = null;
+const max = lastClosedDay(now);
+if (view.vista === 'dias') {
+  // Cualquier fallo deja la tarjeta con un aviso; el resto del escritorio sigue funcionando.
+  try {
+    first = await firstArchivedDay(env);
+    const resolved = resolveRange(view.desde, view.hasta, first, now);
+    if (resolved) { points = classifyDays(await dayHistory(env, resolved.from, resolved.to), resolved.from, resolved.to, now); range = resolved; }
+  } catch { range = null; points = []; dayError = 'No disponible: archivo diario en D1. Revisa CONTACT_DB y la migración 0006.'; }
+}
+const summary = range && points.length ? daySummary(points, view.serie) : null;
+const monthlyWarning = Boolean(a.historyError || a.settingsError || a.provisional.error || a.pending === null || (a.pending && a.pending.length));
+
+type MonthBar = { period: string; state: string; visits: number; pageviews: number; estimated: boolean; coverage: string };
+const months: MonthBar[] = view.vista === 'meses' ? [
+  ...a.months.map((m) => ({ period: m.period, state: m.completeness, visits: m.report.visits, pageviews: m.report.pageviews, estimated: m.report.estimated, coverage: `${m.covered_days} días · ${date(m.covered_start_utc)}–${date(new Date(Date.parse(m.covered_end_utc) - 86400000).toISOString())}` })),
+  ...(a.provisional.data ? [{ period: a.period, state: 'provisional', visits: a.provisional.data.visits, pageviews: a.provisional.data.pageviews, estimated: a.provisional.data.estimated, coverage: 'Hasta ayer' }] : []),
+].sort((l, r) => l.period.localeCompare(r.period)) : [];
+const monthLabel = (period: string) => `${period.slice(5)}/${period.slice(2, 4)}`;
+const monthColumns: Column[] = months.map((m) => {
+  const value = view.serie === 'visits' ? m.visits : m.pageviews;
+  return { key: m.period, tick: monthLabel(m.period), value, hatched: m.state !== 'completo', approx: m.estimated, title: `${m.period} · ${m.estimated ? '≈ ' : ''}${n(value)} ${serieName} · ${m.state} · ${m.coverage}` };
+});
+
+const columns = view.vista === 'dias' ? dayColumns(points, view.serie) : monthColumns;
+const label = `Columnas de ${serieName} por ${view.vista === 'dias' ? 'día' : 'mes'}. El detalle está en la tabla.`;
+const wide = columns.length ? columnsSvg(columns, { width: 800, height: 220, id: 'rayado-ancho', label }) : '';
+const narrow = columns.length ? columnsSvg(columns, { width: 340, height: 240, id: 'rayado-angosto', label }) : '';
+const quick = range && first ? [
+  { text: 'Últimos 7 días', desde: shiftDay(max, -6), hasta: max },
+  { text: 'Últimos 30 días', desde: shiftDay(max, -29), hasta: max },
+  { text: 'Todo', desde: first < shiftDay(max, -(MAX_RANGE_DAYS - 1)) ? shiftDay(max, -(MAX_RANGE_DAYS - 1)) : first, hasta: max },
+] : [];
+---
+<article id="evolucion" class="evolution">
+  <h3>Evolución</h3>
+  <p class="muted">Sin bots detectados · días de Costa Rica · histórico guardado en D1</p>
+  <nav class="pills" aria-label="Vista y serie">
+    <a href={viewHref(view, { vista: 'dias' })} aria-current={view.vista === 'dias' ? 'page' : undefined}>Días</a>
+    <a href={viewHref(view, { vista: 'meses' })} aria-current={view.vista === 'meses' ? 'page' : undefined}>Meses</a>
+    <span class="sep"></span>
+    <a href={viewHref(view, { serie: 'visits' })} aria-current={view.serie === 'visits' ? 'page' : undefined}>Visitas</a>
+    <a href={viewHref(view, { serie: 'pageviews' })} aria-current={view.serie === 'pageviews' ? 'page' : undefined}>Páginas vistas</a>
+  </nav>
+
+  {view.vista === 'dias' && <>
+    {monthlyWarning && <p class="adjust" role="status">Hay avisos del archivo mensual. <a href={viewHref(view, { vista: 'meses' })}>Ver en la vista Meses</a>.</p>}
+    {dayError && <p class="error">{dayError}</p>}
+    {!dayError && !range && <p role="status">Todavía no hay días guardados. El cron diario guarda cada día 48 horas después de cerrarse.</p>}
+    {range && first && summary && <>
+      <form method="get" action="/admin#evolucion">
+        {view.serie === 'pageviews' && <input type="hidden" name="serie" value="paginas" />}
+        <label>Desde<input type="date" name="desde" value={range.from} min={first} max={max} required /></label>
+        <label>Hasta<input type="date" name="hasta" value={range.to} min={first} max={max} required /></label>
+        <button type="submit">Ver</button>
+      </form>
+      <p class="quick">{quick.map((q) => <a href={viewHref(view, { desde: q.desde, hasta: q.hasta })}>{q.text}</a>)}</p>
+      {range.notes.length > 0 && <p class="adjust" role="status">Se ajustó el rango a los días disponibles: {range.notes.join(' · ')}.</p>}
+      <p class="summary">{shortDate(range.from)} – {shortDate(range.to)} · {summary.line}</p>
+      <p class="muted sum">{summary.sum}</p>
+    </>}
+  </>}
+
+  {view.vista === 'meses' && <>
+    <p class="summary">{months.length} {months.length === 1 ? 'mes' : 'meses'} · los parciales y el provisional van rayados y no se comparan con meses completos</p>
+    {a.historyError && <p class="error">{a.historyError}</p>}
+    {a.settingsError && <p class="error">{a.settingsError}</p>}
+    {a.pending === null ? <p>No se pudieron determinar los meses pendientes: {a.error ?? a.settingsError}</p> : a.pending.length > 0 ? <p role="status">Pendientes de archivar: {a.pending.join(', ')}. Se recuperan en el próximo cron mientras sigan retenidos.</p> : <p class="muted">Sin meses pendientes dentro de la retención actual.</p>}
+    {a.provisional.error && <p class="error">Mes en curso · provisional: {a.provisional.error}</p>}
+    {a.provisional.fetchedAt && <p class="muted">Mes provisional consultado: {new Date(a.provisional.fetchedAt).toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })} · Costa Rica{a.provisional.stale ? ' · último dato guardado' : ''}</p>}
+  </>}
+
+  {columns.length > 0 && <>
+    <div class="chart wide" set:html={wide} />
+    <div class="chart narrow" set:html={narrow} />
+    <p class="key">
+      <span><i class="k-serie"></i>{view.vista === 'dias' ? 'Guardado' : 'Mes completo'}</span>
+      <span><i class="k-hatch"></i>{view.vista === 'dias' ? 'Estimado (muestreo)' : 'Parcial o provisional'}</span>
+      {view.vista === 'dias' && <span><i class="k-gap"></i>Sin dato o pendiente</span>}
+    </p>
+    {view.vista === 'dias' && <p class="muted">El día más reciente disponible es el {shortDate(max)}. Los posteriores se guardan 48 horas después de cerrarse, con el cron de las 02:00.</p>}
+    <details>
+      <summary>Ver tabla</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">{view.vista === 'dias' ? 'Día' : 'Mes'}</th><th scope="col">Visitas</th><th scope="col">Páginas vistas</th><th scope="col">Estado</th></tr></thead>
+        <tbody>
+          {view.vista === 'dias'
+            ? [...points].reverse().map((p) => <tr><td>{shortDate(p.day)}</td><td class="num">{p.visits === null ? '—' : `${p.state === 'estimado' ? '≈ ' : ''}${n(p.visits)}`}</td><td class="num">{p.pageviews === null ? '—' : `${p.state === 'estimado' ? '≈ ' : ''}${n(p.pageviews)}`}</td><td>{STATE_LABEL[p.state]}</td></tr>)
+            : [...months].reverse().map((m) => <tr><td>{m.period}</td><td class="num">{m.estimated ? '≈ ' : ''}{n(m.visits)}</td><td class="num">{m.estimated ? '≈ ' : ''}{n(m.pageviews)}</td><td>{m.state} · {m.coverage}</td></tr>)}
+        </tbody>
+      </table></div>
+    </details>
+  </>}
+</article>
+<style>
+/* Estilos de tarjeta propios: los de AdminAudience tienen scope y no llegan a este componente. */
+.evolution{--serie:#2f7a45;--grid:#e6e7df;--surface:#fff;--pill:#45634f;--warn:#fff7e6;min-width:0;background:var(--surface);border:1px solid #dedfd5;border-radius:12px;padding:24px;margin-bottom:20px;overflow-wrap:anywhere}
+h3{margin:0 0 12px}.muted{color:#526154;font-size:.85rem}
+.error{background:#fff1ee;color:#862d22;padding:14px;border-radius:6px}
+a{color:#37533f;text-underline-offset:4px}
+.pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 8px}.pills .sep{flex:1 0 8px}
+.pills a{display:inline-flex;align-items:center;line-height:1.2;border:1px solid #dedfd5;border-radius:999px;padding:6px 14px;color:inherit;text-decoration:none;font-size:.85rem;min-height:32px}
+.pills a[aria-current]{background:var(--pill);border-color:var(--pill);color:#fff}
+form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0 4px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:#526154}
+input[type=date]{font:inherit;color:inherit;background:var(--surface);border:1px solid #dedfd5;border-radius:8px;padding:6px 8px;min-height:40px}
+button{font:inherit;border:0;border-radius:8px;padding:8px 18px;min-height:40px;background:var(--pill);color:#fff;cursor:pointer}
+.quick{display:flex;flex-wrap:wrap;gap:16px;font-size:.85rem;margin:6px 0 0}.quick a{color:inherit;text-underline-offset:4px}
+.adjust{background:var(--warn);border-radius:6px;padding:8px 12px;font-size:.85rem}
+.summary{margin:16px 0 2px;font-variant-numeric:tabular-nums}.sum{margin:0 0 8px}
+.chart :global(svg){display:block;width:100%;height:auto;overflow:visible}
+.chart :global(.serie){fill:var(--serie)}.chart :global(.surface){fill:var(--surface)}
+.chart :global(.hatched){stroke:var(--serie);stroke-width:1}
+.chart :global(.grid){stroke:var(--grid)}.chart :global(.gap){stroke:#526154;stroke-width:2;stroke-dasharray:3 3}
+.chart :global(.axis){font-size:11px;fill:#526154}.chart :global(.value){font-size:11px;fill:currentColor}
+.narrow{display:none}@media(max-width:600px){.wide{display:none}.narrow{display:block}}@media(max-width:650px){.evolution{padding:20px}}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:.8rem;color:#526154;margin:8px 0}
+.key i{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:6px;border-radius:2px}
+.k-serie{background:var(--serie)}.k-hatch{background:repeating-linear-gradient(45deg,var(--serie) 0 2px,var(--surface) 2px 5px);outline:1px solid var(--serie)}
+.k-gap{height:6px!important;border-bottom:2px dashed #526154;border-radius:0!important}
+details{margin-top:12px;font-size:.85rem}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{padding:4px 8px;border-bottom:1px solid #dedfd5;text-align:left}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(prefers-color-scheme:dark){
+  .evolution{--serie:#45a060;--grid:#33413a;--surface:#222d26;--pill:#a2c69e;--warn:#3a3524;border-color:#47594b}
+  .muted{color:#bdc9bd}.error{background:#492b29;color:#ffcec5}a{color:#bdd8b5}
+  .pills a{border-color:#47594b}.pills a[aria-current]{color:#18201b}button{color:#18201b}
+  label,.key{color:#bdc9bd}.chart :global(.axis){fill:#bdc9bd}.chart :global(.gap){stroke:#bdc9bd}.k-gap{border-color:#bdc9bd}
+  input[type=date]{border-color:#47594b;color-scheme:dark}th,td{border-color:#47594b}
+}
+</style>

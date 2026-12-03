@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { appendInterfaces, checkDiscoveryBuild, discoveryIntegration } from '../../scripts/agent-readiness/discovery.mjs';
+import { collectScriptHashes, composeBuiltHeaders } from '../../scripts/csp-report-only.mjs';
 import { createAgentContentWorker } from '../../src/lib/agent-content/runtime.ts';
 
 // Node executes test files in separate processes. Keep this suite's discovery
@@ -51,7 +52,9 @@ async function fixture(t) {
     await mkdir(join(target, '..'), { recursive: true });
     await writeFile(target, `<html lang="es"><head><link rel="canonical" href="https://cuidatuperroviejo.com${path}"><meta name="description" content="Descripción pública"></head><body><h1>Guía senior</h1></body></html>`);
   }
-  for (const file of ['robots.txt', '_headers']) await writeFile(join(assets, file), await readFile(join('public', file)));
+  await writeFile(join(assets, 'robots.txt'), await readFile(join('public', 'robots.txt')));
+  // _headers como lo deja el build real: reglas fuente + bloque Report-Only de la integración csp-report-only.
+  await writeFile(join(assets, '_headers'), composeBuiltHeaders(await readFile(join('public', '_headers'), 'utf8'), (await collectScriptHashes(assets)).hashes).text);
   for (const path of DESTINATIONS) {
     await mkdir(join(assets, path, '..'), { recursive: true });
     await writeFile(join(assets, path), 'fixture de destino\n');
