@@ -31,64 +31,77 @@ html[data-season="navidad"] .site-glow-b { background: var(--xmas-gold-soft); }
 
 html[data-season="navidad"] ::selection { background: var(--xmas-red); color: #fff; }
 
-/* ---------- Logo: gorro geométrico sobre la huella ---------- */
+/* ---------- Logo: gorro (imagen generada con fal.ai, fondo transparente) ---------- */
 html[data-season="navidad"] .brand-mark { position: relative; overflow: visible; }
 html[data-season="navidad"] .brand-mark::before {
   content: '';
   position: absolute;
-  top: -0.7rem;
-  right: -0.55rem;
-  width: 1.25rem;
-  height: 1.1rem;
-  background: var(--xmas-red);
-  clip-path: polygon(0 100%, 100% 100%, 62% 0);
-  transform: rotate(18deg);
-  border-bottom: 0.2rem solid #fff;
-  box-sizing: content-box;
-}
-html[data-season="navidad"] .brand-mark::after {
-  content: '';
-  position: absolute;
-  top: -0.85rem;
-  right: -0.62rem;
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  z-index: 1;
+  top: -0.72rem;
+  left: -0.15rem;
+  width: 2.2rem;
+  aspect-ratio: 160 / 127;
+  background: url('/images/temporadas/navidad/gorro.webp') center / contain no-repeat;
+  transform: rotate(-14deg);
+  transform-origin: 30% 90%;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.18));
+  pointer-events: none;
 }
 
 /* ---------- Guirnalda de luces bajo la navegación ---------- */
+/* Cuelga del borde inferior de la barra. Imagen generada con fal.ai; el
+   resplandor cálido solo en modo oscuro. */
 .xmas-garland {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 0.75rem;
+  top: calc(100% - 0.6rem);
+  height: 1.9rem;
   pointer-events: none;
   overflow: hidden;
 }
 .xmas-garland span {
   position: absolute;
   inset: 0;
-  background-repeat: repeat-x;
-  background-size: 4.8rem 0.75rem;
+  background: url('/images/temporadas/navidad/luces.webp') 0 0 / auto 100% repeat-x;
 }
-.xmas-garland .bulbs-a {
-  background-image:
-    radial-gradient(circle at 0.8rem 0.46rem, var(--xmas-red) 0.18rem, transparent 0.21rem),
-    radial-gradient(circle at 3.2rem 0.46rem, var(--xmas-gold) 0.18rem, transparent 0.21rem);
-  animation: xmas-twinkle 2.4s ease-in-out infinite;
+.xmas-garland .bulbs-a { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.15)); }
+.dark .xmas-garland .bulbs-a { filter: drop-shadow(0 0 5px rgb(255 205 130 / 0.45)); }
+@media (max-width: 40rem) {
+  .xmas-garland { height: 1.55rem; }
 }
-.xmas-garland .bulbs-b {
-  background-image:
-    radial-gradient(circle at 2rem 0.46rem, rgb(var(--color-brand-primary-rgb)) 0.18rem, transparent 0.21rem),
-    radial-gradient(circle at 4.4rem 0.46rem, var(--xmas-snow) 0.18rem, transparent 0.21rem);
-  animation: xmas-twinkle 2.4s ease-in-out 1.2s infinite;
+
+/* ---------- Adornos de la franja (imágenes generadas con fal.ai) ---------- */
+.xmas-branch {
+  position: absolute;
+  top: -0.5rem;
+  right: -2.5rem;
+  width: min(46vw, 22rem);
+  height: auto;
+  transform: rotate(4deg);
+  pointer-events: none;
+  user-select: none;
 }
-@keyframes xmas-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+.xmas-baubles {
+  position: absolute;
+  top: -1px;
+  right: clamp(14rem, 26vw, 22rem);
+  width: 7.5rem;
+  height: auto;
+  transform-origin: 50% 0;
+  animation: xmas-sway 6s ease-in-out infinite;
+  pointer-events: none;
+  user-select: none;
+}
+@keyframes xmas-sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+@media (max-width: 63.99rem) {
+  .xmas-baubles { display: none; }
+}
+@media (max-width: 40rem) {
+  .xmas-branch { width: 11rem; right: -2.5rem; top: -0.75rem; opacity: 0.9; }
 }
 
 /* ---------- Nieve (solo portada) ---------- */
@@ -125,7 +138,7 @@ html[data-season="navidad"] .brand-mark::after {
 /* Quien pidió menos movimiento no ve nieve ni parpadeo */
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none !important; }
-  .xmas-garland span { animation: none !important; opacity: 1; }
+  .xmas-baubles { animation: none !important; }
 }
 
 /* ---------- Detalles de color en piezas existentes ---------- */
