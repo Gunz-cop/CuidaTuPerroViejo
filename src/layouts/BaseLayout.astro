@@ -1,5 +1,9 @@
 ---
 import '../styles/global.css';
+import '../styles/seasonal/navidad.css';
+import NavidadGuirnalda from '../components/seasonal/NavidadGuirnalda.astro';
+import NavidadNieve from '../components/seasonal/NavidadNieve.astro';
+import { SEASON_SCRIPT } from '../lib/seasonal.mjs';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import CanineAiAssistant from '../components/CanineAiAssistant.astro';
 import AgentToolsScript from '../components/AgentToolsScript.astro';
@@ -114,6 +118,8 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
       <link rel="stylesheet" href={materialSymbolsURL} />
     </noscript>
     <script is:inline set:html={ASYNC_STYLES_SCRIPT} />
+    <!-- Skin de temporada por fecha (src/lib/seasonal.mjs) -->
+    <script is:inline set:html={SEASON_SCRIPT} />
     <style is:global>
       :root {
         --color-bg-base: #faf9f4; /* Marfil base Stitch */
@@ -427,15 +433,15 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
 
     <!-- Decorative background elements -->
     <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-      <div class="absolute right-0 top-0 h-[500px] w-[500px] rounded-full bg-brand-primary/5 blur-3xl dark:bg-brand-primary/10"></div>
-      <div class="absolute left-0 top-[300px] h-[400px] w-[400px] rounded-full bg-brand-accent/5 blur-3xl dark:bg-brand-accent/10"></div>
+      <div class="site-glow-a absolute right-0 top-0 h-[500px] w-[500px] rounded-full bg-brand-primary/5 blur-3xl dark:bg-brand-primary/10"></div>
+      <div class="site-glow-b absolute left-0 top-[300px] h-[400px] w-[400px] rounded-full bg-brand-accent/5 blur-3xl dark:bg-brand-accent/10"></div>
     </div>
 
     <!-- Navigation Bar -->
     <nav class="sticky top-0 z-50 border-b border-brand-border bg-brand-bg/90 backdrop-blur-xl [-webkit-backdrop-filter:blur(24px)] transition-colors" aria-label="Navegación principal">
       <div class="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
         <a href="/" class="flex min-w-0 items-center gap-3 rounded-xl text-brand-text outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/25" aria-label="Cuida tu Perro Viejo, inicio">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-brand-primary text-white shadow-sm dark:text-brand-bg" aria-hidden="true">
+          <span class="brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-brand-primary text-white shadow-sm dark:text-brand-bg" aria-hidden="true">
             <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
               <circle cx="7.2" cy="8" r="2.2"></circle><circle cx="16.8" cy="8" r="2.2"></circle><circle cx="4.8" cy="12.7" r="1.9"></circle><circle cx="19.2" cy="12.7" r="1.9"></circle><path d="M12 11.2c-3.5 0-6.4 2.7-6.4 6 0 2 1.5 3.2 3.4 3.2 1.1 0 2-.5 3-.5s1.9.5 3 .5c1.9 0 3.4-1.2 3.4-3.2 0-3.3-2.9-6-6.4-6Z"></path>
             </svg>
@@ -511,7 +517,10 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
           ))}
         </div>
       </div>
+      <NavidadGuirnalda />
     </nav>
+
+    {normalizedPath === '/' && <NavidadNieve />}
 
     <!-- Main Content -->
     <slot />
@@ -522,12 +531,13 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
         <div class="grid gap-8 border-b border-brand-border pb-8 sm:grid-cols-12">
           <div class="sm:col-span-6">
             <div class="flex items-center gap-3">
-              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-primary text-white dark:text-brand-bg" aria-hidden="true">
+              <span class="brand-mark flex h-9 w-9 items-center justify-center rounded-xl bg-brand-primary text-white dark:text-brand-bg" aria-hidden="true">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="7.2" cy="8" r="2.2"></circle><circle cx="16.8" cy="8" r="2.2"></circle><circle cx="4.8" cy="12.7" r="1.9"></circle><circle cx="19.2" cy="12.7" r="1.9"></circle><path d="M12 11.2c-3.5 0-6.4 2.7-6.4 6 0 2 1.5 3.2 3.4 3.2 1.1 0 2-.5 3-.5s1.9.5 3 .5c1.9 0 3.4-1.2 3.4-3.2 0-3.3-2.9-6-6.4-6Z"></path></svg>
               </span>
               <p class="text-lg font-extrabold tracking-tight text-brand-text">Cuida tu Perro Viejo</p>
             </div>
             <p class="mt-4 max-w-md text-sm leading-6 text-brand-muted">Información clara y herramientas prácticas para acompañar con más confianza los años senior de tu perro.</p>
+            <p class="xmas-greeting mt-3 text-sm font-semibold" data-season-only="navidad" data-display="block">Felices fiestas a ti y a tu compañero de tantos años.</p>
           </div>
           <div class="sm:col-span-3">
             <p class="text-xs font-bold uppercase tracking-[0.15em] text-brand-primary">Explorar</p>

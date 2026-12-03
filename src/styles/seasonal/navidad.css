@@ -1,0 +1,165 @@
+/* Skin de Navidad. Todo cuelga de html[data-season="navidad"], que pone el
+   script de src/lib/seasonal.mjs entre el 1 de diciembre y el 6 de enero.
+   Sin ese atributo no se ve nada de esto: el diseño base queda intacto.
+   Documentación: docs/temporadas/README.md */
+
+:root {
+  --xmas-red: #a8323a;
+  --xmas-red-soft: rgb(168 50 58 / 0.1);
+  --xmas-gold: #a87a1f;
+  --xmas-gold-soft: rgb(201 151 52 / 0.16);
+  --xmas-snow: rgb(150 172 190 / 0.75);
+}
+
+.dark {
+  --xmas-red: #f08f8f;
+  --xmas-red-soft: rgb(240 143 143 / 0.12);
+  --xmas-gold: #e9c46a;
+  --xmas-gold-soft: rgb(233 196 106 / 0.14);
+  --xmas-snow: rgb(255 255 255 / 0.8);
+}
+
+/* Las piezas de temporada no existen fuera de su temporada. */
+[data-season-only] { display: none !important; }
+html[data-season="navidad"] [data-season-only="navidad"] { display: revert !important; }
+html[data-season="navidad"] [data-season-only="navidad"][data-display="block"] { display: block !important; }
+html[data-season="navidad"] [data-season-only="navidad"][data-display="flex"] { display: flex !important; }
+
+/* ---------- Fondo: los dos halos pasan a rojo y dorado ---------- */
+html[data-season="navidad"] .site-glow-a { background: var(--xmas-red-soft); }
+html[data-season="navidad"] .site-glow-b { background: var(--xmas-gold-soft); }
+
+html[data-season="navidad"] ::selection { background: var(--xmas-red); color: #fff; }
+
+/* ---------- Logo: gorro geométrico sobre la huella ---------- */
+html[data-season="navidad"] .brand-mark { position: relative; overflow: visible; }
+html[data-season="navidad"] .brand-mark::before {
+  content: '';
+  position: absolute;
+  top: -0.7rem;
+  right: -0.55rem;
+  width: 1.25rem;
+  height: 1.1rem;
+  background: var(--xmas-red);
+  clip-path: polygon(0 100%, 100% 100%, 62% 0);
+  transform: rotate(18deg);
+  border-bottom: 0.2rem solid #fff;
+  box-sizing: content-box;
+}
+html[data-season="navidad"] .brand-mark::after {
+  content: '';
+  position: absolute;
+  top: -0.85rem;
+  right: -0.62rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+/* ---------- Guirnalda de luces bajo la navegación ---------- */
+.xmas-garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.75rem;
+  pointer-events: none;
+  overflow: hidden;
+}
+.xmas-garland span {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: 4.8rem 0.75rem;
+}
+.xmas-garland .bulbs-a {
+  background-image:
+    radial-gradient(circle at 0.8rem 0.46rem, var(--xmas-red) 0.18rem, transparent 0.21rem),
+    radial-gradient(circle at 3.2rem 0.46rem, var(--xmas-gold) 0.18rem, transparent 0.21rem);
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+}
+.xmas-garland .bulbs-b {
+  background-image:
+    radial-gradient(circle at 2rem 0.46rem, rgb(var(--color-brand-primary-rgb)) 0.18rem, transparent 0.21rem),
+    radial-gradient(circle at 4.4rem 0.46rem, var(--xmas-snow) 0.18rem, transparent 0.21rem);
+  animation: xmas-twinkle 2.4s ease-in-out 1.2s infinite;
+}
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ---------- Nieve (solo portada) ---------- */
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+.xmas-snow i {
+  position: absolute;
+  top: -1rem;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  background: var(--xmas-snow);
+  opacity: 0;
+  will-change: transform;
+  animation: xmas-fall var(--d) linear var(--delay) infinite;
+}
+@keyframes xmas-fall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate3d(var(--drift), 50vh, 0); }
+  90% { opacity: 0.9; }
+  100% { transform: translate3d(0, 102vh, 0); opacity: 0; }
+}
+/* En móvil, la mitad de copos */
+@media (max-width: 40rem) {
+  .xmas-snow i:nth-child(2n) { display: none; }
+}
+/* Quien pidió menos movimiento no ve nieve ni parpadeo */
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { display: none !important; }
+  .xmas-garland span { animation: none !important; opacity: 1; }
+}
+
+/* ---------- Detalles de color en piezas existentes ---------- */
+html[data-season="navidad"] .hero-badge-dot { background: var(--xmas-red); }
+
+/* ---------- Franja de temporada en la portada ---------- */
+.xmas-band {
+  position: relative;
+  overflow: hidden;
+  border-block: 1px solid rgb(var(--color-brand-border-rgb));
+  background:
+    radial-gradient(40rem 16rem at 100% 0%, var(--xmas-red-soft), transparent 70%),
+    radial-gradient(36rem 14rem at 0% 100%, var(--xmas-gold-soft), transparent 70%),
+    rgb(var(--color-bg-card-rgb) / 0.6);
+}
+.xmas-eyebrow { color: var(--xmas-red); }
+.xmas-card {
+  position: relative;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.xmas-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--xmas-gold) 60%, transparent);
+  box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--xmas-gold) 70%, transparent);
+}
+.xmas-card-icon {
+  color: var(--xmas-red);
+  background: var(--xmas-red-soft);
+}
+.xmas-card:nth-child(2n) .xmas-card-icon {
+  color: var(--xmas-gold);
+  background: var(--xmas-gold-soft);
+}
+.xmas-star { color: var(--xmas-gold); }
+
+/* ---------- Saludo en el pie ---------- */
+.xmas-greeting { color: var(--xmas-red); }
