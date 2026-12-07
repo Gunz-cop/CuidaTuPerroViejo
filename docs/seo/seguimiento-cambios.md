@@ -21,7 +21,7 @@ Las fechas de noviembre son de integración a `main`. Las fechas de revisión se
 | 17 nov. | Incontinencia urinaria | Imágenes y tutorial de higiene. Clics, impresiones y CTR como referencia de tráfico. | [#183](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/183) integrado. Primer corte registrado abajo. El corte de 28 días termina el 15 dic. |
 | 25 nov. | Cushing | Metadatos, apertura y contenido de alimentación y pronóstico. Posición e impresiones para consultas sobre Cushing. | [#186](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/186) integrado. Primer corte del 26 nov. al 9 dic. |
 | 27 nov. | `/herramientas` y selector de movilidad | Títulos SEO más cortos. CTR y clics por URL. | [#189](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/189) integrado. Primer corte del 28 nov. al 11 dic. |
-| 7 dic. | Incontinencia urinaria | Título, descripción y secciones sobre síntomas, tratamiento y cuidados. CTR, clics y posición en las consultas objetivo. | [#192](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/192) integrado a `main`. Primer corte del 8 al 21 dic. y corte de 28 días hasta el 4 ene. de 2027, sujetos a la fecha de publicación. |
+| 7 dic. | Incontinencia urinaria | Título, descripción y secciones sobre síntomas, tratamiento y cuidados. CTR, clics y posición en las consultas objetivo. | [#192](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/192) publicado y verificado el 7 dic. Primer corte del 8 al 21 dic. y corte de 28 días hasta el 4 ene. de 2027. |
 
 El diagnóstico del 1 de diciembre, disponible en la copia local como `docs/seo/oportunidades-seo-2026-12-01.md`, recoge propuestas para la calculadora de edad, las escaras y el pilar de alimentación.
 
