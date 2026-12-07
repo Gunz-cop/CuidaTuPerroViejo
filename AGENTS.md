@@ -69,6 +69,10 @@ Para crear o ajustar fichas de recomendación afiliada dentro de artículos, usa
 
 Para preparar, incorporar, revisar o retirar enlaces de AliExpress, sigue la [guía de afiliación](docs/seo/afiliacion-aliexpress.md). Para planificar artículos comparativos de afiliado, usa [`.agents/skills/generar-briefing-afiliados/SKILL.md`](.agents/skills/generar-briefing-afiliados/SKILL.md) y el [listado de prospectos](docs/afiliacion/prospectos-afiliados.md). Empieza por el artículo de camas y registra país, variante, elegibilidad, destino y fecha de revisión antes de proponer un enlace público. El selector de movilidad conserva enlaces legados desactivados y su prueba de paridad exige cero enlaces comerciales en los resultados.
 
+## Seguimiento de cambios SEO
+
+Consulta la [bitácora SEO](docs/seo/seguimiento-cambios.md) antes de recomendar otro ajuste a una URL o interpretar su rendimiento. Cuando hagas un cambio con objetivo SEO, registra la URL, el cambio, el PR, la fecha de publicación cuando se confirme y la línea base de Search Console. Al revisar resultados, añade los cortes comparables y deja constancia de los cambios simultáneos que puedan influir en las métricas.
+
 ## Pendientes del dueño
 
 Para retomar el panel privado de monetización, lee [`docs/seo/panel-monetizacion.md`](docs/seo/panel-monetizacion.md). Conserva el encargo, los datos propuestos, la medición del país del clic y un prompt de relevo para otro chat.
