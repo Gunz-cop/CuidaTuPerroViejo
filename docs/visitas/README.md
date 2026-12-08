@@ -1,0 +1,35 @@
+# Contador propio de visitas
+
+Panel de audiencia con datos propios. Sustituye a Cloudflare Web Analytics, que el propietario descartó el 2026-12-08.
+
+| Documento | Para qué |
+| --- | --- |
+| [SDD.md](SDD.md) | Especificación vinculante: esquema, contratos, cookies, cron y panel. Dueño: Claude Code |
+| [decisiones.md](decisiones.md) | Decisiones del propietario (P1–P10) y técnicas (T1–T12) |
+| [relevos/](relevos/) | Un encargo por fase, listo para pegar en otra sesión |
+| [cambios/](cambios/) | Solicitudes de cambio a la SDD |
+| `auditorias/` | Informes de auditoría de cada PR (se crea con el primero) |
+
+## Estado
+
+| Fase | Qué | Estado |
+| --- | --- | --- |
+| 0a | SDD v1.0 | Escrita (2026-12-08) |
+| 0b | Investigación I1: AdSense y consentimiento | Lista para encargar |
+| 1 | Recolección anónima, filtros y exclusión del dueño | Lista para encargar |
+| 2 | Aviso de cookies y personas | Espera a la fase 1, a I1 y a la SDD 1.1 |
+| 3 | Panel | Lista para encargar (en paralelo con la fase 1; se fusiona después) |
+| 4 | Retirada de Cloudflare | Espera a las fases 1 a 3 en producción |
+
+## Roles
+
+Según `docs/metodologia-agentes.md`:
+
+- **Otras sesiones** implementan.
+- **Claude Code** es dueño de la SDD y audita cada PR contra ella. No corrige código.
+- **El propietario** decide, autoriza cada merge y aplica las bases, migraciones y secretos antes del merge.
+
+## Antecedentes
+
+- Plan: `docs/admin/contador-propio-plan.md`.
+- Auditorías del plan: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md`.

@@ -1,0 +1,43 @@
+# Decisiones del contador de visitas
+
+## Del propietario (2026-12-08)
+
+Todas se aceptaron tal como se recomendaron en el plan v2.
+
+| # | Decisión |
+| --- | --- |
+| P1 | Cloudflare Web Analytics (RUM) se descarta. Solo habrá un panel nuevo con datos propios. Su código, cron y secreto se retiran en la fase 4. |
+| P2 | Aviso de cookies como en cualquier sitio. Quien rechaza no recibe cookies; su página vista se cuenta de forma anónima. |
+| P3 | Un solo aviso para medición y AdSense, con «Aceptar» y «Rechazar» igual de visibles. Queda sujeto a la investigación I1. |
+| P4 | La cookie de persona dura 13 meses. Después se vuelve a preguntar. |
+| P5 | Exclusión del dueño por marca de navegador y por la IP de casa, con un contador de vistas excluidas. |
+| P6 | La semana va de lunes a domingo. El gráfico muestra además los «últimos 7 días». |
+| P7 | Se descartan las conexiones desde centros de datos (ASN de nubes), con un contador visible. |
+| P8 | Base D1 nueva: `cuidatuperroviejo-visitas`. |
+| P9 | El detalle se guarda 13 meses y los resúmenes, para siempre. |
+| P10 | Global Privacy Control cuenta como rechazo. |
+
+## Técnicas (dueño de la SDD)
+
+Para cambiarlas hay que abrir una solicitud en `cambios/`. Las que afectan al coste, la privacidad o la arquitectura se consultan con el propietario.
+
+| # | Decisión | Motivo |
+| --- | --- | --- |
+| T1 | Detección de bots por User-Agent con la dependencia `isbot`. | Lista mantenida por la comunidad; una lista propia envejece. |
+| T2 | Escritura directa en D1 con `waitUntil` de `cloudflare:workers`, sin Queue. | Con el volumen actual, una cola solo añade piezas. El patrón Queue de Linkzip queda como plan B. |
+| T3 | Las personas se cuentan con el identificador consentido `ctpv_vid`, sin sal ni huella de IP. | Elimina la observación 1 de la primera auditoría (sal en KV) y cumple la invariante I-2. |
+| T4 | Las cookies del lector las emite solo `/api/consentimiento`, con `fetch`. Nunca la respuesta de un beacon. | No se depende de que el navegador procese `Set-Cookie` en `sendBeacon`. Las cookies emitidas por el servidor evitan el límite de 7 días que Safari (ITP) aplica a las cookies creadas desde JavaScript. |
+| T5 | La validez de una ruta se comprueba con `env.ASSETS` (HEAD → 200), memorizada por aislamiento. | Sin inventario que mantener; refleja exactamente lo publicado. |
+| T6 | La lista de ASN de centros de datos excluye a Akamai, Cloudflare y Fastly. | Por esas redes sale iCloud Private Relay; incluirlas descartaría lectores reales. |
+| T7 | Las ráfagas se descartan sin escribir; solo se registran en el log. | Proteger D1 ante abusos pesa más que contarlas. |
+| T8 | Una sola migración inicial con el esquema completo, propiedad de la fase 1. | Evita choques entre fases paralelas (observación 8 de la segunda auditoría). |
+| T9 | Ventana de cierre de 3 días: después, los resúmenes son inmutables. | Da margen a las vistas tardías y deja un histórico estable. |
+| T10 | Las personas de semana y mes se calculan al cerrar el periodo. | Mantiene el histórico mensual de personas más allá de los 13 meses de eventos (observación 2 de la segunda auditoría). |
+| T11 | Al retirar el consentimiento se anonimizan los eventos y se borra la persona. | Coherente con la retirada; el coste es mínimo. |
+| T12 | Solo cuenta el host `cuidatuperroviejo.com`. | `www.` redirige por regla de zona y las vistas previas están apagadas. |
+
+## Lista inicial de ASN de centros de datos (T6)
+
+Fuente: asignaciones públicas de cada proveedor. Esta lista es solo el punto de partida: la fase 1 debe confirmar cada número antes de usarlo, y el dueño de la SDD revisa los cambios.
+
+AWS 16509 y 14618 · Google 15169 y 396982 · Microsoft 8075 · DigitalOcean 14061 · Hetzner 24940 · OVH 16276 · Linode 63949 · Oracle 31898 · Vultr 20473 · Contabo 51167 · Alibaba 45102 · Tencent 132203 · Scaleway 12876 · Leaseweb 60781.
