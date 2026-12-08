@@ -53,7 +53,7 @@ export async function generateAliExpressLink(input: string, env: AliExpressBindi
     response = await fetch(endpoint, {
       method: 'POST',
       body: params,
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
