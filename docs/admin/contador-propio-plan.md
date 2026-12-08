@@ -1,6 +1,7 @@
 # Contador propio de visitas: plan de ejecución
 
-Fecha: 2026-12-08. Autor: Claude Code (consultor). Estado: **propuesta para decisión del propietario**.
+Fecha: 2026-12-08. Autor: Claude Code (consultor). Estado: **propuesta para decisión del propietario**. Auditada: APTO con observaciones
+(`docs/admin/auditoria-contador-propio-plan.md`); las obs. 1 y 2 se corrigen aquí, el resto pasa a la SDD.
 Todavía no hay implementación ni autorización. Según `docs/metodologia-agentes.md`, implementa otra
 sesión (Codex), audita Claude Code y el propietario autoriza cada merge y cada operación en producción.
 
@@ -122,7 +123,10 @@ puede borrar sin tocar contacto, asistente ni monetización) o tablas nuevas en 
 | `visitas_dias_desglose` | Por día y dimensión (ruta, referido, país, dispositivo): páginas vistas y únicos | Para siempre |
 | `visitas_ajustes_ip`, `visitas_dispositivos` | IPs excluidas y dispositivos marcados (revocables) | Mientras estén activos |
 
-Sin IP de lectores en claro. La sal diaria vive en KV con caducidad de ~48 h y nunca se escribe en D1.
+Sin IP de lectores en claro. La sal diaria **no** va en KV: su consistencia eventual permitiría dos sales
+distintas el mismo día y contar dos veces al mismo lector (auditoría, obs. 1). Se guarda en D1, la crea la
+primera vista del día con `INSERT … ON CONFLICT DO NOTHING` seguido de lectura, y se borra al cerrar el día.
+La huella de `visitas_eventos` se anula al resumir el día (decisión D10).
 
 **Cron:** se reutiliza el único `0 8 * * *` (02:00 en Costa Rica, el día anterior ya cerrado): resume
 el día, borra la tabla de visitante-día y la sal, y purga eventos de más de 35 días. Idempotente
@@ -191,6 +195,7 @@ Tiempo de lectura (segundo aviso al salir), uso de herramientas, clics afiliados
 | D7 | Lista de bots: dependencia `isbot` (mantenida) o lista propia. | `isbot`, que cambia `package.json` y por eso va por la vía normal. |
 | D8 | Dónde va: arriba en `/admin` + `/admin/visitas`. | Sí. |
 | D9 | Cloudflare RUM durante la validación. | Mantenerlo como referencia y decidir en la fase 3. |
+| D10 | Consentimiento: medir sin banner con huella diaria (anulada al cerrar el día, sal borrada), explicado en la política; o condicionar el script a un consentimiento. | Sin banner, con huella solo durante el día y GPC respetado (D3). Decisión explícita tuya, no heredada de monetización. |
 
 ## 7. Riesgos y cómo se mitigan
 
@@ -198,9 +203,10 @@ Tiempo de lectura (segundo aviso al salir), uso de herramientas, clics afiliados
   realidad. No se disfraza el endpoint; se acepta y se documenta.
 - **Bots que ejecutan JavaScript** desde IPs residenciales pasarán algunos: por eso se muestran los
   descartes y se vigila el tope por visitante.
-- **Consentimiento:** mismo criterio ya aplicado a los clics afiliados (agregado de primera parte, sin
-  cookies ni almacenamiento en el lector), con el mismo riesgo residual documentado en
-  `docs/seo/panel-monetizacion.md`. La huella diaria con IP es un dato seudónimo: se explica en la política.
+- **Consentimiento:** **no** es el mismo caso que los clics afiliados (corregido tras la auditoría, obs. 2).
+  Allí el aviso solo sale cuando el lector pulsa y no se guarda ningún identificador; aquí se envía en cada
+  carga y se calcula una huella diaria a partir de IP y User-Agent, que es un dato seudónimo. Sin cookies ni
+  almacenamiento en el lector, pero el riesgo es mayor que en monetización: lo decides tú en D10.
 - **Escrituras en D1 por cada página vista:** si fallan, se responde 204 y se registra; el sitio no se entera.
 - **Tus visitas sin marca** (modo privado, apps): la IP de casa como respaldo, y el contador «excluidas»
   para detectarlo.
