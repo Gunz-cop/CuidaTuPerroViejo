@@ -58,6 +58,8 @@ Diagnóstico con el export de Search Console del 18-jul al 17-oct (2.269 clics, 
 
 ## Afiliación con AliExpress
 
+- [x] **Dejar establecido el flujo de búsqueda editorial de productos con IA.** 2026-12-08, [PR #202](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/202). [Flujo por tema y país](docs/afiliacion/flujo-aliexpress-con-ia.md) y [consumo de la API para fichas elegidas](docs/seo/generador-enlaces-aliexpress.md).
+
 - [x] **Guardar el formato aprobado como skill de fichas afiliadas.** 2026-11-10, [PR #167](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/167). Skill registrada en AGENTS.md, con [auditoría independiente r2 APTO](docs/seo/auditoria-skill-fichas-afiliadas-r2.md).
 
 - [x] **Integrar el piloto en la guía de camas para perros mayores.** Bloque con la ficha `1005009119696851` de Hicarer Home Store y opción de afiliación voluntaria. 2026-11-10, [PR #164](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/164). Operativa y retirada en [la guía de afiliación](docs/seo/afiliacion-aliexpress.md).
