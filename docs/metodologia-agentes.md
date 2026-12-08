@@ -20,6 +20,19 @@ Aprobada por el propietario el 2026-11-12. Se aplica a cualquier cambio de códi
 6. Merge, que en este repositorio **despliega**.
 7. Verificación en producción.
 
+## Contenido mínimo de las auditorías
+
+Regla del propietario del 2026-12-08. Toda auditoría de un plan, una SDD o un issue tiene, como mínimo, estas cuatro secciones, **cada una obligatoria aunque esté vacía**:
+
+1. **Problemas de fondo:** el enfoque no resuelve el objetivo, parte de supuestos falsos o tiene riesgos estructurales (arquitectura, privacidad, coste, operación).
+2. **Contradicciones:** dos partes del documento, o el documento frente al código real u otro documento vinculante, dicen cosas incompatibles.
+3. **Incoherencias:** nombres, definiciones, cifras, fases, referencias o numeraciones que no encajan entre sí, aunque no se excluyan.
+4. **Bloqueantes:** lo que impide pasar a la siguiente etapa, con la etapa concreta que bloquea.
+
+Si una sección no tiene hallazgos, dice «Ninguno encontrado» y enumera qué se revisó para afirmarlo. Su ausencia no se interpreta como que no haya problemas. Cada hallazgo cita la evidencia (archivo:línea o URL) y lo que debe resolverse.
+
+Además: veredicto, estado de las observaciones de auditorías anteriores y «No verificado». Quien encarga la auditoría copia esta lista en el encargo.
+
 ## Vía exprés (excepción documentada)
 
 Es una excepción a la auditoría previa. Solo se usa si se cumplen **todas** estas condiciones:

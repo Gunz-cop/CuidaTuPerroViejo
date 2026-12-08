@@ -71,6 +71,10 @@ Para crear o ajustar fichas de recomendación afiliada dentro de artículos, usa
 
 Para preparar, incorporar, revisar o retirar enlaces de AliExpress, sigue la [guía de afiliación](docs/seo/afiliacion-aliexpress.md). Para planificar artículos comparativos de afiliado, usa [`.agents/skills/generar-briefing-afiliados/SKILL.md`](.agents/skills/generar-briefing-afiliados/SKILL.md) y el [listado de prospectos](docs/afiliacion/prospectos-afiliados.md). Empieza por el artículo de camas y registra país, variante, elegibilidad, destino y fecha de revisión antes de proponer un enlace público. El selector de movilidad conserva enlaces legados desactivados y su prueba de paridad exige cero enlaces comerciales en los resultados.
 
+## Contador de visitas (panel de audiencia)
+
+El panel de audiencia se rehace con un contador propio y Cloudflare Web Analytics queda descartado (decisión del propietario del 2026-12-08). Antes de tocar el conteo de visitas, el aviso de cookies, `/admin/visitas`, `VISITAS_DB` o el cron, lee [`docs/visitas/SDD.md`](docs/visitas/SDD.md) y el relevo de tu fase en [`docs/visitas/relevos/`](docs/visitas/relevos/). La SDD es vinculante y su dueño es Claude Code. Si no encaja con el código, abre una solicitud en [`docs/visitas/cambios/`](docs/visitas/cambios/README.md) en vez de improvisar.
+
 ## Pendientes del dueño
 
 Para retomar el panel privado de monetización, lee [`docs/seo/panel-monetizacion.md`](docs/seo/panel-monetizacion.md). Conserva el encargo, los datos propuestos, la medición del país del clic y un prompt de relevo para otro chat.
