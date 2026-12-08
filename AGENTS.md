@@ -65,6 +65,8 @@ Sigue el flujo descrito en esos archivos en vez de improvisar la estructura del 
 
 ## Afiliación con AliExpress
 
+Cuando el usuario dé un tema y pida buscar o comparar productos para afiliación, aplica el [flujo de búsqueda editorial con IA](docs/afiliacion/flujo-aliexpress-con-ia.md). Para emitir los enlaces de las fichas seleccionadas, usa la [guía de consumo de la API](docs/seo/generador-enlaces-aliexpress.md).
+
 Para crear o ajustar fichas de recomendación afiliada dentro de artículos, usa [`.agents/skills/crear-ficha-afiliada/SKILL.md`](.agents/skills/crear-ficha-afiliada/SKILL.md). La referencia aprobada es `CamaAfiliada.astro`, con video, un único CTA afiliado directo y aviso breve debajo. La skill documenta el diseño, la animación, la verificación en móvil y el relevo a otras sesiones.
 
 Para preparar, incorporar, revisar o retirar enlaces de AliExpress, sigue la [guía de afiliación](docs/seo/afiliacion-aliexpress.md). Para planificar artículos comparativos de afiliado, usa [`.agents/skills/generar-briefing-afiliados/SKILL.md`](.agents/skills/generar-briefing-afiliados/SKILL.md) y el [listado de prospectos](docs/afiliacion/prospectos-afiliados.md). Empieza por el artículo de camas y registra país, variante, elegibilidad, destino y fecha de revisión antes de proponer un enlace público. El selector de movilidad conserva enlaces legados desactivados y su prueba de paridad exige cero enlaces comerciales en los resultados.

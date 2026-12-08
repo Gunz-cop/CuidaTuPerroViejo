@@ -141,7 +141,7 @@ Diagnóstico con el export de Search Console del 18-jul al 17-oct (2.269 clics, 
 
 - [ ] **Listado de artículos de afiliado** (idea del propietario, 2026-11-11): 3 prospectos en `docs/afiliacion/prospectos-afiliados.md`. Comparativa de camas redactada y auditada (aprobada con cambios, `docs/contenido/camas-entrada-baja-perro-mayor-comparativa/auditoria-articulo-r1.md`). Antes de publicar: portada I-1, comprobar a mano destino de los 3 enlaces `s.click`, revisar fichas MX/ES el día de publicación y decidir el título («entrada baja» solo lo cumple B).
 - [ ] Adaptar `metricas.mjs` de la auditoría al formato de brief de afiliados (da bloqueos falsos). (2026-11-11)
-- [ ] Registrar app en AliExpress Open Platform para usar la API de afiliados. (2026-11-11)
+- [x] **Registrar la app de AliExpress y verificar el generador en producción.** 2026-12-08, [PR #200](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/200) y [PR #201](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/201). [Guía de consumo de la API](docs/seo/generador-enlaces-aliexpress.md).
 - [ ] Prospecto 2 (rampas y escaleras) y 3 (carritos) tras medir 30 días el n.º 1.
 
 ## Limpieza del repositorio

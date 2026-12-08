@@ -32,6 +32,8 @@ Variante de [`generar-briefing-contenido`](../generar-briefing-contenido/SKILL.m
 
 ## Datos obligatorios por producto (Sección «Fichas» del brief)
 
+Si el encargo parte de un tema y aún faltan productos, reúne candidatos con el [flujo de búsqueda editorial con IA](../../../docs/afiliacion/flujo-aliexpress-con-ia.md). Usa su tabla como evidencia de la selección.
+
 Usa la ficha de relevo de la guía de afiliación: ID, vendedor, variante, URL sin parámetros, medidas declaradas, precio total y moneda por país con fecha, entrega, devolución, tasa en `SiteStripe`, enlace emitido o `pendiente`. **Si un dato no se vio en la ficha real, se escribe `pendiente`; nunca se rellena de memoria.**
 
 ## Cumplimiento
