@@ -19,8 +19,11 @@ El propietario dio carta blanca para la skin el 2026-12-03. El rediseño con scr
 ## Escritorio administrativo (2026-11-11)
 
 - [ ] **Contador propio de visitas (anotado: 2026-12-08).** El propietario da por fracasado el panel con Cloudflare RUM: datos muestreados, bots sin filtrar de verdad, sin visitantes únicos, cuenta sus propias visitas y no muestra hoy ni ayer. Quiere un contador propio: sin bots, visitantes únicos, excluir sus dispositivos (iPhone, laptop) y su IP, ver hoy/ayer/semana/mes, histórico y gráficas para saber si el sitio crece. Plan de ejecución en `docs/admin/contador-propio-plan.md`.
-  - [ ] Decisiones D1–D9 del propietario (§6 del plan) y autorización de la fase 1.
-  - [ ] Fase 1: recolección, filtros de bots y exclusión del dueño. Fase 2: panel. Fase 3: validación en paralelo con Cloudflare. Fase 4: tiempo de lectura, herramientas, clics por 100 vistas, laboratorio.
+  - [x] Primera auditoría del plan: APTO con observaciones (`docs/admin/auditoria-contador-propio-plan.md`).
+  - [x] Decisiones del propietario P1–P10 (2026-12-08): Cloudflare descartado, aviso de cookies (persona con cookie de 13 meses si acepta; página vista anónima si rechaza), un solo aviso también para AdSense, exclusión por marca de navegador e IP, base D1 nueva. Plan v2.
+  - [ ] Segunda auditoría del plan v2, antes de escribir la SDD.
+  - [ ] Fase 0a: SDD en `docs/visitas/` (dueño: Claude Code) y relevos por fase. Fase 0b: investigación I1 (AdSense y consentimiento).
+  - [ ] Fases 1 (recolección anónima y dueño), 2 (aviso y personas), 3 (panel), 4 (retirada de Cloudflare).
 
 - [x] **Entrega 1: archivo diario de audiencia (2026-11-12). Desplegada:** [PR #176](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/176), merge `51ebd22`; migración 0006 aplicada y verificada (meses intactos); único cron `0 8 * * *`; `AUDIENCE_RECOVERY_TOKEN` ausente; `/` 200, `/admin` 401 y recuperación 401 sin credenciales (verificado por Claude Code el 2026-11-12). Implementación en `feature/admin-archivo-diario`: serie D1 independiente, cierre +48 h compartido con mensual, cron diario con siete días elegibles de reintento y recuperación histórica separada/deshabilitada por defecto. La recuperación requiere su propia autorización; no se ejecutó. Diseño y límites: `docs/admin/archivo-diario.md`; procedimiento preparado: `docs/admin/recuperacion-diaria-procedimiento.md`. Medición real de latencia +1/+24/+48 h pendiente.
   - [x] Auditoría de Claude Code: **APTO con observaciones**, sin bloqueantes para el merge (`docs/admin/auditoria-archivo-diario.md`). Merge autorizado por el propietario y ejecutado el 2026-11-12 tras la migración 0006 verificada.

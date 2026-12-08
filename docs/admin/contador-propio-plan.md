@@ -1,220 +1,222 @@
-# Contador propio de visitas: plan de ejecución
+# Contador propio de visitas: plan de ejecución (v2)
 
-Fecha: 2026-12-08. Autor: Claude Code (consultor). Estado: **propuesta para decisión del propietario**. Auditada: APTO con observaciones
-(`docs/admin/auditoria-contador-propio-plan.md`); las obs. 1 y 2 se corrigen aquí, el resto pasa a la SDD.
-Todavía no hay implementación ni autorización. Según `docs/metodologia-agentes.md`, implementa otra
-sesión (Codex), audita Claude Code y el propietario autoriza cada merge y cada operación en producción.
+- **Fecha:** 2026-12-08.
+- **Autor:** Claude Code (consultor, futuro dueño de la SDD).
+- **Estado:** decisiones del propietario tomadas (§6). Pendiente de la segunda auditoría antes de escribir la SDD.
+- **Historial:** la v1 obtuvo «APTO con observaciones» (`docs/admin/auditoria-contador-propio-plan.md`). La v2 incorpora las decisiones del propietario del 2026-12-08, que cambian el diseño: aviso de cookies, Cloudflare descartado y personas contadas con un identificador consentido. La §8 indica dónde queda resuelta cada observación de la primera auditoría.
+
+Este plan no incluye implementación. Según `docs/metodologia-agentes.md`, implementan otras sesiones, Claude Code audita y es dueño de la SDD, y el propietario autoriza cada merge y cada operación en producción.
 
 ## 1. Por qué un contador propio
 
-El escritorio actual (`/admin`, fases 1 y 2, archivos diario y mensual) lee Cloudflare Web Analytics (RUM)
-por GraphQL. La evidencia del propio repositorio explica por qué no sirve para lo que pide el propietario:
+El escritorio actual (`/admin`, fases 1 y 2, archivos diario y mensual) lee Cloudflare Web Analytics (RUM) por GraphQL. **El propietario lo descarta** (2026-12-08): tiene datos, pero no sirven para saber cuántas personas llegan y si el sitio crece.
 
 | Lo que pide el propietario | Lo que da Cloudflare RUM | Evidencia |
 | --- | --- | --- |
-| Datos reales, no estimados | En la pasada B1, **162 de 170 días** tenían `sampleInterval > 1`: son estimaciones por muestreo | `b1-pasada-seco.md` |
-| Quitar bots | `bot: 0` solo restó ~1 % y el panel dio lo mismo con y sin «Exclude Bots» | `investigacion-trafico-humano.md` §3; `TODO.md` |
-| Visitantes únicos | El esquema RUM **no tiene** visitantes únicos | `web-analytics-propuesta.md` |
-| No contar sus propias visitas | Imposible: RUM no sabe quién es el dueño | — |
-| Ver hoy y ayer | «Hoy nunca entra»; el archivo diario espera cierre + 48 h | `audiencia-fase-2.md`, `archivo-diario.md` |
-| Histórico duradero | Retención de 184 días; hay que archivar a D1 con cron, token y verificaciones | `archivo-diario.md` |
+| Datos reales, no estimados | En la pasada B1, 162 de 170 días tenían `sampleInterval > 1`, es decir, eran estimaciones por muestreo | `b1-pasada-seco.md` |
+| Quitar bots | `bot: 0` apenas cambia el resultado. El panel dio lo mismo con y sin «Exclude Bots» | `investigacion-trafico-humano.md` §3; `TODO.md` |
+| Cuántas personas | El esquema RUM no tiene visitantes únicos | `web-analytics-propuesta.md` |
+| No contar sus propias visitas | Imposible con RUM | — |
+| Ver hoy y ayer | «Hoy nunca entra», y el archivo diario espera al cierre del día más 48 h | `audiencia-fase-2.md`, `archivo-diario.md` |
 
-Conclusión: el problema no es de presentación sino de **fuente**. Hace falta medir con un contador
-propio de primera parte, guardado en D1, con reglas que el propietario controle.
+La primera auditoría confirmó este diagnóstico (obs. 10).
 
-## 2. Qué se quiere ver (alcance de la v1)
+## 2. Qué se quiere ver
 
-- **Tarjetas:** Hoy (en curso), Ayer, Esta semana, Este mes. Cada una con visitantes únicos, visitas y
-  páginas vistas, y la comparación con el periodo equivalente anterior.
-- **¿Estamos creciendo?:** gráfico diario (30/90 días) con media móvil de 7 días; gráfico mensual del
-  histórico; «últimos 28 días frente a los 28 anteriores»; mes hasta hoy frente al mismo tramo del mes anterior.
-- **Qué se lee y de dónde llegan:** top de páginas, referidos (Google, directo, otros), países y tipo de dispositivo.
-- **Transparencia:** cuántas cargas se descartaron como bot (por motivo) y cuántas visitas tuyas se excluyeron.
-  Así puedes comprobar que el filtro funciona en vez de creerlo.
-- **Ajustes:** dispositivos marcados como «del dueño» e IPs excluidas, editables desde el panel.
+- **Tarjetas:** Hoy (en curso), Ayer, Esta semana (lunes a domingo) y Este mes. Cada una muestra:
+  - personas;
+  - visitas;
+  - páginas vistas;
+  - comparación con el periodo equivalente anterior.
+- **¿Crece el sitio?:**
+  - gráfico diario de 30 o 90 días con una línea de «últimos 7 días»;
+  - gráfico mensual con todo el histórico;
+  - últimos 28 días frente a los 28 anteriores;
+  - mes hasta hoy frente al mismo tramo del mes anterior.
+- **Quién y desde dónde:**
+  - personas nuevas frente a recurrentes;
+  - país;
+  - tipo de dispositivo (móvil, tableta, escritorio) y navegador;
+  - procedencia (Google, directo, redes, otros);
+  - páginas más vistas.
+- **Transparencia:**
+  - porcentaje de aceptación del aviso de cookies;
+  - páginas vistas descartadas como bot, por motivo;
+  - visitas tuyas excluidas.
+- **Ajustes:** navegadores marcados como «del dueño» e IPs excluidas.
 
-Fuera de la v1 (fase 4): tiempo de lectura, eventos de las herramientas, clics afiliados por 100 vistas,
-entorno de laboratorio, exportación CSV.
+Queda fuera de este alcance, para una fase posterior: tiempo de lectura, uso de las herramientas, clics afiliados por cada 100 vistas, entorno de laboratorio y exportación a CSV.
 
-## 3. Definiciones (se fijan antes de programar)
+## 3. Consentimiento y qué se cuenta
 
-Todo en hora de Costa Rica (`America/Costa_Rica`, UTC−6 fijo). Un día va de 00:00 a 24:00 local
-(06:00 a 06:00 UTC), igual que el archivo actual.
+Decisión del propietario: **un aviso de cookies como el de cualquier sitio**. Quien rechaza no recibe ninguna cookie.
 
-| Métrica | Definición |
-| --- | --- |
-| **Página vista** | Una carga de página de un navegador real que superó los filtros de bots y no es del dueño. |
-| **Visitante único (día)** | Huella diaria = SHA-256(sal del día + IP + User-Agent + host). La sal es aleatoria, cambia cada día y se borra al cerrarlo: después no se puede reconstruir quién era. Sin cookies para el lector. |
-| **Visita** | Serie de páginas vistas del mismo visitante-día sin pausas mayores de 30 minutos, o que empieza con un referido externo. |
-| **Semana** | Lunes a domingo (decisión D2). |
-| **Mes** | Mes natural de Costa Rica. |
-| **Hoy** | Siempre marcado «en curso». Nunca se compara un día parcial con uno completo sin decirlo. |
+| Situación del lector | Qué se guarda | Qué aporta al panel |
+| --- | --- | --- |
+| **Acepta** | Cookie propia `ctpv_vid` con un identificador aleatorio que no deriva de la IP ni del navegador. Dura 13 meses. | Personas (día, semana y mes), visitas, nuevas frente a recurrentes y páginas vistas |
+| **Rechaza** o **no ha respondido** | Ninguna cookie ni identificador, y ninguna huella de IP o User-Agent. Solo una página vista anónima (ruta, país, tipo de dispositivo, procedencia) | Páginas vistas totales |
+| **Marca Global Privacy Control** | Se trata como si hubiera rechazado | Páginas vistas totales |
 
-**Límite honesto:** los únicos de semana y mes no salen de sumar únicos diarios (una persona que vuelve
-tres días contaría tres). Ver decisión D1.
+Consecuencias que el panel debe explicar:
 
-## 4. Arquitectura propuesta
+- **«Personas» solo incluye a quienes aceptaron.** Se mostrará siempre junto al porcentaje de aceptación. No se extrapola: el panel no estima personas a partir de las páginas vistas anónimas.
+- **Las páginas vistas cuentan a todos** (quienes aceptan y quienes no) tras quitar bots y tus visitas.
+- **No hay sal diaria ni huella de IP.** Al tener un identificador consentido, desaparece el problema de la sal en KV (primera auditoría, obs. 1).
+- **Riesgo residual que el propietario asume:** la página vista anónima se envía con JavaScript aunque el lector rechace. Algunas lecturas estrictas de la normativa europea consideran que esa petición ya es un acceso al dispositivo. No contiene ningún dato que identifique a la persona, y la política lo dirá con claridad.
 
-### 4.1 Recolección (navegador)
+### Un solo aviso, también para AdSense
 
-Las páginas públicas salen de `dist/` sin pasar por el Worker (`run_worker_first` solo cubre `/api/*` y
-`/admin*`), así que se mide con un **script pequeño** (≈1 KB) en `BaseLayout.astro`, procesado por Astro
-(archivo propio, no inline, compatible con la CSP). Al quedar la página visible envía
-`navigator.sendBeacon('/api/visita', {ruta, referido})`.
+`BaseLayout.astro` ya carga `adsbygoogle.js` en todas las páginas, pero la política de privacidad dice que «no se sirven anuncios» y no hay aviso. El aviso nuevo cubre dos categorías: **medición** (contador propio) y **publicidad** (AdSense). Las dos opciones, «Aceptar» y «Rechazar», tienen la misma prominencia, y desde el pie de página se puede cambiar la elección.
 
-- No lo ejecutan la mayoría de rastreadores (no corren JavaScript): primer filtro gratuito.
-- No envía si `navigator.webdriver` es verdadero, si la página está en *prerender* (espera a
-  `prerenderingchange`) o si nunca llega a estar visible.
-- No bloquea nada ni afecta la navegación; si falla, solo se pierde el dato.
-- Patrón ya probado en el sitio: `src/pages/api/affiliate-click.ts` y `src/scripts/affiliate-clicks.ts`.
+Antes de construir el aviso hace falta la **investigación I1** (§5, fase 0b):
 
-### 4.2 Recepción (Worker, `/api/visita`)
+- si AdSense exige una CMP certificada por Google (TCF) para los visitantes del EEE, el Reino Unido y Suiza;
+- si el script de AdSense puede esperar al consentimiento sin romper la verificación del sitio en AdSense;
+- cómo se aplica el modo de consentimiento de Google;
+- qué cookies pone AdSense hoy.
 
-Orden de comprobaciones; cada descarte suma a un contador por motivo y día:
+Si I1 concluye que hace falta la CMP de Google en el EEE, el principio sigue siendo **un solo aviso por visitante**. El dueño de la SDD propondrá cómo conseguirlo y lo consultará con el propietario antes de cambiar la SDD.
 
-1. Mismo origen (`isSameOrigin`), cuerpo pequeño, JSON válido, ruta que existe en el sitio.
-2. Entorno por host: solo `cuidatuperroviejo.com` y `www.` cuentan como producción (como en monetización).
-3. **Dueño:** marca de dispositivo válida o IP en la lista → se guarda como «del dueño», no como visita.
-4. **User-Agent de bot/headless** (bot, crawler, spider, HeadlessChrome, Lighthouse, vistas previas de
-   redes, curl, python…), con lista versionada en `src/lib/` (decisión D7).
-5. **Centro de datos:** `request.cf.asn` / `asOrganization` (disponibles en todos los planes, verificado en
-   la documentación de Cloudflare) contra una lista de ASN de nubes (AWS, Google Cloud, Azure, DigitalOcean,
-   Hetzner, OVH, Linode, Oracle, Vultr…). Decisión D6.
-6. **Ráfagas:** binding de límite nuevo (p. ej. 60/min por huella) y tope de páginas por visitante-día;
-   lo que se pase se marca sospechoso.
-7. Solo entonces se guarda la página vista.
+## 4. Arquitectura
 
-`request.cf.botManagement` **no** está disponible en esta zona (requiere Bot Management Enterprise; Bot
-Score ya fue denegado en la investigación). No se depende de él.
+### 4.1 Navegador
 
-### 4.3 Exclusión de tus visitas (el punto clave)
+- **Medición:** un script propio pequeño (unos 2 KB), procesado por Astro y no inline, cargado en `BaseLayout.astro`. Cuando la página está visible envía `navigator.sendBeacon('/api/visita', …)`.
+- **Aviso:** un componente propio con dos botones. La respuesta se envía a `/api/consentimiento`, que guarda la elección.
+- **Cookies emitidas por el servidor:** la cookie de consentimiento y `ctpv_vid` las emite el Worker con `Set-Cookie`, no `document.cookie`. Safari (ITP) limita a 7 días las cookies creadas desde JavaScript; con cookies de servidor en el mismo host no debería aplicarse ese límite, pero queda por verificar en el iPhone.
+- **Casos que no envían nada:** `navigator.webdriver` activo, página en *prerender* (se espera a `prerenderingchange`) o página que nunca llega a estar visible.
+- **Si algo falla,** el lector no lo nota: la navegación sigue igual. Es el mismo patrón que `affiliate-click.ts` en este sitio y que el registro de clics de Linkzip.
 
-La IP sola no basta: la de casa cambia, y la del iPhone con datos móviles es compartida (CGNAT) con
-otros clientes del operador; excluirla podría borrar visitas reales. Por eso dos mecanismos:
+### 4.2 Servidor (`/api/visita`)
 
-**A. Marca de dispositivo (principal).** En una página nueva `/admin/visitas/ajustes`, protegida por
-Cloudflare Access como el resto del panel, un botón «No contar este navegador» guarda una cookie
-`HttpOnly; Secure; SameSite=Lax`, firmada con HMAC (secreto nuevo del Worker) y con nombre del dispositivo
-(«iPhone Safari», «Aorus Chrome»…). Dura el máximo que permiten los navegadores (~400 días) y se renueva
-cada vez que entras al panel. El Worker la verifica en cada página vista. Desde el panel ves la lista de
-dispositivos marcados y puedes revocar uno.
+Orden de filtros. Cada descarte suma a un contador por motivo y día.
 
-- Hay que marcar **cada navegador** (Safari y Chrome del iPhone son distintos, igual en la laptop).
-- No cubre modo privado ni navegadores internos de apps (abrir un enlace desde WhatsApp): para eso, B.
-- La cookie solo existe en tus dispositivos; los lectores siguen sin cookies.
+1. Petición del mismo origen, cuerpo pequeño y JSON válido.
+2. La ruta debe estar en el inventario generado en el build. Se normalizan la barra final, `www.` y los parámetros (el contrato se fija en la SDD).
+3. **Entorno:** solo `cuidatuperroviejo.com` y `www.` cuentan como producción. Las vistas previas y el entorno local quedan como «prueba».
+4. **Dueño:** si el navegador tiene una marca válida y no revocada, o la IP está en la lista, se guarda como «del dueño» y no como visita.
+5. **Bots por User-Agent:** se detectan con la dependencia `isbot` (decisión del dueño de la SDD). Como en Linkzip, se guardan marcados como bot en vez de borrarse, para poder mostrar cuántos hubo.
+6. **Centros de datos:** si `request.cf.asn` coincide con una lista versionada de nubes (AWS, Google Cloud, Azure, DigitalOcean, Hetzner, OVH y otras), la vista se marca como bot por motivo «centro de datos». `asn` y `asOrganization` existen en todos los planes según la documentación de Cloudflare. `botManagement` no está disponible en esta zona.
+7. **Ráfagas:** con el binding de límite de peticiones (periodos de 10 o 60 s, por ubicación) y un tope de páginas por persona y día.
+8. Solo entonces se guarda la vista. Si hay consentimiento, también se actualiza la visita de esa persona.
 
-**B. Lista de IPs (respaldo).** En la misma página: «Tu IP actual es …» con botón «Excluir esta IP», y
-lista editable con fecha y nota. IPv6 se compara por prefijo /64. El panel avisa si la IP parece móvil
-(compartida). Útil para la Wi-Fi de casa mientras no cambie.
+**Escritura:** directa en D1 dentro de `ctx.waitUntil`, respondiendo 204 enseguida. Con el volumen actual no compensa una cola. Si el volumen lo pide, el patrón de Linkzip (Queue con un consumidor que escribe por lotes) está probado y se añadiría con un cambio de la SDD.
 
-**C. Comprobación.** El panel muestra «tus cargas excluidas hoy». Si navegas el sitio y ese número no
-sube, algo falla. Las visitas del dueño se guardan aparte (no se borran) para poder auditar.
+### 4.3 Exclusión de tus visitas
 
-### 4.4 Datos (D1) y retención
+**A. Marca de navegador (principal).**
 
-Decisión D5: base D1 nueva `cuidatuperroviejo-visitas` (recomendado: aísla la carga de escritura y se
-puede borrar sin tocar contacto, asistente ni monetización) o tablas nuevas en `CONTACT_DB`.
+- En `/admin/visitas/ajustes`, protegida por Cloudflare Access, el botón «No contar este navegador» emite una cookie firmada con HMAC.
+- La cookie lleva `Path=/`, `HttpOnly`, `Secure`, `SameSite=Lax` y un nombre de dispositivo («iPhone Safari», «Aorus Chrome»).
+- Dura 400 días (el máximo que admite Chrome) y se renueva cada vez que entras al panel.
+- Puedes revocar cualquier marca desde la misma página. Una marca revocada deja de servir en menos de 5 minutos, porque la lista se guarda en caché.
+- Hay que marcar **cada navegador** por separado: Safari y Chrome del iPhone, y los navegadores de la laptop.
+
+**B. IPs (respaldo).**
+
+- La misma página muestra «Tu IP actual» con un botón para excluirla, y una lista editable con fecha y nota.
+- IPv4 se compara exacta e IPv6 por prefijo /64. La lista se guarda en caché igual que las marcas.
+- El panel advierte que la IP de los datos móviles se comparte con otros clientes y que no conviene excluirla.
+
+**C. Comprobación.** El panel muestra «tus vistas excluidas hoy», de modo que puedes navegar el sitio y ver que el número sube. Tus vistas se guardan aparte para poder auditar.
+
+### 4.4 Datos
+
+Base D1 nueva `cuidatuperroviejo-visitas` (decisión del propietario). La SDD fija los nombres finales, las columnas y los índices.
 
 | Tabla | Contenido | Retención |
 | --- | --- | --- |
-| `visitas_eventos` | Una fila por página vista aceptada: instante, día local, ruta, host del referido, país, tipo de dispositivo, huella diaria, n.º de visita | 35 días (D4); sirve para recalcular |
-| `visitas_visitante_dia` | Huella diaria, primera/última vista, páginas, visitas | Hasta el cierre y resumen del día |
-| `visitas_dias` | Resumen por día: únicos, visitas, páginas vistas, del dueño, descartes por motivo | **Para siempre** (histórico) |
-| `visitas_dias_desglose` | Por día y dimensión (ruta, referido, país, dispositivo): páginas vistas y únicos | Para siempre |
-| `visitas_ajustes_ip`, `visitas_dispositivos` | IPs excluidas y dispositivos marcados (revocables) | Mientras estén activos |
+| Eventos | Una fila por página vista: instante, día local, ruta, procedencia, país, dispositivo, navegador, clase (persona / anónimo / bot y motivo / dueño) e identificador de persona si aceptó | 13 meses |
+| Personas | Identificador, primera y última vista y visita en curso. Se actualiza con una sola sentencia `UPSERT … RETURNING` (primera auditoría, obs. 4) | 13 meses desde la última vista |
+| Resúmenes diarios y desgloses | Personas, visitas, páginas vistas, aceptación, descartes y desgloses por ruta, procedencia, país y dispositivo | Para siempre |
+| Ajustes | Marcas de navegador e IPs del dueño | Mientras estén activas |
 
-Sin IP de lectores en claro. La sal diaria **no** va en KV: su consistencia eventual permitiría dos sales
-distintas el mismo día y contar dos veces al mismo lector (auditoría, obs. 1). Se guarda en D1, la crea la
-primera vista del día con `INSERT … ON CONFLICT DO NOTHING` seguido de lectura, y se borra al cerrar el día.
-La huella de `visitas_eventos` se anula al resumir el día (decisión D10).
+**Definiciones:**
 
-**Cron:** se reutiliza el único `0 8 * * *` (02:00 en Costa Rica, el día anterior ya cerrado): resume
-el día, borra la tabla de visitante-día y la sal, y purga eventos de más de 35 días. Idempotente
-(`INSERT … ON CONFLICT DO NOTHING`), como el archivo actual.
+- **Día:** día natural de `America/Costa_Rica`, de 06:00 a 06:00 UTC.
+- **Día de un evento:** el del instante en que se recibe.
+- **Visita:** serie de páginas vistas de la misma persona sin pausas de más de 30 minutos, o que empieza con una procedencia externa.
 
-**Hoy** se calcula en vivo desde `visitas_eventos`; el resto, desde los resúmenes.
+**Cron:** el `0 8 * * *` existente. Recalcula el resumen del día anterior desde la tabla de eventos (idempotente, con reemplazo) y después purga lo que supere la retención. Las vistas que llegan tarde vuelven a entrar en la siguiente ejecución, porque el cron recalcula los últimos 3 días.
 
-**Coste:** con Workers Paid, el volumen actual del sitio queda muy por debajo de lo incluido
-(peticiones de Worker y filas escritas de D1 por mes). Dos o tres escrituras por página vista.
+**Coste:** con Workers Paid, el volumen actual queda muy por debajo de lo incluido en el plan. Esto se verificará en la fase 1.
 
 ### 4.5 Panel
 
-Propuesta (D8): sección «Visitas» al principio de `/admin` con las cuatro tarjetas y el gráfico; página
-`/admin/visitas` con el detalle (tops, descartes, mensual); `/admin/visitas/ajustes` para dispositivos e IPs.
-Mismo estilo del panel actual (crema/verde, modo oscuro, SVG generado en el servidor, sin dependencias de
-gráficos). La tarjeta de Cloudflare se queda debajo como «Cloudflare (referencia)» mientras dure la validación.
+`/admin/visitas` pasa a ser el panel de audiencia. La portada `/admin` muestra arriba las cuatro tarjetas y enlaza al detalle. El estilo es el del panel actual: crema y verde, modo oscuro, gráficos SVG generados en el servidor y ninguna librería nueva de gráficos. Se toman como referencia `StatCard`, `BarList` y la serie diaria de Linkzip (`src/components/dashboard/`, `src/lib/dashboardStats.ts`).
 
-**Histórico:** la serie propia empieza el día que se active. No se pega a la serie de Cloudflare (otra
-fuente, otra definición). El gráfico mensual puede mostrar los meses de Cloudflare antes de esa fecha en
-otro tono y rotulados «Cloudflare, estimado».
+**Histórico:** la serie propia empieza el día de la activación. No se mezcla con la de Cloudflare.
 
-## 5. Fases
+## 5. Fases y relevos
 
-Cada fase: rama propia, PR, evidencias, auditoría independiente, autorización de merge. Migraciones y
-secretos se aplican **antes** del merge (merge = despliegue).
+Cada fase sigue la vía normal: rama propia, PR con evidencias, auditoría independiente contra la SDD y autorización del merge. Las migraciones, la base nueva y los secretos se preparan **antes** del merge. Cada fase tendrá su relevo en `docs/visitas/relevos/`.
 
-### Fase 0 — decisiones (ahora)
-El propietario responde las decisiones de la §6 y autoriza la fase 1. Claude Code puede redactar el encargo para Codex.
+| Fase | Contenido | Depende de | Puede ir en paralelo con |
+| --- | --- | --- | --- |
+| **0a. SDD** | Claude Code escribe la SDD a partir de este plan, una vez aprobado por la segunda auditoría | Segunda auditoría | 0b |
+| **0b. Investigación I1** | AdSense y consentimiento (§3). Solo lectura y documentación | — | 0a |
+| **1. Recolección anónima y dueño** | Base nueva, `/api/visita`, script, filtros de bots, marca del dueño, IPs, inventario de rutas y contador mínimo «Hoy». Sin cookies para lectores: todo se cuenta como anónimo hasta la fase 2 | SDD | 3 (con datos de prueba) |
+| **2. Aviso y personas** | Aviso de cookies, `/api/consentimiento`, `ctpv_vid`, personas y visitas, políticas de privacidad y cookies, AdSense según I1 | SDD, I1, fase 1 | 3 |
+| **3. Panel** | `/admin/visitas`, tarjetas, gráficos, desgloses, ajustes y cron de resúmenes | SDD (esquema) | 1 y 2 |
+| **4. Retirada de Cloudflare** | Cuando el panel nuevo funcione: quitar tarjetas, código RUM, su cron y el secreto `CF_ANALYTICS_TOKEN` (procedimiento escrito). Las tablas 0005 y 0006 quedan sin uso por un tiempo | Fases 1 a 3 en producción | — |
+| **5. Más adelante** | Tiempo de lectura, herramientas, clics por cada 100 vistas, laboratorio, CSV | — | — |
 
-### Fase 1 — recolección y exclusión del dueño
-- Migración nueva, script del navegador, `/api/visita` con todos los filtros, sal diaria, límite de ráfagas.
-- `/admin/visitas/ajustes` con marca de dispositivo e IPs; contador mínimo «Hoy» para comprobar.
-- Políticas de privacidad y cookies actualizadas (qué se mide, sin cookies para lectores, huella diaria no reversible).
-- Pruebas: SQLite real con el esquema; filtros de UA/ASN/webdriver/prerender; HMAC válido, falsificado,
-  revocado y caducado; IPv4/IPv6 /64; entorno de pruebas; Playwright confirma que el beacon sale en un
-  navegador normal y **no** cuenta un navegador marcado (y que el propio Playwright headless se descarta).
-- **Prerrequisitos del dueño antes del merge:** crear la base (si D5 = nueva), aplicar la migración en
-  remoto, guardar el secreto HMAC con «⌄ → Save» (nunca «Add variable and deploy»).
-- **Tras desplegar:** marcar iPhone y laptop (cada navegador que uses) y la IP de casa.
+**Validación** tras las fases 1 y 2: comparar la **tendencia** de páginas vistas con los clics de Search Console. No hay que buscar cifras iguales, sino curvas que suban y bajen juntas. Hay que revisar también los descartes por motivo, por ejemplo por si «centro de datos» se está llevando a usuarios de VPN o de iCloud Private Relay.
 
-### Fase 2 — panel
-- Tarjetas Hoy/Ayer/Semana/Mes con comparativas, gráfico diario con media móvil, mensual, tops, descartes.
-- Cron de resumen y purga dentro del cron existente, con fallos aislados del archivo de Cloudflare.
-- Capturas 390 px y escritorio, claro/oscuro, con datos de prueba (nunca cifras reales en el repo).
+**Prerrequisitos del propietario** (en el orden de cada fase):
 
-### Fase 3 — validación en paralelo (2–4 semanas)
-- Comparar tendencias (no cifras exactas) con Cloudflare RUM y con los clics de Search Console.
-  Se espera que el propio sea algo menor (más filtros, sin tus visitas) y que las curvas se muevan juntas.
-- Revisar descartes por motivo: si «centro de datos» se come visitas reales (VPN), ajustar.
-- Decidir si se retira la tarjeta de Cloudflare y el archivo RUM (su cron y token).
+1. Crear la base D1.
+2. Aplicar las migraciones en remoto.
+3. Guardar el secreto HMAC con «⌄ → Save», nunca con «Add variable and deploy».
+4. Después del despliegue, marcar sus navegadores y la IP de casa.
 
-### Fase 4 — más adelante
-Tiempo de lectura (segundo aviso al salir), uso de herramientas, clics afiliados por 100 vistas en
-`/admin/monetizacion`, entorno de laboratorio con su propio host (ya cuenta como «prueba»), exportar CSV.
+## 6. Decisiones del propietario (2026-12-08)
 
-## 6. Decisiones que necesito de ti
+Todas aceptadas tal como se recomendaron.
 
-| # | Pregunta | Recomendación |
-| --- | --- | --- |
-| D1 | Únicos de semana y mes. (a) Solo únicos diarios; para semana/mes se muestran visitas y páginas vistas. (b) Sal mensual: únicos reales del mes, a cambio de conservar la huella un mes. (c) Identificador en el navegador del lector: exige banner de consentimiento. | **(a)** para la v1; (b) si echas de menos el dato. (c) no. |
-| D2 | Semana = lunes a domingo, o «últimos 7 días». | Lunes–domingo en la tarjeta; 7 días móviles en el gráfico. |
-| D3 | ¿Respetar Global Privacy Control (no contar a quien lo active)? | Sí: pierde muy poco y es coherente con las políticas. |
-| D4 | Retención de eventos detallados: 35 o 90 días. | 35. Los resúmenes se guardan siempre. |
-| D5 | D1 nueva o la de contacto. | Nueva (`cuidatuperroviejo-visitas`). |
-| D6 | Descartar centros de datos (ASN de nubes). | Sí, con contador visible para vigilar VPNs. |
-| D7 | Lista de bots: dependencia `isbot` (mantenida) o lista propia. | `isbot`, que cambia `package.json` y por eso va por la vía normal. |
-| D8 | Dónde va: arriba en `/admin` + `/admin/visitas`. | Sí. |
-| D9 | Cloudflare RUM durante la validación. | Mantenerlo como referencia y decidir en la fase 3. |
-| D10 | Consentimiento: medir sin banner con huella diaria (anulada al cerrar el día, sal borrada), explicado en la política; o condicionar el script a un consentimiento. | Sin banner, con huella solo durante el día y GPC respetado (D3). Decisión explícita tuya, no heredada de monetización. |
+| # | Decisión |
+| --- | --- |
+| P1 | Cloudflare RUM se descarta. Solo panel nuevo. Su código, cron y secreto se retiran en la fase 4 |
+| P2 | Aviso de cookies. Quien rechaza no recibe cookies; su página vista se cuenta anónima |
+| P3 | Un solo aviso para la medición y AdSense, con «Aceptar» y «Rechazar» igual de visibles, sujeto a I1 |
+| P4 | Cookie de persona de 13 meses; luego se vuelve a preguntar |
+| P5 | Exclusión del dueño por marca de navegador, IP de casa y contador de excluidas |
+| P6 | Semana de lunes a domingo; «últimos 7 días» en el gráfico |
+| P7 | Descartar centros de datos (ASN de nubes), con contador visible |
+| P8 | Base D1 nueva `cuidatuperroviejo-visitas` |
+| P9 | Detalle 13 meses; resúmenes diarios para siempre |
+| P10 | Global Privacy Control cuenta como rechazo |
 
-## 7. Riesgos y cómo se mitigan
+## 7. Riesgos
 
-- **Bloqueadores de anuncios** pueden bloquear el aviso: el contador queda algo por debajo de la
-  realidad. No se disfraza el endpoint; se acepta y se documenta.
-- **Bots que ejecutan JavaScript** desde IPs residenciales pasarán algunos: por eso se muestran los
-  descartes y se vigila el tope por visitante.
-- **Consentimiento:** **no** es el mismo caso que los clics afiliados (corregido tras la auditoría, obs. 2).
-  Allí el aviso solo sale cuando el lector pulsa y no se guarda ningún identificador; aquí se envía en cada
-  carga y se calcula una huella diaria a partir de IP y User-Agent, que es un dato seudónimo. Sin cookies ni
-  almacenamiento en el lector, pero el riesgo es mayor que en monetización: lo decides tú en D10.
-- **Escrituras en D1 por cada página vista:** si fallan, se responde 204 y se registra; el sitio no se entera.
-- **Tus visitas sin marca** (modo privado, apps): la IP de casa como respaldo, y el contador «excluidas»
-  para detectarlo.
+- **Bloqueadores de anuncios:** pueden bloquear el script, así que el contador quedará algo por debajo del tráfico real. No se disfraza el endpoint.
+- **Bots que ejecutan JavaScript desde IPs residenciales:** algunos pasarán el filtro. Por eso se muestran los descartes y se aplica el tope diario por persona.
+- **Personas solo de quienes aceptan:** el número absoluto subestima. La tendencia y el porcentaje de aceptación son lo que se interpreta.
+- **Riesgo legal residual** de la vista anónima de quien rechaza (§3) y el pendiente de AdSense (I1).
+- **Fallos de escritura en D1:** se registran y la respuesta sigue siendo 204. El lector no se entera.
+- **Tus visitas sin marca** (modo privado, navegadores dentro de apps): la IP de casa sirve de respaldo, y el contador de excluidas permite detectarlo.
 
-## 8. Recursos que debe leer quien implemente
+## 8. Observaciones de la primera auditoría: dónde quedan
 
-`AGENTS.md`, `docs/metodologia-agentes.md`, `docs/seguridad-aplicada.md` (§4b, Access), este documento,
-`docs/seo/panel-monetizacion.md`, `src/pages/api/affiliate-click.ts`, `src/lib/affiliate/clicks.ts`,
-`src/scripts/affiliate-clicks.ts`, `src/lib/admin/access.ts`, `src/lib/admin/audience-archive.ts` (cron
-idempotente), `src/components/AdminEvolution.astro` (gráficos SVG), `wrangler.jsonc` y
-`docs/migracion-stack/README.md` antes de tocar configuración.
+| Obs. | Estado |
+| --- | --- |
+| 1 Sal en KV | **Desaparece**: no hay sal. Las personas se cuentan por el identificador consentido (§3) |
+| 2 Consentimiento | **Resuelta** por la decisión P2, con aviso, y el riesgo residual declarado (§3) |
+| 3 Cookie del dueño | `Path=/`, atributos, duración y revocación fijados (§4.3). Formato exacto y `Domain`: en la SDD |
+| 4 Concurrencia de visita | `UPSERT … RETURNING` (§4.4). Sentencia exacta: en la SDD |
+| 5 Idempotencia | Recalcular desde eventos, día de recepción y repaso de 3 días (§4.4) |
+| 6 `scheduled` compuesto | En la SDD: tareas aisladas con `Promise.allSettled` y pruebas. Desaparece al retirar RUM en la fase 4 |
+| 7 Límite de ráfagas | Periodos de 10 o 60 s y por ubicación (§4.2). Clave y binding: en la SDD; cambia `wrangler.jsonc` |
+| 8 IPs del dueño | IPv4 exacta, IPv6 /64 y caché de 5 minutos (§4.3). Se retira la detección automática de «IP móvil»: solo se advierte |
+| 9 Ruta válida | Inventario del build y normalización (§4.2). Contrato: en la SDD |
+| 11 Lista de ASN | Versionada en `src/lib/`, con dueño (la SDD) y pruebas; riesgo de VPN y Private Relay declarado (§5) |
+| 12 CSP | Script propio no inline. Criterio de aceptación en la SDD |
+| 13 Metodología | Cada fase actualiza `docs/seguridad-aplicada.md`. La base y los bindings nuevos cambian `wrangler.jsonc` |
+| 14 Contratos | Son el contenido de la SDD: JSON de los endpoints, SQL, criterios de aceptación, `www` y regla de dispositivo |
+
+## 9. Lecturas para quien implemente
+
+- **Proyecto:** `AGENTS.md`, `docs/metodologia-agentes.md`, `docs/seguridad-aplicada.md` (§4b), la SDD y el relevo de su fase.
+- **Código de este sitio:** `src/pages/api/affiliate-click.ts`, `src/lib/admin/access.ts`, `src/worker.ts` y `src/components/AdminEvolution.astro`.
+- **Configuración:** `wrangler.jsonc` y `docs/migracion-stack/README.md`.
+- **Referencia en Linkzip** (`Gunz-cop/linkzip.uk`): `src/lib/analytics.ts`, `src/lib/dashboardStats.ts`, `src/components/dashboard/` y `clicks-consumer/index.ts`.
