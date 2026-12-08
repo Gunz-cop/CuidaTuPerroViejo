@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.0.1** (2026-12-08) |
+| Versión | **1.0.2** (2026-12-08) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P10 del propietario y T1–T12 técnicas) |
@@ -15,13 +15,15 @@ Las palabras **DEBE** y **NO DEBE** son obligatorias. Una implementación que no
 
 Medir la audiencia de `cuidatuperroviejo.com` con un contador propio que sustituye a Cloudflare Web Analytics (P1). El contador:
 
-- excluye los bots;
+- excluye los bots **identificables** (por User-Agent, centro de datos o tope por persona). Los que ejecutan JavaScript desde IPs residenciales y se hacen pasar por navegadores pueden colarse. El panel rotula «sin bots identificables», nunca «sin bots»;
 - excluye las visitas del propietario;
 - cuenta **personas** entre quienes aceptan cookies (P2);
 - cuenta **páginas vistas** de todos los lectores;
 - guarda el histórico para poder ver si el sitio crece.
 
 **Fuera de alcance:** tiempo de lectura, eventos de herramientas, clics afiliados por cada 100 vistas, entorno de laboratorio y exportación a CSV. Cada uno necesitará una versión nueva de la SDD.
+
+**Rentabilidad:** el contador responde «¿crece la audiencia?». Saber si el sitio es rentable exige además cruzar los ingresos (comisiones afiliadas, AdSense y patrocinios) con esta audiencia. Esa parte queda fuera de esta versión y está anotada en `TODO.md`. Los resúmenes diarios y mensuales de esta SDD son la base sobre la que se hará.
 
 ## 2. Invariantes
 
@@ -64,7 +66,7 @@ Medir la audiencia de `cuidatuperroviejo.com` con un contador propio que sustitu
 | Políticas: texto de la medición anónima | `politica-de-privacidad.astro`, `politica-de-cookies.astro` | 1 |
 | Políticas: consentimiento, personas y AdSense | las mismas páginas | 2 |
 | Consultas del panel y páginas | `src/lib/visitas/panel.ts`, `/admin/visitas`, tarjetas en `/admin` | 3 |
-| Retirada de Cloudflare RUM | Procedimiento §11 | 4 |
+| Retirada de Cloudflare RUM | Procedimiento §12 | 4 |
 
 **Regla de fases:** solo la fase 1 crea migraciones en `migrations-visitas/`. Si otra fase necesita una, abre una solicitud de cambio. La fase 3 puede desarrollarse en paralelo con datos ficticios locales, pero **se fusiona después de la fase 1** y se rebasa sobre ella.
 
@@ -179,7 +181,7 @@ Los desgloses de periodos cerrados también se congelan: el cron no los reescrib
   {"v":1,"r":"/ruta/actual","ref":"https://www.google.com/","c":"n"}
   ```
 
-  `r` es `location.pathname`. `ref` es `document.referrer`, recortado a 300 caracteres.
+  `r` es `location.pathname`, recortado a 200 caracteres. `ref` es `document.referrer`, recortado a 250 caracteres. Con esos recortes el cuerpo nunca supera los 512 bytes, aunque contenga caracteres multibyte codificados.
 - El script **NO DEBE** leer ni escribir cookies salvo leer `ctpv_consent`. **NO DEBE** usar `localStorage`. **NO DEBE** emitir `ctpv_vid`.
 
 ## 7. Endpoint `POST /api/visita`
@@ -188,10 +190,11 @@ Responde **204** a toda petición bien formada, se cuente o se descarte. Así la
 
 Orden obligatorio:
 
-1. **Forma.** Si `isSameOrigin` falla, **403**. Cuerpo de más de 512 bytes, **413**. JSON inválido, `v` distinto de 1 o `r` que no empieza por `/`, **400**.
+1. **Forma.** Si `isSameOrigin` falla, **403**. Cuerpo de más de 512 **bytes**, **413**: se mide con `(await request.arrayBuffer()).byteLength`, no con la longitud del texto. JSON inválido, `v` distinto de 1 o `r` que no empieza por `/`, **400**.
 2. **Entorno.** Si el host no es `cuidatuperroviejo.com`, **204 sin escribir nada**. `www.` redirige por regla de zona y las vistas previas están apagadas: cualquier otro host es local o de prueba.
-3. **Ráfagas.** Binding `VISITA_LIMIT` (60 por 60 s) con clave `hashIp(ip, CONTACT_IP_HASH_SALT + ':visita')`. Si se supera, **204 sin escribir**, y se registra `{"event":"visita_rate_limited"}` sin la clave. La clave no se guarda (I-2).
-4. **Ruta.** Normalización, en este orden:
+3. **Ráfagas.** Binding `VISITA_LIMIT` (60 por 60 s) con clave `hashIp(ip, (CONTACT_IP_HASH_SALT || 'visita-rate-limit') + ':visita')`, el mismo patrón por defecto que `affiliate-click.ts`. Si se supera, **204 sin escribir**, y se registra `{"event":"visita_rate_limited"}` sin la clave. La clave no se guarda (I-2).
+4. **Dueño.** Cookie `ctpv_dueno` válida y no revocada, o IP en `dueno_ips`: evento `dueno`, sin `vid`, con la ruta normalizada sin validar. Va antes que la ruta para que «Vistas tuyas excluidas» incluya también tus visitas a páginas que no existen.
+5. **Ruta.** Normalización, en este orden:
    - quitar consulta y fragmento;
    - decodificar con `decodeURI` (si falla, la ruta es inválida);
    - quitar el `.html` final;
@@ -204,7 +207,6 @@ Orden obligatorio:
    - Si no, se consulta `env.ASSETS.fetch(new Request('https://cuidatuperroviejo.com' + ruta, {method: 'HEAD'}))`. Con `format: 'file'` y `trailingSlash: 'never'`, una ruta normalizada que existe da **200**. Solo el 200 es válido. Un 3xx o un 404 es inválido, y un 3xx se registra en el log, porque indica que la normalización no está completa.
    - El resultado se memoriza por aislamiento en un Map de hasta 2000 entradas. Las rutas válidas no caducan; las inválidas caducan a los 10 minutos.
    - Si la ruta es inválida, se guarda un evento `invalido` con motivo `ruta` y `ruta = NULL`.
-5. **Dueño.** Cookie `ctpv_dueno` válida y no revocada, o IP en `dueno_ips`: evento `dueno`, sin `vid`.
 6. **Bot por User-Agent.** User-Agent ausente o `isbot(ua) === true` (dependencia `isbot`, T1): evento `bot` con motivo `ua`.
 7. **Centro de datos.** `request.cf.asn` incluido en `src/lib/visitas/asn-centros-datos.ts`: evento `bot` con motivo `centro_datos`.
 8. **Lector.**
@@ -216,7 +218,14 @@ Orden obligatorio:
 En todos los eventos se rellenan también:
 
 - **`pais`:** `countryFromRequest` de `src/lib/affiliate/clicks.ts`.
-- **`dispositivo` y `navegador`:** se deducen del User-Agent con la regla de Linkzip (`src/lib/analytics.ts`), con dos ajustes: Samsung Internet aparece como navegador propio, y lo que no encaje va a `'otro'`.
+- **`dispositivo`:** se deduce del User-Agent tomando como base la regla de Linkzip (`src/lib/analytics.ts`), con estas etiquetas:
+  - `ipad` o Android sin `mobile` → `tableta`;
+  - `mobi`, `iphone`, Android o `windows phone` → `movil`;
+  - si no, un User-Agent con `Windows`, `Macintosh`, `X11`, `Linux` o `CrOS` → `escritorio`;
+  - cualquier otro → `otro`.
+
+  Un iPad que se presenta como Macintosh cuenta como `escritorio`; es una imprecisión aceptada.
+- **`navegador`:** nombres propios, en este orden de detección: `Edge` (`edg/`), `Opera` (`opr/`, `opera`), `Samsung Internet` (`samsungbrowser`), `Chrome` (`chrome`, `chromium`, `crios`), `Firefox` (`firefox`, `fxios`), `Safari` (`safari`); cualquier otro → `Otro`.
 - **`ref_tipo` y `ref_host`:** se toma el host de `ref`, en minúsculas y sin `www.`:
   - vacío o inválido → `directo`;
   - `cuidatuperroviejo.com` → `interno`;
@@ -234,6 +243,7 @@ ON CONFLICT (vid) DO UPDATE SET
                           THEN ?2 ELSE personas.visita_inicio_ts END,
   vistas_dia = CASE WHEN personas.dia_ultima = ?3 THEN personas.vistas_dia + 1 ELSE 1 END,
   dia_ultima = ?3,
+  primera_ts = MIN(personas.primera_ts, ?2),
   ultima_ts  = MAX(personas.ultima_ts, ?2)
 RETURNING primera_ts, visita_inicio_ts, vistas_dia;
 ```
@@ -243,6 +253,7 @@ Parámetros: `?1` es el vid, `?2` el ts, `?3` el día y `?4` vale 1 si `ref_tipo
 Imprecisiones aceptadas:
 - Dos pestañas casi simultáneas pueden discrepar en una visita.
 - Un evento que llega desordenado, con el día anterior a `dia_ultima`, reinicia `vistas_dia`. Solo afecta al tope de 300.
+- `primera_ts` baja con `MIN` si llega un evento anterior. Si eso ocurre después de que su periodo se haya cerrado, `personas_nuevas` de ese periodo ya no cambia (I-9).
 
 ## 8. Exclusión del dueño
 
@@ -326,8 +337,18 @@ Cada tarea registra su fallo por separado. El cron sigue siendo `0 8 * * *` (02:
 
 `visitasCron`, en orden:
 
-1. **Recalcular** los resúmenes y desgloses de los **3 días locales completos más recientes** (ayer, anteayer y el día anterior, según `scheduledTime`) y de cada semana y mes que los contengan, aunque esos periodos sigan en curso. La sentencia es `INSERT … ON CONFLICT (tipo, inicio) DO UPDATE SET … WHERE resumenes.estado = 'provisional'`. Ese `WHERE` es obligatorio: sin él, el trigger de I-9 abortaría la sentencia completa al tocar un periodo cerrado. Los desgloses de un periodo cerrado se omiten antes de escribir.
-2. **Cerrar** un periodo, con `estado = 'cerrado'`, cuando su fin más 3 días es anterior al momento de la ejecución. Las vistas que lleguen más tarde no entran en su resumen, y esto queda documentado.
+**Fin de un periodo:** es el `inicio` del periodo siguiente a las 00:00 locales, exclusivo (06:00 UTC). Para un día, el día siguiente; para una semana, el lunes siguiente; para un mes, el día 1 del mes siguiente.
+
+1. **Recalcular.** Se recalculan los resúmenes y desgloses de **todos los días completos** de los **últimos 35 días locales** que no tengan resumen o lo tengan `provisional`, y de cada semana y mes que los contengan, aunque esos periodos sigan en curso. Así, si el cron deja de ejecutarse unos días, la siguiente ejecución recupera los días perdidos antes de cerrar nada.
+   - Un periodo sin eventos recibe igualmente su fila, con todos los contadores a 0. **Una fila con ceros significa «calculado: no hubo nada»; la ausencia de fila significa «no calculado»** y el panel la muestra como «No disponible» (I-4).
+   - Sentencia: `INSERT … SELECT … WHERE true ON CONFLICT (tipo, inicio) DO UPDATE SET … WHERE resumenes.estado = 'provisional'`. El `WHERE true` es obligatorio en SQLite con `INSERT … SELECT … ON CONFLICT`: sin él hay un error de sintaxis. El `WHERE` del `DO UPDATE` también es obligatorio: sin él, el trigger de I-9 abortaría la sentencia completa al tocar un periodo cerrado.
+   - Los desgloses de un periodo cerrado se omiten antes de escribir.
+   - Una caída del cron de más de 35 días necesita una recuperación explícita, mediante una solicitud de cambio y un procedimiento.
+2. **Cerrar.** Un periodo pasa a `estado = 'cerrado'` cuando se cumplen las dos condiciones:
+   - su fin más 3 días es anterior a `scheduledTime`;
+   - la propia ejecución lo ha recalculado con éxito en el paso 1. Si el recálculo falla, el periodo no se cierra y queda para la ejecución siguiente.
+
+   Las vistas que lleguen después del cierre no entran en su resumen, y esto queda documentado.
 3. **Purgar** `eventos` con `ts` anterior a ahora − 395 días, y `personas` con `ultima_ts` anterior a ahora − 395 días.
 4. Registrar `{"event":"visitas_cron", recalculados, cerrados, purgados}`.
 
@@ -352,10 +373,17 @@ Cada tarea registra su fallo por separado. El cron sigue siendo `0 8 * * *` (02:
 
 Cada tarjeta muestra:
 
-- páginas vistas;
+- páginas vistas, rotuladas «sin bots identificables»;
 - personas, con el rótulo «Personas (aceptaron cookies)»;
 - visitas;
 - porcentaje de aceptación.
+
+**Antes del aviso de cookies:** la constante `AVISO_COOKIES_DESDE` (`src/lib/visitas/config.ts`) vale `null` hasta que la fase 2 la fija con el día local de su despliegue.
+- Mientras vale `null`, personas, visitas, personas nuevas y aceptación se muestran como «Disponible cuando se active el aviso de cookies», nunca como 0 ni 0 %.
+- Después, esas métricas solo se muestran para periodos que empiezan ese día o más tarde. Un periodo que lo cruza se rotula «parcial: aviso activo desde …».
+- La aceptación solo se calcula si `vistas_a + vistas_r + vistas_g > 0`; si no, se muestra «Sin respuestas al aviso».
+
+La fase 1 crea la constante con `null` y la fase 2 la cambia.
 
 **Gráficos y desgloses:**
 
@@ -416,4 +444,5 @@ Los criterios específicos de cada fase están en su relevo.
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
 | 1.0 | 2026-12-08 | Primera versión a partir del plan v2 y sus dos auditorías |
-| 1.0.1 | 2026-12-08 | Auditoría independiente de la SDD (`auditorias/2026-12-08-auditoria-sdd-v1.0.md`). Cambios: CHECK de `clase`/`motivo` a prueba de NULL (obs. 1); `scheduled` compuesto con la firma real del archivo RUM (obs. 2); rutas servidas por el Worker, 3xx y caducidad de las rutas inválidas (obs. 3); eventos desordenados (obs. 4); días del cron y `WHERE` del *upsert* de resúmenes (obs. 5); `personas_nuevas` tras purga o retirada (obs. 6) |
+| 1.0.1 | 2026-12-08 | Auditoría independiente de la SDD (`auditorias/2026-12-08-auditoria-sdd-v1.0.md`). Cambios: CHECK de `clase`/`motivo` a prueba de NULL (obs. 1); `scheduled` compuesto con la firma real del archivo RUM (obs. 2); rutas servidas por el Worker, 3xx y caducidad de las rutas inválidas (obs. 3); eventos desordenados (obs. 4); días del cron y `WHERE` del *upsert* de resúmenes (obs. 5); `personas_nuevas` tras purga o retirada (obs. 6). En los relevos: prueba de `waitUntil` real en la fase 1 (obs. 9) y rebase con regeneración del D1 local en la fase 3 (obs. 10) |
+| 1.0.2 | 2026-12-08 | Reauditoría con el formato mínimo (`auditorias/2026-12-08-auditoria-sdd-v1.0.1.md`). Problemas de fondo: recuperación del cron hasta 35 días y cierre condicionado a un recálculo correcto (F1); fila con ceros frente a ausencia de fila (F2); `AVISO_COOKIES_DESDE` para no mostrar personas a 0 antes de la fase 2 (F3); «sin bots identificables» (F4); rentabilidad fuera de alcance y anotada (F5). Contradicciones: el dueño se filtra antes que la ruta (C2); etiquetas de dispositivo y navegador propias (C3). Incoherencias: §12 (I2); fin de periodo (I3); historial (I4); `MIN(primera_ts)` (I5); bytes, sal por defecto y recortes (I6); `WHERE true` (I8). C1, I1, I7 e I9 se corrigen en los relevos y el README |

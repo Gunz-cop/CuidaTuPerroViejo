@@ -4,7 +4,7 @@
 - **Vía:** normal, porque añade rutas del panel y consultas.
 - **Implementa:** otra sesión.
 - **Audita:** Claude Code.
-- **Paralelismo:** puede empezar en cuanto la SDD v1.0 esté publicada, con datos ficticios en D1 local creados con el esquema de la §5. **Se fusiona después de la fase 1**, rebasada sobre ella. Si el esquema de la fase 1 cambia por una solicitud de cambio aceptada, rebasa, vuelve a crear el D1 local desde `migrations-visitas/` y regenera los datos ficticios antes de entregar.
+- **Paralelismo:** puede empezar en cuanto la SDD esté en `main`, con datos ficticios en D1 local creados con el esquema de la §5. **Se fusiona después de la fase 1**, rebasada sobre ella. Si el esquema de la fase 1 cambia por una solicitud de cambio aceptada, rebasa, vuelve a crear el D1 local desde `migrations-visitas/` y regenera los datos ficticios antes de entregar.
 
 ## Objetivo
 
@@ -41,6 +41,8 @@ Un panel que responda de un vistazo cuatro preguntas:
    - dos ceros → «Sin cambio»;
    - error de D1, tabla ausente o binding ausente → «No disponible» (I-4), sin romper el resto del escritorio.
 3. **Personas** siempre rotuladas «(aceptaron cookies)» y junto al porcentaje de aceptación. Ningún cálculo extrapola (I-6).
+   - Con `AVISO_COOKIES_DESDE = null`, ninguna tarjeta muestra personas, visitas ni aceptación como 0.
+   - Un periodo sin fila de resumen se muestra como «No disponible»; una fila con ceros se muestra como 0.
 4. **Meses provisionales** rayados, y el día de hoy marcado «en curso».
 5. **Presentación:**
    - SVG generado en el servidor, sin dependencias nuevas;
@@ -49,7 +51,7 @@ Un panel que responda de un vistazo cuatro preguntas:
    - legible a 390 px y en escritorio, en claro y oscuro;
    - sin JavaScript de interfaz obligatorio.
 6. **Accesos:** 403 sin JWT de Access en `/admin/visitas` y en la portada. `Cache-Control: private, no-store` en las respuestas.
-7. **Rendimiento:** la página hace como máximo 12 consultas D1 y responde en menos de 1 s en local con datos ficticios de 13 meses (≈ 400 días).
+7. **Rendimiento:** la página hace como máximo 12 consultas D1 y responde en menos de 1 s en local con datos ficticios de 13 meses (395 días).
 8. Además, los criterios comunes de la SDD §14. Las capturas usan **solo** datos ficticios rotulados (I-7).
 
 ## Referencias

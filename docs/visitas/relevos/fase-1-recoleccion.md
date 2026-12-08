@@ -3,7 +3,7 @@
 - **Rama:** `feature/visitas-fase-1`.
 - **Vía:** normal, porque toca D1, `wrangler.jsonc`, una dependencia, un secreto, `src/worker.ts` y el cron.
 - **Implementa:** otra sesión.
-- **Audita:** Claude Code contra `docs/visitas/SDD.md` v1.0.
+- **Audita:** Claude Code contra la versión vigente de `docs/visitas/SDD.md` (la de su cabecera).
 - **Merge:** con autorización explícita del propietario.
 
 ## Objetivo
@@ -14,6 +14,7 @@ Empezar a contar páginas vistas reales sin bots y sin las visitas del propietar
 
 | Pieza | SDD |
 | --- | --- |
+| `src/lib/visitas/config.ts` con `AVISO_COOKIES_DESDE = null` | §11 |
 | Base `VISITAS_DB`, `migrations-visitas/0001_esquema.sql` con el esquema **completo** | §5, §13 |
 | `src/scripts/visitas.ts` en `BaseLayout.astro`, sin lectura de `ctpv_consent` todavía | §6 |
 | `POST /api/visita` y `src/lib/visitas/` (clasificar, ASN, ruta, procedencia, dispositivo) | §7 |
@@ -59,7 +60,9 @@ Empezar a contar páginas vistas reales sin bots y sin las visitas del propietar
    - repetir el cron no cambia el resultado;
    - un resumen `cerrado` no se modifica (el trigger aborta);
    - la purga respeta los 395 días;
-   - el fallo de `archiveRum` no impide `visitasCron`, ni al revés.
+   - un día sin eventos recibe su fila con ceros;
+   - si el cron se salta 5 días seguidos, la ejecución siguiente los recupera y solo cierra periodos recalculados con éxito;
+   - el fallo de `scheduledRum` no impide `visitasCron`, ni al revés.
 8. **Persona (preparación de la fase 2):** probar ya el *upsert* de §7.1 con datos ficticios: primera vista, misma visita, pausa de más de 30 minutos, procedencia externa, cambio de día y tope de 300.
 9. **SQL a prueba de NULL:** insertar `clase='bot'` con `motivo` NULL, `clase='invalido'` con `motivo` NULL y `clase='lector'` con un motivo tiene que fallar por el CHECK en SQLite real.
 10. **`waitUntil` real:** con `wrangler dev` y D1 local sobre el Worker compilado, un `POST /api/visita` responde 204 y la fila aparece en D1 después de la respuesta. Así se demuestra que `waitUntil` importado de `cloudflare:workers` funciona en un endpoint de Astro 7.

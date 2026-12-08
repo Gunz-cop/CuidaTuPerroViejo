@@ -15,7 +15,7 @@
 
 Mostrar el aviso de cookies, emitir `ctpv_vid` a quien acepte la medición y contar personas, visitas, personas nuevas y aceptación. Las políticas tienen que quedar alineadas con lo que hace el sitio.
 
-## Alcance estable (SDD v1.0)
+## Alcance estable (SDD 1.0.2)
 
 | Pieza | SDD |
 | --- | --- |
@@ -24,6 +24,7 @@ Mostrar el aviso de cookies, emitir `ctpv_vid` a quien acepte la medición y con
 | Retirada del consentimiento: borrar la cookie, anonimizar los eventos y borrar la persona | §9 |
 | El script lee `ctpv_consent` para calcular `c` | §6 |
 | El endpoint aplica el *upsert* de persona (§7.1, ya probado en la fase 1) cuando `c = 'a'` | §7 |
+| Fijar `AVISO_COOKIES_DESDE` en `src/lib/visitas/config.ts` con el día local del despliegue | §11 |
 | Políticas: categorías, cookies (nombre, finalidad y duración), retirada y AdSense | §4 |
 
 ## Criterios de aceptación ya fijados

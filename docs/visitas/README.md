@@ -8,13 +8,13 @@ Panel de audiencia con datos propios. Sustituye a Cloudflare Web Analytics, que 
 | [decisiones.md](decisiones.md) | Decisiones del propietario (P1–P10) y técnicas (T1–T12) |
 | [relevos/](relevos/) | Un encargo por fase, listo para pegar en otra sesión |
 | [cambios/](cambios/) | Solicitudes de cambio a la SDD |
-| `auditorias/` | Informes de auditoría de cada PR (se crea con el primero) |
+| [auditorias/](auditorias/) | Informes de auditoría de la SDD y de cada PR |
 
 ## Estado
 
 | Fase | Qué | Estado |
 | --- | --- | --- |
-| 0a | SDD v1.0.1 | Escrita y auditada: APTO con observaciones, ya incorporadas (2026-12-08) |
+| 0a | SDD 1.0.2 | Escrita y auditada dos veces (v1.0 y v1.0.1): APTO con observaciones, ya incorporadas (2026-12-08) |
 | 0b | Investigación I1: AdSense y consentimiento | Lista para encargar |
 | 1 | Recolección anónima, filtros y exclusión del dueño | Lista para encargar |
 | 2 | Aviso de cookies y personas | Espera a la fase 1, a I1 y a la SDD 1.1 |
