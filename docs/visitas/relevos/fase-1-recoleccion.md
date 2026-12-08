@@ -61,8 +61,11 @@ Empezar a contar páginas vistas reales sin bots y sin las visitas del propietar
    - la purga respeta los 395 días;
    - el fallo de `archiveRum` no impide `visitasCron`, ni al revés.
 8. **Persona (preparación de la fase 2):** probar ya el *upsert* de §7.1 con datos ficticios: primera vista, misma visita, pausa de más de 30 minutos, procedencia externa, cambio de día y tope de 300.
-9. **Accesos:** `/admin/visitas/ajustes` y `/api/admin/visitas/*` responden 403 sin JWT de Access y dejan pasar con un JWT válido (claves generadas en la prueba, como en `tests/admin-access.test.ts`).
-10. Además, los criterios comunes de la SDD §14.
+9. **SQL a prueba de NULL:** insertar `clase='bot'` con `motivo` NULL, `clase='invalido'` con `motivo` NULL y `clase='lector'` con un motivo tiene que fallar por el CHECK en SQLite real.
+10. **`waitUntil` real:** con `wrangler dev` y D1 local sobre el Worker compilado, un `POST /api/visita` responde 204 y la fila aparece en D1 después de la respuesta. Así se demuestra que `waitUntil` importado de `cloudflare:workers` funciona en un endpoint de Astro 7.
+11. **`scheduled` compuesto:** la prueba verifica que `scheduledRum` recibe exactamente `(controller, env)`.
+12. **Accesos:** `/admin/visitas/ajustes` y `/api/admin/visitas/*` responden 403 sin JWT de Access y dejan pasar con un JWT válido (claves generadas en la prueba, como en `tests/admin-access.test.ts`).
+13. Además, los criterios comunes de la SDD §14.
 
 ## Prerrequisitos del propietario, antes del merge
 

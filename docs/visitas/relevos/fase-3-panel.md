@@ -4,7 +4,7 @@
 - **Vía:** normal, porque añade rutas del panel y consultas.
 - **Implementa:** otra sesión.
 - **Audita:** Claude Code.
-- **Paralelismo:** puede empezar en cuanto la SDD v1.0 esté publicada, con datos ficticios en D1 local creados con el esquema de la §5. **Se fusiona después de la fase 1**, rebasada sobre ella.
+- **Paralelismo:** puede empezar en cuanto la SDD v1.0 esté publicada, con datos ficticios en D1 local creados con el esquema de la §5. **Se fusiona después de la fase 1**, rebasada sobre ella. Si el esquema de la fase 1 cambia por una solicitud de cambio aceptada, rebasa, vuelve a crear el D1 local desde `migrations-visitas/` y regenera los datos ficticios antes de entregar.
 
 ## Objetivo
 

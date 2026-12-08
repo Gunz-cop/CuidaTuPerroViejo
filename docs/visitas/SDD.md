@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.0** (2026-12-08) |
+| Versión | **1.0.1** (2026-12-08) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P10 del propietario y T1–T12 técnicas) |
@@ -86,8 +86,12 @@ CREATE TABLE eventos (
   motivo       TEXT    CHECK (motivo IN ('ua','centro_datos','tope_persona','ruta')),
   vid          TEXT,                          -- solo clase='lector' con consent='a'
   visita_nueva INTEGER NOT NULL DEFAULT 0 CHECK (visita_nueva IN (0,1)),
-  CHECK ((clase = 'bot') = (motivo IN ('ua','centro_datos','tope_persona'))),
-  CHECK ((clase = 'invalido') = (motivo = 'ruta')),
+  -- COALESCE: en SQLite un CHECK que evalúa a NULL pasa; sin él, 'bot' sin motivo se aceptaría
+  CHECK (CASE clase
+           WHEN 'bot'      THEN COALESCE(motivo, '') IN ('ua','centro_datos','tope_persona')
+           WHEN 'invalido' THEN COALESCE(motivo, '') = 'ruta'
+           ELSE motivo IS NULL
+         END),
   CHECK (vid IS NULL OR (clase = 'lector' AND consent = 'a'))
 );
 CREATE INDEX eventos_dia_clase ON eventos (dia, clase);
@@ -195,7 +199,11 @@ Orden obligatorio:
    - longitud máxima de 200 caracteres;
    - rechazar `/admin`, `/admin/*` y `/api/*`.
 
-   Después se comprueba con `env.ASSETS.fetch(new Request('https://cuidatuperroviejo.com' + ruta, {method: 'HEAD'}))`: solo un **200** es válido. El resultado se memoriza por aislamiento (Map de hasta 2000 entradas, sin caducidad). Si la ruta es inválida, se guarda un evento `invalido` con motivo `ruta` y `ruta = NULL`.
+   Después se decide si la ruta es válida:
+   - Si la ruta está en `RUTAS_WORKER` (`src/lib/visitas/rutas.ts`), es válida. Esa lista recoge las páginas públicas que sirve el Worker y no `dist/`; hoy está vacía, porque todas las páginas públicas son estáticas.
+   - Si no, se consulta `env.ASSETS.fetch(new Request('https://cuidatuperroviejo.com' + ruta, {method: 'HEAD'}))`. Con `format: 'file'` y `trailingSlash: 'never'`, una ruta normalizada que existe da **200**. Solo el 200 es válido. Un 3xx o un 404 es inválido, y un 3xx se registra en el log, porque indica que la normalización no está completa.
+   - El resultado se memoriza por aislamiento en un Map de hasta 2000 entradas. Las rutas válidas no caducan; las inválidas caducan a los 10 minutos.
+   - Si la ruta es inválida, se guarda un evento `invalido` con motivo `ruta` y `ruta = NULL`.
 5. **Dueño.** Cookie `ctpv_dueno` válida y no revocada, o IP en `dueno_ips`: evento `dueno`, sin `vid`.
 6. **Bot por User-Agent.** User-Agent ausente o `isbot(ua) === true` (dependencia `isbot`, T1): evento `bot` con motivo `ua`.
 7. **Centro de datos.** `request.cf.asn` incluido en `src/lib/visitas/asn-centros-datos.ts`: evento `bot` con motivo `centro_datos`.
@@ -230,7 +238,11 @@ ON CONFLICT (vid) DO UPDATE SET
 RETURNING primera_ts, visita_inicio_ts, vistas_dia;
 ```
 
-Parámetros: `?1` es el vid, `?2` el ts, `?3` el día y `?4` vale 1 si `ref_tipo ∉ {'directo','interno'}`. El evento lleva `visita_nueva = (visita_inicio_ts = ?2)`. Dos pestañas casi simultáneas pueden discrepar en una visita: es una imprecisión aceptada.
+Parámetros: `?1` es el vid, `?2` el ts, `?3` el día y `?4` vale 1 si `ref_tipo ∉ {'directo','interno'}`. En el `SET` de SQLite, `personas.*` es la fila antigua. El evento lleva `visita_nueva = (visita_inicio_ts = ?2)`.
+
+Imprecisiones aceptadas:
+- Dos pestañas casi simultáneas pueden discrepar en una visita.
+- Un evento que llega desordenado, con el día anterior a `dia_ultima`, reinicia `vistas_dia`. Solo afecta al tope de 300.
 
 ## 8. Exclusión del dueño
 
@@ -304,19 +316,24 @@ La crea la fase 1, en funcionamiento y con el estilo del panel actual.
 `src/worker.ts` exporta un `scheduled` compuesto:
 
 ```ts
-const results = await Promise.allSettled([archiveRum(controller, env, ctx), visitasCron(env)]);
+import { scheduled as scheduledRum } from './lib/admin/audience-archive';
+// scheduledRum recibe exactamente (controller, env). Nunca ctx: el tercer parámetro de
+// runArchiveSchedule es un transport, y ctx lo rompería sin error visible.
+const results = await Promise.allSettled([scheduledRum(controller, env), visitasCron(env, controller.scheduledTime)]);
 ```
 
 Cada tarea registra su fallo por separado. El cron sigue siendo `0 8 * * *` (02:00 local). Después de la fase 4 solo queda `visitasCron`.
 
 `visitasCron`, en orden:
 
-1. **Recalcular** los resúmenes y desgloses de los **3 últimos días cerrados** y de cada semana y mes que los contenga. Se usa `INSERT … ON CONFLICT (tipo, inicio) DO UPDATE` solo si `estado = 'provisional'`; los cerrados se omiten antes de escribir.
+1. **Recalcular** los resúmenes y desgloses de los **3 días locales completos más recientes** (ayer, anteayer y el día anterior, según `scheduledTime`) y de cada semana y mes que los contengan, aunque esos periodos sigan en curso. La sentencia es `INSERT … ON CONFLICT (tipo, inicio) DO UPDATE SET … WHERE resumenes.estado = 'provisional'`. Ese `WHERE` es obligatorio: sin él, el trigger de I-9 abortaría la sentencia completa al tocar un periodo cerrado. Los desgloses de un periodo cerrado se omiten antes de escribir.
 2. **Cerrar** un periodo, con `estado = 'cerrado'`, cuando su fin más 3 días es anterior al momento de la ejecución. Las vistas que lleguen más tarde no entran en su resumen, y esto queda documentado.
 3. **Purgar** `eventos` con `ts` anterior a ahora − 395 días, y `personas` con `ultima_ts` anterior a ahora − 395 días.
 4. Registrar `{"event":"visitas_cron", recalculados, cerrados, purgados}`.
 
 **Lo que vive siempre:** los resúmenes y desgloses de día, semana y mes. Las personas de semana y mes se calculan al cerrar el periodo, mientras sus eventos aún existen. Así el histórico de personas por mes no se pierde a los 13 meses.
+
+`personas_nuevas` vuelve a contar como nueva a quien llevaba más de 395 días inactivo (su fila se purgó) o a quien retiró el consentimiento y luego vuelve a aceptar. Es coherente con la cookie, que dura lo mismo.
 
 **Periodos en curso** (hoy, semana actual y mes actual): el panel los calcula en vivo desde `eventos` con el índice `(dia, clase)`.
 
@@ -399,3 +416,4 @@ Los criterios específicos de cada fase están en su relevo.
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
 | 1.0 | 2026-12-08 | Primera versión a partir del plan v2 y sus dos auditorías |
+| 1.0.1 | 2026-12-08 | Auditoría independiente de la SDD (`auditorias/2026-12-08-auditoria-sdd-v1.0.md`). Cambios: CHECK de `clase`/`motivo` a prueba de NULL (obs. 1); `scheduled` compuesto con la firma real del archivo RUM (obs. 2); rutas servidas por el Worker, 3xx y caducidad de las rutas inválidas (obs. 3); eventos desordenados (obs. 4); días del cron y `WHERE` del *upsert* de resúmenes (obs. 5); `personas_nuevas` tras purga o retirada (obs. 6) |
