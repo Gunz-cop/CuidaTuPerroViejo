@@ -33,6 +33,12 @@
       "binding": "CONTACT_DB",
       "database_name": "cuidatuperroviejo-contact",
       "database_id": "99649da3-f224-47be-b0d6-1e037234d9b2"
+    },
+    {
+      "binding": "VISITAS_DB",
+      "database_name": "cuidatuperroviejo-visitas",
+      "database_id": "7ae26c33-4358-48e7-8c99-3d660aaf3e7b",
+      "migrations_dir": "migrations-visitas"
     }
   ],
   "triggers": { "crons": ["0 8 * * *"] },
@@ -56,6 +62,7 @@
     { "name": "CLICK_LIMIT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } },
     { "name": "FEEDBACK_LIMIT", "namespace_id": "1004", "simple": { "limit": 20, "period": 60 } },
     { "name": "CONTACT_LIMIT", "namespace_id": "1005", "simple": { "limit": 5, "period": 60 } },
-    { "name": "CSP_REPORT_LIMIT", "namespace_id": "1006", "simple": { "limit": 60, "period": 60 } }
+    { "name": "CSP_REPORT_LIMIT", "namespace_id": "1006", "simple": { "limit": 60, "period": 60 } },
+    { "name": "VISITA_LIMIT", "namespace_id": "1007", "simple": { "limit": 60, "period": 60 } }
   ]
 }
