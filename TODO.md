@@ -23,7 +23,7 @@ El propietario dio carta blanca para la skin el 2026-12-03. El rediseño con scr
   - [x] Decisiones del propietario P1–P10 (2026-12-08): Cloudflare descartado, aviso de cookies (persona con cookie de 13 meses si acepta; página vista anónima si rechaza), un solo aviso también para AdSense, exclusión por marca de navegador e IP, base D1 nueva. Plan v2.
   - [x] Segunda auditoría del plan v2: APTO con observaciones (`docs/admin/auditoria-contador-propio-plan-v2.md`).
   - [x] Fase 0a: SDD, decisiones y relevos en `docs/visitas/` (dueño: Claude Code), 2026-12-08. Auditorías de la v1.0 y de la v1.0.1, con formato mínimo en la segunda; observaciones incorporadas en la SDD 1.0.2. [PR #203](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/203).
-  - [ ] Fase 0b: investigación I1 (AdSense y consentimiento); relevo listo.
+  - [~] Fase 0b: investigación I1 (AdSense y consentimiento) entregada en `docs/visitas/investigacion-adsense.md` (2026-12-09): recomienda el mensaje de Google en el EEE, el Reino Unido y Suiza más el aviso propio fuera, y retirar el cargador y dejar la metaetiqueta mientras tanto. Pendiente: auditoría de Claude Code y comprobaciones del propietario en su cuenta de AdSense.
   - [ ] Fases 1 (recolección anónima y dueño), 2 (aviso y personas), 3 (panel), 4 (retirada de Cloudflare).
   - [ ] **Rentabilidad (fuera de la SDD 1.x):** cruzar los ingresos (comisiones afiliadas, AdSense y patrocinios) con la audiencia del contador para responder si el sitio es rentable o sigue siendo un hobby. Partir de los resúmenes diarios y mensuales de `docs/visitas/SDD.md` y del panel de monetización (`docs/seo/panel-monetizacion.md`). (Anotado: 2026-12-08)
 
