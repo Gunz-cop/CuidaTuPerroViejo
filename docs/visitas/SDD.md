@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.0.2** (2026-12-08) |
+| Versión | **1.0.3** (2026-12-09) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P10 del propietario y T1–T12 técnicas) |
@@ -181,7 +181,7 @@ Los desgloses de periodos cerrados también se congelan: el cron no los reescrib
   {"v":1,"r":"/ruta/actual","ref":"https://www.google.com/","c":"n"}
   ```
 
-  `r` es `location.pathname`, recortado a 200 caracteres. `ref` es `document.referrer`, recortado a 250 caracteres. Con esos recortes el cuerpo nunca supera los 512 bytes, aunque contenga caracteres multibyte codificados.
+  `r` es `location.pathname`, recortado a 200 caracteres. `ref` es `document.referrer`, recortado a 250 caracteres. Con esos recortes el cuerpo cabe en 512 bytes, aunque contenga caracteres multibyte codificados, salvo en un caso extremo: un `ref` con muchas barras invertidas, que JSON escapa como `\\`. Esa vista recibe 413 y se pierde. Se acepta: no corresponde a una navegación normal y no se cambia el endpoint por ella.
 - El script **NO DEBE** leer ni escribir cookies salvo leer `ctpv_consent`. **NO DEBE** usar `localStorage`. **NO DEBE** emitir `ctpv_vid`.
 
 ## 7. Endpoint `POST /api/visita`
@@ -214,6 +214,7 @@ Orden obligatorio:
    - Si el `vistas_dia` que devuelve el *upsert* supera 300, el evento pasa a `bot` con motivo `tope_persona` y `vid = NULL`.
    - Si `c = 'a'` pero falta `ctpv_vid`, se cuenta como lector `consent='a'` sin `vid`.
    - Con `c ∈ {'r','g','n'}`, cualquier `ctpv_vid` recibida se **ignora**.
+   - Mientras `AVISO_COOKIES_DESDE` valga `null` (§11), `ctpv_vid` se ignora también con `c = 'a'`: antes del aviso ningún lector ha podido aceptar, así que una petición con `c = 'a'` y una cookie es fabricada y no debe crear filas en `personas`.
 
 En todos los eventos se rellenan también:
 
@@ -344,6 +345,8 @@ Cada tarea registra su fallo por separado. El cron sigue siendo `0 8 * * *` (02:
    - Sentencia: `INSERT … SELECT … WHERE true ON CONFLICT (tipo, inicio) DO UPDATE SET … WHERE resumenes.estado = 'provisional'`. El `WHERE true` es obligatorio en SQLite con `INSERT … SELECT … ON CONFLICT`: sin él hay un error de sintaxis. El `WHERE` del `DO UPDATE` también es obligatorio: sin él, el trigger de I-9 abortaría la sentencia completa al tocar un periodo cerrado.
    - Los desgloses de un periodo cerrado se omiten antes de escribir.
    - Una caída del cron de más de 35 días necesita una recuperación explícita, mediante una solicitud de cambio y un procedimiento.
+   - **Nunca se calcula un día anterior a `CONTADOR_DESDE`** (`src/lib/visitas/config.ts`): el día local en que la fase 1 llega a producción. Sin esta regla, el primer cron escribiría filas con ceros para los 35 días anteriores al contador y cerraría de inmediato las de más de 3 días, que por I-9 ya no se podrían corregir. Un día anterior no tiene fila; una semana o un mes que contiene `CONTADOR_DESDE` sí se calculan, con los días que tengan, y el panel los rotula como parciales (§11). El primer día también es parcial, porque el despliegue ocurre a mitad del día.
+   - La fase 1 fija `CONTADOR_DESDE` con el día local previsto del merge. Si el merge se hace otro día, se actualiza en el mismo PR antes de fusionar. Ante la duda, se elige un día **posterior**: perder unas horas de datos es reversible; un día cerrado con ceros falsos no lo es.
 2. **Cerrar.** Un periodo pasa a `estado = 'cerrado'` cuando se cumplen las dos condiciones:
    - su fin más 3 días es anterior a `scheduledTime`;
    - la propia ejecución lo ha recalculado con éxito en el paso 1. Si el recálculo falla, el periodo no se cierra y queda para la ejecución siguiente.
@@ -384,6 +387,8 @@ Cada tarjeta muestra:
 - La aceptación solo se calcula si `vistas_a + vistas_r + vistas_g > 0`; si no, se muestra «Sin respuestas al aviso».
 
 La fase 1 crea la constante con `null` y la fase 2 la cambia.
+
+**Inicio del contador:** un periodo que termina antes de `CONTADOR_DESDE` (§10) se muestra como «Antes del contador», no como 0 ni como «No disponible». Un periodo que lo contiene, incluido el propio día de inicio, se rotula «parcial: contador activo desde …». Una comparación cuya base cae antes del contador, o la cruza, dice «Sin base de comparación». Los gráficos no dibujan días anteriores a `CONTADOR_DESDE`.
 
 **Gráficos y desgloses:**
 
@@ -446,3 +451,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.0 | 2026-12-08 | Primera versión a partir del plan v2 y sus dos auditorías |
 | 1.0.1 | 2026-12-08 | Auditoría independiente de la SDD (`auditorias/2026-12-08-auditoria-sdd-v1.0.md`). Cambios: CHECK de `clase`/`motivo` a prueba de NULL (obs. 1); `scheduled` compuesto con la firma real del archivo RUM (obs. 2); rutas servidas por el Worker, 3xx y caducidad de las rutas inválidas (obs. 3); eventos desordenados (obs. 4); días del cron y `WHERE` del *upsert* de resúmenes (obs. 5); `personas_nuevas` tras purga o retirada (obs. 6). En los relevos: prueba de `waitUntil` real en la fase 1 (obs. 9) y rebase con regeneración del D1 local en la fase 3 (obs. 10) |
 | 1.0.2 | 2026-12-08 | Reauditoría con el formato mínimo (`auditorias/2026-12-08-auditoria-sdd-v1.0.1.md`). Problemas de fondo: recuperación del cron hasta 35 días y cierre condicionado a un recálculo correcto (F1); fila con ceros frente a ausencia de fila (F2); `AVISO_COOKIES_DESDE` para no mostrar personas a 0 antes de la fase 2 (F3); «sin bots identificables» (F4); rentabilidad fuera de alcance y anotada (F5). Contradicciones: el dueño se filtra antes que la ruta (C2); etiquetas de dispositivo y navegador propias (C3). Incoherencias: §12 (I2); fin de periodo (I3); historial (I4); `MIN(primera_ts)` (I5); bytes, sal por defecto y recortes (I6); `WHERE true` (I8). C1, I1, I7 e I9 se corrigen en los relevos y el README |
+| 1.0.3 | 2026-12-09 | Auditoría del PR #204 (`auditorias/2026-12-09-auditoria-pr-204-fase-1.md`). Bloqueante B1: `CONTADOR_DESDE` para que el cron no calcule ni cierre con ceros los días anteriores al contador (§10) y rótulos del panel para esos periodos (§11). F2: `ctpv_vid` se ignora mientras `AVISO_COOKIES_DESDE` sea `null` (§7, paso 8). C1: el límite de 512 bytes admite un caso extremo de pérdida (§6) |

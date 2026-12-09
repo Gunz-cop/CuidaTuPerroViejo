@@ -567,6 +567,10 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
     </footer>
 
     <SiteSearch />
+    <script>
+      // Contador propio de visitas (docs/visitas/SDD.md §6): una página vista anónima por carga.
+      import '../scripts/visitas';
+    </script>
     {shouldShowAiAssistant && <CanineAiAssistant />}
     <template id="agent-tools-webmcp"><AgentToolsScript /></template>
     <script is:inline>

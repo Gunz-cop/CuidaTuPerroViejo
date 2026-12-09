@@ -42,6 +42,7 @@ Un panel que responda de un vistazo cuatro preguntas:
    - error de D1, tabla ausente o binding ausente → «No disponible» (I-4), sin romper el resto del escritorio.
 3. **Personas** siempre rotuladas «(aceptaron cookies)» y junto al porcentaje de aceptación. Ningún cálculo extrapola (I-6).
    - Con `AVISO_COOKIES_DESDE = null`, ninguna tarjeta muestra personas, visitas ni aceptación como 0.
+   - Un periodo anterior a `CONTADOR_DESDE` se muestra «Antes del contador»; uno que lo contiene, «parcial: contador activo desde …»; una comparación con base anterior, «Sin base de comparación» (SDD 1.0.3, §11).
    - Un periodo sin fila de resumen se muestra como «No disponible»; una fila con ceros se muestra como 0.
 4. **Meses provisionales** rayados, y el día de hoy marcado «en curso».
 5. **Presentación:**

@@ -35,10 +35,12 @@ Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 
 | --- | --- | --- |
 | `run_worker_first` solo para `/api/*` y `/admin*`; el resto sale de `dist/` | `wrangler.jsonc` | Aplicado |
 | Límites de peticiones por binding: `ASK_LIMIT` (10 por minuto), `ADMIN_LIMIT` (20 por minuto) y `CLICK_LIMIT` (20 por minuto) | `wrangler.jsonc` | Aplicado |
+| `VISITA_LIMIT` (60 por minuto, namespace 1007) para `POST /api/visita`, con clave derivada de la IP con sal; superado el cupo responde 204 sin escribir | `wrangler.jsonc` | Implementado el 2026-12-08 (fase 1 del contador propio, rama `feature/visitas-fase-1`). **Pendiente de auditoría; sin desplegar** |
 | `CONTACT_LIMIT` (5 por minuto) y `FEEDBACK_LIMIT` (20 por minuto, compartido entre GET y POST), por IP y por ubicación de Cloudflare | `wrangler.jsonc` | Implementado el 2026-11-28, auditado y aprobado (2026-11-29). El propietario debe revisar el despliegue de los bindings |
 | Registro de peticiones del Worker | `wrangler.jsonc` (`observability`) | Activado |
 | `global_fetch_strictly_public`: el Worker no puede hacer `fetch` a direcciones privadas | `wrangler.jsonc` | Aplicado |
 | Secretos fuera del repo: `CONTACT_IP_HASH_SALT`, `TURNSTILE_SECRET_KEY`. `CONTACT_ADMIN_USER` y `CONTACT_ADMIN_PASSWORD` siguen en Cloudflare pero **el código ya no los lee** (2026-11-30; el dueño puede borrarlos tras verificar el panel) | Worker de Cloudflare | Aplicado (nombres confirmados en el código; valores no revisables) |
+| Secreto `VISITAS_OWNER_SECRET` (HMAC-SHA256 de la marca `ctpv_dueno`), creado el 2026-12-08 con `wrangler secret put`; sin él, el contador sigue y la exclusión por navegador se desactiva con aviso en `/admin/visitas/ajustes`. Base D1 `cuidatuperroviejo-visitas` (`VISITAS_DB`), separada de `CONTACT_DB` | Worker de Cloudflare | Secreto y base creados el 2026-12-08; el código que los usa está **pendiente de auditoría y sin desplegar** |
 | `main` despliega a producción mediante Cloudflare Workers Builds | `AGENTS.md` | Aplicado |
 | CI en GitHub Actions (`ci.yml`) y línea base de IndexNow (`sdi-baseline.yml`) | `.github/workflows/` | Aplicado |
 | URL `workers.dev` y vistas previas: `"workers_dev": false` y `"preview_urls": false` | `wrangler.jsonc` | Implementado el 2026-11-30, **auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (ver §4b). El alias `cuidatuperroviejo.g1721m.workers.dev` pasó de 401 a **404** en todas las rutas del panel y en `/` |
@@ -187,6 +189,8 @@ Comprobado en producción tras desplegar (sin credenciales): las seis rutas del 
 | `/api/feedback` | Valida `slug` y `type` (400); un voto por visitante y página (hash de IP con sal); consultas con parámetros. Mismo origen en POST (403) y `FEEDBACK_LIMIT` en GET y POST (429) implementados el 2026-11-28, auditado y aprobado (2026-11-29) |
 | `/api/assistant-event` (POST) | Mismo origen (403) implementado el 2026-11-28, auditado y aprobado (2026-11-29) |
 | `/api/affiliate-click` | Mismo origen obligatorio (403); cuerpo máximo de 256 bytes (413); `CLICK_LIMIT` (429); valida el cuerpo (400) |
+| `/api/visita` (POST, contador propio, fase 1) | Mismo origen (403); cuerpo máximo de 512 bytes (413); JSON validado (400); solo escribe con el host de producción; `VISITA_LIMIT` (204 sin fila, sin cuerpo de error); la IP no se guarda ni en claro ni como hash; responde 204 antes de escribir (`waitUntil`) y sin cookies. Implementado el 2026-12-08, **pendiente de auditoría; sin desplegar** |
+| `/api/admin/visitas/dispositivos`, `/api/admin/visitas/ips` (POST) | Detrás de `guardAdmin` antes de tocar D1; mismo origen; la marca `ctpv_dueno` es `HttpOnly; Secure; SameSite=Lax; Path=/`, firmada con HMAC y comparada en tiempo constante, revocable desde el panel (efecto en 5 minutos o menos). La página `/admin/visitas/ajustes` usa `Referrer-Policy: same-origin` en lugar de `no-referrer`: con `no-referrer`, Chrome envía `Origin: null` en los POST de formulario y Astro los rechaza. Implementado el 2026-12-08, **pendiente de auditoría** |
 | `/agent-api/*`, `/agent-content/*`, `/.well-known/*` | Datos públicos de solo lectura, CORS abierto |
 
 Los POST de mismo origen usan `Origin` y recurren a `Referer` si falta. Los dos bindings nuevos se comprueban antes de procesar el cuerpo o consultar D1. Si falta el binding se conserva el flujo del endpoint. Si deniega el cupo se responde 429 con `Retry-After: 60`.
@@ -262,6 +266,8 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - La tarea programada diaria (`crons = ["0 8 * * *"]`) y el envío de correo (`send_email`).
 - Si existe una URL `cuidatuperroviejo.<cuenta>.workers.dev` activa (el encargo del 2026-11-30 la da por activa; sin comprobar desde aquí, por la regla de no hacer peticiones a producción).
 - Protección de la rama `main` y accesos al repositorio en GitHub.
+- Contador propio (fase 1): el límite `VISITA_LIMIT` con el cupo real, el `waitUntil` y el cron `visitasCron` en producción. En local se verificaron con `wrangler dev` y workerd sobre el Worker compilado (`scripts/visitas/verificar-worker.mjs`), no en Cloudflare.
+- Formularios POST de `/admin/contact-messages`: la página responde con `Referrer-Policy: no-referrer`, así que Chrome enviaría `Origin: null` y Astro los rechazaría con 403 (comprobado en `/admin/visitas/ajustes` antes de su ajuste). No se probó en esa página ni en producción.
 - Escaneo completo (ASVS por requisito, pruebas de intrusión o análisis de dependencias). Está por decidir si se hace.
 
 ## Historial
@@ -277,3 +283,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-12-01 | CSP en modo Report-Only (hashes + `'strict-dynamic'`) y cabecera mínima que sí bloquea (`frame-ancestors`, `base-uri`, `object-src`) y endpoint `/api/csp-report` con `CSP_REPORT_LIMIT` (rama `seguridad/ctpv-csp-reportonly`). La etiqueta de AdSense **no se modifica**. Auditoría independiente: aprobada con reservas (`docs/auditoria-csp-reportonly.md`); reservas H1–H8 corregidas. **Pendiente de despliegue; sin desplegar.** Sustituye a `seguridad/ctpv-csp`. |
 | 2026-12-01 | Segunda auditoría independiente (2026-12-01): aprobada con la condición del cargador de AdSense (revertido a la etiqueta original de `main`). |
 | 2026-12-02 | Arreglo del CI: `discovery.mjs check` acepta exactamente el bloque Report-Only generado por el build (igualdad exacta contra fuente + bloque) y se documenta que los cambios de seguridad que tocan el build van por PR (rama `fix/ci-headers-report-only`). **Pendiente de auditoría; sin desplegar.** |
+| 2026-12-08 | Contador propio de visitas, fase 1 (rama `feature/visitas-fase-1`): endpoint `/api/visita`, `VISITA_LIMIT`, base D1 `cuidatuperroviejo-visitas`, secreto `VISITAS_OWNER_SECRET`, marca `ctpv_dueno` y rutas `/admin/visitas/ajustes` y `/api/admin/visitas/*` tras `guardAdmin`. Secreto y base creados en Cloudflare con autorización del dueño; código **pendiente de auditoría; sin desplegar**. |

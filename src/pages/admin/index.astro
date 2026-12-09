@@ -2,11 +2,13 @@
 import AdminAudience from '../../components/AdminAudience.astro';
 import { env } from 'cloudflare:workers';
 import { guardAdmin, privateHeaders } from '../../lib/admin/access';
+import { renovarMarcaAdmin } from '../../lib/visitas/dueno';
 import { loadOverview } from '../../lib/admin/overview';
 
 export const prerender = false;
 const denied = await guardAdmin(Astro.request, env);
 if (denied) return denied;
+await renovarMarcaAdmin(Astro.request, Astro.response.headers, env);
 for (const [key, value] of Object.entries(privateHeaders)) Astro.response.headers.set(key, value);
 const { affiliate, assistant, messages, today, since7, since30 } = await loadOverview(env.CONTACT_DB);
 const number = (n: number) => n.toLocaleString('es');
