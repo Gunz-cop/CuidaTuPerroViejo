@@ -6,7 +6,7 @@ import { leerCookie } from './dueno';
 import { COOKIE_VID, VID_RE } from './visita';
 
 /**
- * `POST /api/consentimiento` (SDD 1.1.3 §9.3). Guarda la respuesta del lector al aviso en
+ * `POST /api/consentimiento` (SDD 1.1.5 §9.3). Guarda la respuesta del lector al aviso en
  * `ctpv_consent` y, si acepta la medición, emite `ctpv_vid`. Al retirar la medición borra
  * `ctpv_vid` y, con `waitUntil`, anonimiza sus eventos y borra su fila de `personas`.
  * Aceptar no escribe en D1: la persona nace con su primera página vista (§7.1).

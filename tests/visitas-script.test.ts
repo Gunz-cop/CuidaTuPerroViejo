@@ -22,10 +22,19 @@ const conImports = (src: string, vistos = new Set<string>()): string => {
   return codigo + [...codigo.matchAll(/from"\.\/([^"]+\.js)"/g)].map((m) => conImports(m[1], vistos)).join('');
 };
 
+test('V-I1 (verificación del PR #211): src/scripts/visitas.ts no tiene importaciones', () => {
+  // Sin importaciones, con AVISO_MODO = null ninguna página carga más archivos de /_astro/ que en
+  // la fase 1 (SDD 1.1.5 §9.2). Corre sin dist/, así que el CI la ejecuta siempre.
+  const fuente = readFileSync(new URL('../src/scripts/visitas.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(fuente, /^\s*import\b|\bimport\s*\(|^\s*export\s+[^;]*\bfrom\b/m);
+});
+
 test('criterio 1 (fase 1) y criterio 7 (fase 2): el script de visitas es externo y pesa 2 KB o menos con lo que importa', { skip }, () => {
   const [src, ...otros] = scriptVisitas(htmlDe('index.html'));
   assert.ok(src, 'la portada referencia el script de visitas');
   assert.deepEqual(otros, []);
+  // V-I1: el chunk publicado tampoco importa nada.
+  assert.doesNotMatch(readFileSync(join(dist, src), 'utf8'), /\bfrom\s*["']|\bimport\s*\(/);
   const codigo = conImports(src);
   assert.ok(Buffer.byteLength(codigo) <= 2048, `${Buffer.byteLength(codigo)} bytes`);
   // SDD §6: solo lee ctpv_consent. Ni escribe cookies, ni almacenamiento, ni identificadores,

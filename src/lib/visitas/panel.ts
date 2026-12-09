@@ -101,7 +101,7 @@ export function estadoContador(inicio: string, fin: string, contadorDesde: strin
 /**
  * Periodo frente a `AVISO_COOKIES_DESDE`: un periodo que termina antes es «antes»; uno que lo
  * contiene, **incluido el propio día de `AVISO_COOKIES_DESDE`**, es parcial, porque el aviso se
- * activa a mitad de ese día (SDD 1.1.3 §11, igual que `estadoContador`). `null` → pendiente.
+ * activa a mitad de ese día (SDD 1.1.5 §11, igual que `estadoContador`). `null` → pendiente.
  */
 export function estadoAviso(inicio: string, fin: string, avisoDesde: string | null): EstadoInicio | 'pendiente' {
   if (avisoDesde === null) return 'pendiente';

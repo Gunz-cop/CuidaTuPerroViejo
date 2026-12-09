@@ -161,7 +161,7 @@ export async function clasificarVisita(
   // 8. Lector. Con c ∈ {r, g, n}, cualquier ctpv_vid recibida se ignora. Mientras no haya aviso de
   // cookies (AVISO_COOKIES_DESDE = null), o si el día del evento es anterior a él, tampoco con
   // c = 'a': nadie ha podido aceptar, así que esa cookie es fabricada y no debe crear filas en
-  // `personas` (SDD 1.1.3 §7, paso 8).
+  // `personas` (SDD 1.1.5 §7, paso 8).
   const avisoDesde = deps.avisoCookiesDesde === undefined ? AVISO_COOKIES_DESDE : deps.avisoCookiesDesde;
   const avisoActivo = avisoDesde !== null && base.dia >= avisoDesde;
   const vid = cuerpo.c === 'a' && avisoActivo ? leerCookie(request.headers.get('cookie'), COOKIE_VID) : null;

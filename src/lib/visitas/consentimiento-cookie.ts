@@ -2,8 +2,9 @@ import { CONSENTIMIENTO_VERSION } from './version-consentimiento';
 
 /**
  * Cookie `ctpv_consent` (SDD §9.3): `v<versión>.m<0|1>.p<0|1>`, sin marca de tiempo ni
- * identificador. La comparten el navegador (`visitas.ts`, `aviso-cookies.ts`) y el
- * endpoint, así que no importa nada del servidor.
+ * identificador. La comparten el aviso (`aviso-cookies.ts`) y el endpoint, así que no
+ * importa nada del servidor. `visitas.ts` lleva su propia copia del lector, sin
+ * importaciones, con una prueba de paridad (`tests/visitas-consentimiento.test.ts`).
  */
 export const COOKIE_CONSENT = 'ctpv_consent';
 

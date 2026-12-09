@@ -270,7 +270,7 @@ test('criterio 3: «Antes del contador», «parcial: contador activo desde …»
   assert.equal(estadoContador('2026-12-01', '2027-01-01', CONTADOR), 'parcial');
   assert.equal(estadoContador('2026-12-11', '2026-12-12', CONTADOR), 'completo');
   assert.equal(estadoAviso('2027-03-01', '2027-04-01', null), 'pendiente');
-  assert.equal(estadoAviso('2027-03-05', '2027-03-06', '2027-03-05'), 'parcial'); // el propio día del aviso (SDD 1.1.3 §11)
+  assert.equal(estadoAviso('2027-03-05', '2027-03-06', '2027-03-05'), 'parcial'); // el propio día del aviso (SDD 1.1.5 §11)
   assert.equal(estadoAviso('2027-03-06', '2027-03-07', '2027-03-05'), 'completo');
 
   const b = crearBaseVisitas();
