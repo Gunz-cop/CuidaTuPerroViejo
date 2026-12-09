@@ -7,7 +7,9 @@
  * Vale `null` hasta que la fase 2 lo fije con el día de su despliegue. Mientras sea
  * `null`, el panel no muestra personas, visitas, personas nuevas ni aceptación.
  */
-export const AVISO_COOKIES_DESDE: string | null = null;
+// PR B (activación propia): día local PREVISTO del merge. Si el merge se hace otro día, se
+// actualiza en este PR antes de fusionar; ante la duda, un día posterior (SDD §11).
+export const AVISO_COOKIES_DESDE: string | null = '2026-12-10';
 
 /**
  * Modo del aviso de cookies (SDD §9.1). `null` mientras dure la revisión de AdSense: sin
@@ -16,7 +18,7 @@ export const AVISO_COOKIES_DESDE: string | null = null;
  * la SDD 1.2 (§13). Cambiarlo exige un PR.
  */
 export type AvisoModo = null | 'propio';
-export const AVISO_MODO = null as AvisoModo;
+export const AVISO_MODO = 'propio' as AvisoModo;
 
 /** Versión del aviso (SDD §9.3). Una `ctpv_consent` de versión anterior cuenta como ausente. */
 export { CONSENTIMIENTO_VERSION } from './version-consentimiento';

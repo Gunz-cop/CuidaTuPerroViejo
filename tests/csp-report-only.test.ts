@@ -85,15 +85,24 @@ test('public/_headers y el middleware solo envían la CSP que no bloquea scripts
 
 // ── Cargador de AdSense ─────────────────────────────────────────────────────
 
-test('la etiqueta de AdSense del layout es idéntica, byte a byte, a la de main', () => {
-  const tag = (text: string) => text.split('\n').filter((l) => l.includes('pagead2.googlesyndication.com'));
-  const current = tag(readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8'));
-  assert.equal(current.length, 1);
-  assert.equal(current[0].trim(), '<script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>');
-  // Comparación con main solo si el repositorio lo tiene a mano (en CI con clon superficial puede faltar).
+// H9 en el modo 'propio' (SDD 1.1.2 §9.4, PR B de la fase 2): la línea del cargador se borra,
+// no se condiciona, y queda la metaetiqueta de la cuenta. public/ads.txt no cambia.
+const META_ADSENSE = '<meta name="google-adsense-account" content="ca-pub-5094917394495886" />';
+
+test('H9 (modo propio): el layout no carga AdSense y lleva una sola metaetiqueta de la cuenta', () => {
+  const layout = readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
+  assert.doesNotMatch(layout, /googlesyndication|adsbygoogle/);
+  assert.equal(layout.split('\n').filter((l) => l.trim() === META_ADSENSE).length, 1);
+  const cabeza = layout.slice(layout.indexOf('<head>'), layout.indexOf('</head>'));
+  assert.ok(cabeza.includes(META_ADSENSE), 'la metaetiqueta va en <head>');
+});
+
+test('H9 (modo propio): public/ads.txt idéntico al de main', () => {
+  const actual = readSync(new URL('../public/ads.txt', import.meta.url), 'utf8');
+  assert.equal(actual.trim(), 'google.com, pub-5094917394495886, DIRECT, f08c47fec0942fa0');
   try {
-    const onMain = tag(execFileSync('git', ['show', 'origin/main:src/layouts/BaseLayout.astro'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
-    assert.deepEqual(current, onMain);
+    const enMain = execFileSync('git', ['show', 'origin/main:public/ads.txt'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    assert.equal(actual, enMain);
   } catch (error) {
     if (error instanceof assert.AssertionError) throw error;
   }
@@ -284,4 +293,17 @@ test('endpoint: no usa D1, KV ni cookies y wrangler declara el límite y observa
   const wrangler = read('wrangler.jsonc');
   assert.match(wrangler, /"observability":\s*\{\s*"enabled":\s*true/);
   assert.match(wrangler, /"name":\s*"CSP_REPORT_LIMIT"/);
+});
+
+test('H9 (modo propio) sobre dist/: ningún HTML contiene adsbygoogle.js, todos llevan la metaetiqueta y ads.txt no cambia', { skip: !built && 'sin dist/client (ejecuta astro build)' }, () => {
+  const paginas = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
+    .flatMap((e) => (e.isDirectory() ? paginas(join(dir, e.name)) : e.name.endsWith('.html') ? [join(dir, e.name)] : []));
+  const htmls = paginas(dist);
+  assert.ok(htmls.length > 40, `${htmls.length} páginas`);
+  for (const archivo of htmls) {
+    const html = readFileSync(archivo, 'utf8');
+    assert.doesNotMatch(html, /adsbygoogle\.js|googlesyndication/, archivo);
+    assert.equal(html.match(/<meta name="google-adsense-account" content="ca-pub-5094917394495886">/g)?.length, 1, archivo);
+  }
+  assert.equal(readFileSync(join(dist, 'ads.txt'), 'utf8'), readSync(new URL('../public/ads.txt', import.meta.url), 'utf8'));
 });
