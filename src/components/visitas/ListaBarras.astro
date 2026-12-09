@@ -1,0 +1,47 @@
+---
+// Lista de barras horizontales (top 10 con «Otros»), inspirada en BarList de Linkzip. Es a la
+// vez el gráfico y su tabla: cada fila lleva el valor escrito, así que no depende del color.
+import type { FilaDesglose } from '../../lib/visitas/panel';
+import { numero } from '../../lib/visitas/formato';
+
+interface Props { titulo: string; filas: FilaDesglose[]; etiqueta?: (valor: string) => string; vacio?: string }
+const { titulo, filas, etiqueta = (v: string) => v, vacio = 'Sin páginas vistas en este periodo.' } = Astro.props;
+const total = filas.reduce((s, f) => s + f.vistas, 0);
+const max = Math.max(1, ...filas.map((f) => f.vistas));
+---
+<section class="lista" aria-label={titulo}>
+  <h3>{titulo}</h3>
+  {filas.length === 0 ? <p class="vacio">{vacio}</p> : (
+    <table>
+      <thead><tr><th scope="col">{titulo}</th><th scope="col" class="num">Vistas</th><th scope="col" class="num">%</th></tr></thead>
+      <tbody>
+        {filas.map((f) => (
+          <tr class:list={{ otros: f.valor === 'Otros' }}>
+            <th scope="row"><span class="barra" style={`--w:${((f.vistas / max) * 100).toFixed(1)}%`} aria-hidden="true"></span><span class="nombre" title={f.valor === 'Otros' ? 'Otros' : etiqueta(f.valor)}>{f.valor === 'Otros' ? 'Otros' : etiqueta(f.valor)}</span></th>
+            <td class="num">{numero(f.vistas)}</td>
+            <td class="num pct">{total ? `${Math.round((f.vistas / total) * 100)} %` : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</section>
+<style>
+  .lista { min-width: 0; }
+  h3 { font-size: .95rem; margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; table-layout: fixed; }
+  thead th { font-size: .72rem; font-weight: 600; color: #526154; text-align: left; padding: 0 6px 4px; border-bottom: 1px solid #dedfd5; }
+  thead th:first-child { width: auto; } thead th.num { width: 4.6rem; } thead th.num:last-child { width: 3.2rem; }
+  tbody th { position: relative; font-weight: 400; text-align: left; padding: 6px; overflow: hidden; }
+  .barra { position: absolute; inset: 3px auto 3px 0; width: var(--w); background: #dcebd8; border-radius: 0 4px 4px 0; }
+  .nombre { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td { padding: 6px; border-top: 1px solid transparent; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pct { color: #526154; }
+  .otros .nombre { font-style: italic; } .otros .barra { background: #e9eae3; }
+  .vacio { font-size: .85rem; color: #526154; margin: 4px 0; }
+  @media (prefers-color-scheme: dark) {
+    thead th, .pct, .vacio { color: #bdc9bd; } thead th { border-color: #47594b; }
+    .barra { background: #2f4a37; } .otros .barra { background: #333d36; }
+  }
+</style>
