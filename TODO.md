@@ -64,6 +64,7 @@ Diagnóstico con el export de Search Console del 18-jul al 17-oct (2.269 clics, 
 - [ ] **Sección «En casa con Luna y Dakota»** solo donde haya experiencia real y documentada (enlaza con «Recuperar la experiencia propia» más abajo).
 - [x] **Escala HHHHHMM imprimible en PDF real.** Hoja de registro A4 de 2 páginas (`public/descargas/hoja-registro-calidad-vida-hhhhhmm.pdf`) generada desde `CRITERIA` con `npx tsx scripts/generar-hoja-calidad-vida.ts`, enlazada desde la calculadora (autorizado por el dueño pese a la cola de rediseño). Se busca «escala hhhhhmm pdf» (74 impresiones, 13 clics en 3 meses). 2026-10-28, PR de autoría y PDF.
 - [ ] **Publicar con ritmo constante** (1–2 artículos por semana) en vez de ráfagas y reescrituras en bloque.
+- [~] **Políticas de privacidad y cookies: declarar AdSense** con lo que pide Google (cookies de terceros, incluido Google, y enlace a Configuración de anuncios). Decían «no se sirven anuncios» mientras el sitio cargaba AdSense y estaba en revisión. PR `politicas/declarar-adsense` (2026-12-09), pendiente de autorización del merge. Origen: investigación I1 (`docs/visitas/investigacion-adsense.md`, pregunta 7).
 - [ ] **No volver a solicitar la revisión** hasta que las URLs `.html` desaparezcan de Search Console y los clics sigan subiendo; estimación propia de 4–6 semanas como mínimo, no un plazo de Google.
 
 ## Afiliación con AliExpress
