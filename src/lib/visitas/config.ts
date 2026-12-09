@@ -15,7 +15,7 @@ export const AVISO_COOKIES_DESDE: string | null = null;
  * por I-9 quedarían cerrados con ceros falsos para siempre. **Si el merge se hace otro día,
  * actualízalo en el mismo PR antes de fusionar; ante la duda, un día posterior.**
  */
-export const CONTADOR_DESDE = '2026-12-10';
+export const CONTADOR_DESDE = '2026-12-09';
 
 /** Único host que cuenta (T12). `www.` redirige por regla de zona. */
 export const HOST_PRODUCCION = 'cuidatuperroviejo.com';
