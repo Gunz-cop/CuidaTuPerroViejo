@@ -4,7 +4,7 @@ import { sentenciasRecalculo } from '../src/lib/visitas/cron';
 import { inicioDiaTs, sumarDias } from '../src/lib/visitas/dia';
 import {
   TEXTO, aceptacion, cargarPanel, cargarTarjetas, comparar28, consultarTramos, estadoAviso, estadoContador, top10,
-  tramosTarjetas, variacion, type Tarjeta, type Valor,
+  tramosTarjetas, ultimos7Completos, variacion, type Tarjeta, type Valor,
 } from '../src/lib/visitas/panel';
 import { textoVariacion } from '../src/lib/visitas/formato';
 import { crearBaseVisitas, type BaseVisitas } from './helpers/d1-sqlite';
@@ -311,6 +311,37 @@ test('criterio 3: sin fila de resumen → «No disponible»; fila con ceros → 
   const b2 = crearBaseVisitas();
   const t2 = await cargarTarjetas(b2.db, { ahora: local('2027-03-10'), contadorDesde: CONTADOR });
   assert.deepEqual(tarjeta(t2, 'ayer').vistas, { tipo: 'texto', texto: TEXTO.noDisponible });
+});
+
+test('F1 (auditoría #206): el mes que cruza el aviso lleva su nota en la tabla de personas', async () => {
+  const b = crearBaseVisitas();
+  resumen(b, 'mes', '2027-02-01', { vistas: 10, vistas_a: 4, vistas_r: 2, personas: 3, personas_nuevas: 2 });
+  resumen(b, 'mes', '2027-01-01', { vistas: 8 });
+  const p = await cargarPanel(b.db, {}, { ahora: local('2027-03-10'), contadorDesde: '2026-12-20', avisoCookiesDesde: '2027-02-15' });
+  const mes = (inicio: string) => p.meses.find((m) => m.inicio === inicio)!;
+  assert.deepEqual(mes('2027-02-01').notas, ['parcial: aviso activo desde 15 feb 2027']);
+  assert.deepEqual(mes('2027-02-01').personas, { tipo: 'numero', valor: 3 });
+  assert.deepEqual(mes('2027-01-01').personas, { tipo: 'texto', texto: TEXTO.antesAviso });
+  assert.deepEqual(mes('2026-12-01').notas, ['parcial: contador activo desde 20 dic 2026']);
+  assert.deepEqual(mes('2027-03-01').notas, []);
+  // La tabla de personas pinta esas notas en la fila del mes.
+  const { readFileSync } = await import('node:fs');
+  const pagina = readFileSync('src/pages/admin/visitas/index.astro', 'utf8');
+  const tabla = pagina.slice(pagina.indexOf('id="titulo-personas"'), pagina.indexOf('id="desgloses"'));
+  assert.match(tabla, /m\.notas\.map\(\(n\) => <small class="nota-fila">\{n\}<\/small>\)/);
+});
+
+test('I2 (auditoría #206): «Últimos 7 días completos» con el día de inicio lleva la nota de parcial', async () => {
+  const b = crearBaseVisitas();
+  for (let k = 0; k < 9; k += 1) resumen(b, 'dia', sumarDias('2026-12-10', k), { vistas: 10 });
+  // Hoy 18 dic: los 7 días completos son del 11 al 17, sin el día de inicio.
+  const sin = ultimos7Completos((await cargarPanel(b.db, {}, { ahora: local('2026-12-18'), contadorDesde: CONTADOR })).dias, CONTADOR);
+  assert.deepEqual(sin, { suma: 70, nota: null });
+  // Hoy 17 dic: entran del 10 al 16, con el día de inicio, que es parcial.
+  const con = ultimos7Completos((await cargarPanel(b.db, {}, { ahora: local('2026-12-17'), contadorDesde: CONTADOR })).dias, CONTADOR);
+  assert.deepEqual(con, { suma: 70, nota: 'parcial: contador activo desde 10 dic 2026' });
+  // Con menos de 7 días desde el inicio no hay suma ni nota.
+  assert.deepEqual(ultimos7Completos((await cargarPanel(b.db, {}, { ahora: local('2026-12-14'), contadorDesde: CONTADOR })).dias, CONTADOR), { suma: null, nota: null });
 });
 
 // ---------------------------------------------------------------------------

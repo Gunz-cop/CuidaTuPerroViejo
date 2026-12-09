@@ -17,7 +17,7 @@ const max = Math.max(1, ...filas.map((f) => f.vistas));
       <tbody>
         {filas.map((f) => (
           <tr class:list={{ otros: f.valor === 'Otros' }}>
-            <th scope="row"><span class="barra" style={`--w:${((f.vistas / max) * 100).toFixed(1)}%`} aria-hidden="true"></span><span class="nombre">{f.valor === 'Otros' ? 'Otros' : etiqueta(f.valor)}</span></th>
+            <th scope="row"><span class="barra" style={`--w:${((f.vistas / max) * 100).toFixed(1)}%`} aria-hidden="true"></span><span class="nombre" title={f.valor === 'Otros' ? 'Otros' : etiqueta(f.valor)}>{f.valor === 'Otros' ? 'Otros' : etiqueta(f.valor)}</span></th>
             <td class="num">{numero(f.vistas)}</td>
             <td class="num pct">{total ? `${Math.round((f.vistas / total) * 100)} %` : '—'}</td>
           </tr>

@@ -7,7 +7,7 @@ import ListaBarras from '../../../components/visitas/ListaBarras.astro';
 import { guardAdmin, privateHeaders } from '../../../lib/admin/access';
 import { countryName } from '../../../lib/admin/country-name';
 import { renovarMarcaAdmin } from '../../../lib/visitas/dueno';
-import { cargarPanel, fechaCorta, mesCorto, TEXTO, type PuntoDia, type PuntoMes } from '../../../lib/visitas/panel';
+import { cargarPanel, fechaCorta, mesCorto, TEXTO, ultimos7Completos, type PuntoDia, type PuntoMes } from '../../../lib/visitas/panel';
 import { columnasSvg, type Columna } from '../../../lib/visitas/graficos';
 import { numero, textoValor, textoVariacion, signoVariacion } from '../../../lib/visitas/formato';
 
@@ -52,8 +52,8 @@ const conMedia = linea.some((v) => v !== null);
 const etiquetaDias = `Páginas vistas por día, últimos ${p.ventana} días${conMedia ? ', con la media de los últimos 7 días' : ''}. El detalle está en la tabla.`;
 const diasAncho = columnasSvg(columnasDias, { ancho: 820, alto: 240, id: 'rayado-dias-ancho', etiqueta: etiquetaDias, linea });
 const diasAngosto = columnasSvg(columnasDias, { ancho: 340, alto: 220, id: 'rayado-dias-angosto', etiqueta: etiquetaDias, linea });
-const ultimos7 = p.dias.filter((d) => d.estado !== 'en_curso').slice(-7);
-const suma7 = ultimos7.length === 7 && ultimos7.every((d) => d.vistas !== null) ? ultimos7.reduce((s, d) => s + (d.vistas ?? 0), 0) : null;
+// El día de inicio del contador es parcial: si entra en la suma, se rotula (SDD §11).
+const { suma: suma7, nota: nota7 } = ultimos7Completos(p.dias, p.contadorDesde);
 
 // Serie mensual con todo el histórico desde el mes de CONTADOR_DESDE.
 const ESTADO_MES: Record<PuntoMes['estado'], string> = { ...ESTADO_DIA, cerrado: 'Cerrado', provisional: 'Provisional', en_curso: 'En curso' };
@@ -73,6 +73,8 @@ const DISPOSITIVO: Record<string, string> = { movil: 'Móvil', tableta: 'Tableta
 const pais = (c: string) => (c === 'XX' ? 'Desconocido' : c === 'T1' ? 'Tor' : `${countryName(c)} (${c})`);
 const mesElegido = p.meses.find((m) => m.inicio === p.mesDesglose);
 const avisoPendiente = p.avisoDesde === null;
+/** Las cuatro cifras de personas con el mismo rótulo (p. ej. «Antes del aviso de cookies»): una sola celda. */
+const mismoTexto = (m: PuntoMes) => [m.personas, m.nuevas, m.recurrentes, m.aceptacion].every((v) => v.tipo === 'texto' && v.texto === textoValor(m.personas));
 const c28 = p.comparacion28;
 ---
 <!doctype html>
@@ -126,6 +128,7 @@ const c28 = p.comparacion28;
           <div>
             <p class="etiqueta">Últimos 7 días completos</p>
             <p class:list={['grande', { 'grande-texto': suma7 === null }]}>{suma7 === null ? TEXTO.noDisponible : numero(suma7)}</p>
+            {nota7 && <p class="nota">{nota7}</p>}
           </div>
         </div>
         {c28.notas.map((n) => <p class="nota">{n}</p>)}
@@ -170,11 +173,13 @@ const c28 = p.comparacion28;
         <h2 id="titulo-personas">Personas (aceptaron cookies)</h2>
         <p class="muted">Solo cuentan quienes aceptaron la medición. Nuevas: su primera vista cae en ese mes. Recurrentes: ya habían venido antes. No se extrapolan desde las páginas vistas anónimas.</p>
         {avisoPendiente ? <p class="pendiente" role="status">{TEXTO.avisoPendiente}. Personas nuevas, recurrentes y aceptación se mostrarán aquí por mes desde el día de su activación.</p> : <>
-        <div class="tabla"><table>
+        <div class="tabla"><table class="apilable">
           <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Personas</th><th scope="col" class="num">Nuevas</th><th scope="col" class="num">Recurrentes</th><th scope="col" class="num">Aceptación</th></tr></thead>
           <tbody>{[...p.meses].reverse().map((m) => <tr>
-            <th scope="row">{mesCorto(m.inicio)}{m.estado === 'en_curso' && <span class="chip">en curso</span>}</th>
-            <td class="num">{textoValor(m.personas)}</td><td class="num">{textoValor(m.nuevas)}</td><td class="num">{textoValor(m.recurrentes)}</td><td class="num">{textoValor(m.aceptacion)}</td>
+            <th scope="row">{mesCorto(m.inicio)}{m.estado === 'en_curso' && <span class="chip">en curso</span>}{m.notas.map((n) => <small class="nota-fila">{n}</small>)}</th>
+            {mismoTexto(m) ? <td colspan="4" class="texto todo">{textoValor(m.personas)}</td> : <>
+              <td class="num" data-rotulo="Personas">{textoValor(m.personas)}</td><td class="num" data-rotulo="Nuevas">{textoValor(m.nuevas)}</td><td class="num" data-rotulo="Recurrentes">{textoValor(m.recurrentes)}</td><td class="num" data-rotulo="Aceptación">{textoValor(m.aceptacion)}</td>
+            </>}
           </tr>)}</tbody>
         </table></div>
         </>}
@@ -265,6 +270,7 @@ const c28 = p.comparacion28;
   .tabla { overflow-x: auto; } table { border-collapse: collapse; width: 100%; margin-top: 6px; font-size: .85rem; }
   th, td { padding: 6px 8px; border-bottom: 1px solid #e7e8df; text-align: left; } tbody th { font-weight: 500; white-space: nowrap; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } td.texto { color: #526154; }
+  .nota-fila { display: block; font-size: .72rem; font-weight: 400; color: #6a4a12; white-space: normal; }
   .chip { margin-left: 6px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 0 6px; border-radius: 999px; background: #edf1e9; color: #37533f; }
   .desgloses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; margin-top: 12px; }
   .transparencia { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 12px 0 0; }
@@ -275,7 +281,17 @@ const c28 = p.comparacion28;
   footer { font-size: .85rem; color: #526154; }
   .skip { position: absolute; top: -100px; left: 16px; background: #fff; padding: 12px; } .skip:focus { top: 10px; }
   @media (max-width: 900px) { .cifras-28 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .transparencia { grid-template-columns: repeat(2, minmax(0, 1fr)); } .desgloses { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 650px) { main { padding: 24px 16px; } .bloque { padding: 18px 16px; } }
+  @media (max-width: 650px) {
+    main { padding: 24px 16px; } .bloque { padding: 18px 16px; }
+    /* Tabla de personas apilada: una tarjeta por mes, cada cifra con su rótulo (sin cortes laterales). */
+    .apilable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .apilable tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid #e7e8df; }
+    .apilable th, .apilable td { display: block; border: 0; padding: 0; }
+    .apilable tbody th { grid-column: 1 / -1; white-space: normal; font-weight: 700; }
+    .apilable td.num { text-align: left; white-space: normal; }
+    .apilable td.todo { grid-column: 1 / -1; }
+    .apilable td::before { content: attr(data-rotulo); display: block; font-size: .72rem; color: #526154; }
+  }
   @media (prefers-color-scheme: dark) {
     :global(body) { background: #171e1a; color: #edf1e9; }
     .bloque { background: #222d26; border-color: #47594b; --serie: #45a060; --linea: #a08cf0; --rejilla: #33413a; --superficie: #222d26; --tinta-suave: #bdc9bd; }
@@ -286,7 +302,8 @@ const c28 = p.comparacion28;
     .pills a { border-color: #47594b; } .pills a[aria-current] { background: #a2c69e; border-color: #a2c69e; color: #18201b; }
     .var-sube { color: #9fd3a6; } .var-baja { color: #ffb4a6; }
     .nota { background: #3a3020; color: #f3d9a4; }
-    th, td { border-color: #3a4a3e; } .chip { background: #26372b; color: #cfe3c8; }
+    th, td, .apilable tr { border-color: #3a4a3e; } .chip { background: #26372b; color: #cfe3c8; }
+    .nota-fila { color: #f3d9a4; } .apilable td::before { color: #bdc9bd; }
     .error { background: #492b29; color: #ffcec5; }
     .pendiente { background: #1b231e; color: #d5ddd3; }
   }

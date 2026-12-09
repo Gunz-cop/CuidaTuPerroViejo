@@ -370,6 +370,16 @@ export function serieDiaria(
   return puntos;
 }
 
+/**
+ * «Últimos 7 días completos»: suma de los 7 días cerrados o provisionales más recientes (sin
+ * hoy). `null` si falta alguno. Si entra el día de `CONTADOR_DESDE`, que es parcial, lleva su nota.
+ */
+export function ultimos7Completos(puntos: PuntoDia[], contadorDesde: string): { suma: number | null; nota: string | null } {
+  const ultimos = puntos.filter((d) => d.estado !== 'en_curso').slice(-7);
+  const suma = ultimos.length === 7 && ultimos.every((d) => d.vistas !== null) ? ultimos.reduce((s, d) => s + (d.vistas ?? 0), 0) : null;
+  return { suma, nota: suma !== null && ultimos.some((d) => d.dia === contadorDesde) ? parcialContador(contadorDesde) : null };
+}
+
 // ---------------------------------------------------------------------------
 // Últimos 28 días frente a los 28 anteriores
 // ---------------------------------------------------------------------------
@@ -455,7 +465,9 @@ export function serieMensual(meses: Res<Map<string, FilaResumen>>, mesVivo: Res<
       parcial,
       personas: textoAviso ? t(textoAviso) : fila ? num(fila.personas) : sin,
       nuevas: textoAviso ? t(textoAviso) : fila ? num(fila.personas_nuevas) : sin,
-      // Recurrentes: personas del mes que ya existían antes. Nunca negativo (retiradas o purgas).
+      // Recurrentes: personas del mes que ya existían antes. Nunca negativo: si el upsert de la
+      // persona se aplicó pero su evento no llegó a guardarse (son dos sentencias en la fase 1),
+      // `personas_nuevas` (de `personas.primera_ts`) puede superar a `personas` (de `eventos`).
       recurrentes: textoAviso ? t(textoAviso) : fila ? num(Math.max(0, fila.personas - fila.personas_nuevas)) : sin,
       aceptacion: textoAviso ? t(textoAviso) : fila ? aceptacion(fila) : sin,
       notas,

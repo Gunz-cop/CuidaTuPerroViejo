@@ -21,6 +21,9 @@
    - Genera unos 58 000 eventos ficticios en 395 días, con semilla fija.
    - Calcula los resúmenes con las sentencias del propio cron (`sentenciasRecalculo`) y cierra los periodos de más de 3 días.
    - Saca las capturas a 390 px y 1280 px, en claro y oscuro, y comprueba que no hay desbordamiento horizontal.
+   - Los datos ficticios empiezan en `VISITAS_DATOS_DESDE` (variable de entorno, `YYYY-MM-DD`), independiente de `CONTADOR_DESDE`. Por defecto, hoy − 394 días. Ejemplo: `VISITAS_DATOS_DESDE=2026-01-01 npx tsx scripts/visitas/verificar-panel.ts`.
+   - Si no se genera ningún evento (por ejemplo, con una fecha futura), el script falla en lugar de medir el rendimiento sobre una base vacía.
+   - Con la configuración entregada (`CONTADOR_DESDE` futuro), el script mide igualmente el criterio 7 con 13 meses de eventos ficticios, aunque el panel muestre «Antes del contador».
 4. `config.ts` se restauró antes del commit: el código entregado usa `CONTADOR_DESDE = '2026-12-10'` y `AVISO_COOKIES_DESDE = null`.
 
 La fecha del sistema era el 2026-12-08 local (2026-12-09 UTC), por eso el día en curso de las capturas es el 8 de diciembre.

@@ -5,6 +5,12 @@
 //
 //   npx astro build && npx tsx scripts/visitas/verificar-panel.ts [carpeta-capturas] [sufijo]
 //
+// Los datos ficticios empiezan en VISITAS_DATOS_DESDE (YYYY-MM-DD), independiente de
+// CONTADOR_DESDE. Por defecto, hoy − 394 días: 13 meses, así el criterio 7 se mide siempre con
+// datos aunque CONTADOR_DESDE sea futuro. Los resúmenes ficticios se calculan desde esa fecha
+// (el cron real nunca calcula días anteriores a CONTADOR_DESDE: aquí solo importa el volumen).
+// El script falla si no genera ningún evento.
+//
 // Comprueba el criterio 6 (403 sin JWT en /admin/visitas y /admin; `private, no-store`) y el
 // 7 (tiempo de respuesta en local) y, si se da una carpeta, guarda capturas a 390 px y
 // 1280 px, en claro y oscuro, con una franja «DATOS FICTICIOS».
@@ -77,7 +83,8 @@ await db.batch(unstable_splitSqlQuery(readFileSync('migrations-visitas/0001_esqu
 const ahora = Date.now();
 const hoy = diaLocal(ahora);
 const primerDia = sumarDias(hoy, -394);
-const desdeDatos = primerDia > CONTADOR_DESDE ? primerDia : CONTADOR_DESDE;
+const desdeDatos = process.env.VISITAS_DATOS_DESDE ?? primerDia;
+assert.match(desdeDatos, /^\d{4}-\d{2}-\d{2}$/, 'VISITAS_DATOS_DESDE debe ser YYYY-MM-DD');
 let semilla = 20261209;
 const azar = () => ((semilla = (semilla * 48271) % 2147483647) / 2147483647);
 const elegir = <T>(pesos: [T, number][]): T => {
@@ -157,6 +164,10 @@ for (const p of lista) {
   }
 }
 const [{ eventos }] = (await db.prepare('SELECT COUNT(*) AS eventos FROM eventos').all<{ eventos: number }>()).results;
+if (!eventos) {
+  await worker.dispose();
+  throw new Error(`0 eventos ficticios desde ${desdeDatos}: el criterio 7 no se mediría. Revisa VISITAS_DATOS_DESDE.`);
+}
 console.log(`Datos ficticios: ${eventos} eventos desde ${desdeDatos}, ${lista.length} periodos resumidos. CONTADOR_DESDE=${CONTADOR_DESDE}, AVISO_COOKIES_DESDE=${AVISO_COOKIES_DESDE}`);
 
 const conJwt = { 'Cf-Access-Jwt-Assertion': token };
