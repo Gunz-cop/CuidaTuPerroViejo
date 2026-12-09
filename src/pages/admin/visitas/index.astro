@@ -1,0 +1,293 @@
+---
+// Panel de visitas del contador propio (SDD §11, fase 3). Solo lectura; sin JavaScript de
+// interfaz: la ventana del gráfico y el mes de los desgloses se eligen con enlaces.
+import { env } from 'cloudflare:workers';
+import TarjetasVisitas from '../../../components/visitas/TarjetasVisitas.astro';
+import ListaBarras from '../../../components/visitas/ListaBarras.astro';
+import { guardAdmin, privateHeaders } from '../../../lib/admin/access';
+import { countryName } from '../../../lib/admin/country-name';
+import { renovarMarcaAdmin } from '../../../lib/visitas/dueno';
+import { cargarPanel, fechaCorta, mesCorto, TEXTO, type PuntoDia, type PuntoMes } from '../../../lib/visitas/panel';
+import { columnasSvg, type Columna } from '../../../lib/visitas/graficos';
+import { numero, textoValor, textoVariacion, signoVariacion } from '../../../lib/visitas/formato';
+
+export const prerender = false;
+const denied = await guardAdmin(Astro.request, env);
+if (denied) return denied;
+for (const [key, value] of Object.entries(privateHeaders)) Astro.response.headers.set(key, value);
+await renovarMarcaAdmin(Astro.request, Astro.response.headers, env);
+
+const url = new URL(Astro.request.url);
+const p = await cargarPanel(env.VISITAS_DB, { ventana: url.searchParams.get('dias'), mes: url.searchParams.get('mes') });
+
+const enlace = (cambios: { dias?: number; mes?: string }, ancla: string) => {
+  const q = new URLSearchParams();
+  const dias = cambios.dias ?? p.ventana;
+  const mes = cambios.mes ?? p.mesDesglose.slice(0, 7);
+  if (dias !== 30) q.set('dias', String(dias));
+  if (mes !== p.meses.at(-1)?.inicio.slice(0, 7)) q.set('mes', mes);
+  const s = q.toString();
+  return `/admin/visitas${s ? `?${s}` : ''}#${ancla}`;
+};
+
+const ESTADO_DIA: Record<PuntoDia['estado'], string> = {
+  cerrado: 'Cerrado',
+  provisional: 'Provisional',
+  en_curso: 'En curso',
+  sin_dato: TEXTO.noDisponible,
+};
+const lunes = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay() === 1;
+const corto = (dia: string) => fechaCorta(dia).replace(/ \d{4}$/, '');
+
+// Serie diaria: columnas de páginas vistas y la línea de «últimos 7 días» (media diaria).
+const columnasDias: Columna[] = p.dias.map((d, k) => ({
+  clave: d.dia,
+  rotulo: lunes(d.dia) || k === 0 ? corto(d.dia) : '',
+  valor: d.vistas,
+  rayado: d.estado === 'en_curso',
+  titulo: `${fechaCorta(d.dia)} · ${d.vistas === null ? TEXTO.noDisponible : `${numero(d.vistas)} páginas vistas`} · ${ESTADO_DIA[d.estado]}${d.media7 !== null ? ` · media 7 días ${numero(d.media7)}` : ''}`,
+}));
+const linea = p.dias.map((d) => d.media7);
+const conMedia = linea.some((v) => v !== null);
+const etiquetaDias = `Páginas vistas por día, últimos ${p.ventana} días${conMedia ? ', con la media de los últimos 7 días' : ''}. El detalle está en la tabla.`;
+const diasAncho = columnasSvg(columnasDias, { ancho: 820, alto: 240, id: 'rayado-dias-ancho', etiqueta: etiquetaDias, linea });
+const diasAngosto = columnasSvg(columnasDias, { ancho: 340, alto: 220, id: 'rayado-dias-angosto', etiqueta: etiquetaDias, linea });
+const ultimos7 = p.dias.filter((d) => d.estado !== 'en_curso').slice(-7);
+const suma7 = ultimos7.length === 7 && ultimos7.every((d) => d.vistas !== null) ? ultimos7.reduce((s, d) => s + (d.vistas ?? 0), 0) : null;
+
+// Serie mensual con todo el histórico desde el mes de CONTADOR_DESDE.
+const ESTADO_MES: Record<PuntoMes['estado'], string> = { ...ESTADO_DIA, cerrado: 'Cerrado', provisional: 'Provisional', en_curso: 'En curso' };
+const columnasMeses: Columna[] = p.meses.map((m) => ({
+  clave: m.inicio,
+  rotulo: mesCorto(m.inicio).replace(/ (\d{2})(\d{2})$/, ' $2'),
+  valor: m.vistas,
+  rayado: m.estado === 'provisional' || m.estado === 'en_curso',
+  titulo: `${mesCorto(m.inicio)} · ${m.vistas === null ? TEXTO.noDisponible : `${numero(m.vistas)} páginas vistas`} · ${ESTADO_MES[m.estado]}${m.parcial ? ' · parcial' : ''}`,
+}));
+const etiquetaMeses = 'Páginas vistas por mes, todo el histórico. Los meses provisionales y el actual van rayados. El detalle está en la tabla.';
+const mesesAncho = columnasSvg(columnasMeses, { ancho: 820, alto: 220, id: 'rayado-meses-ancho', etiqueta: etiquetaMeses });
+const mesesAngosto = columnasSvg(columnasMeses, { ancho: 340, alto: 220, id: 'rayado-meses-angosto', etiqueta: etiquetaMeses });
+
+const REF_TIPO: Record<string, string> = { directo: 'Directo o sin procedencia', interno: 'Interno (desde el propio sitio)', buscador: 'Buscadores', social: 'Redes sociales', otro: 'Otros sitios' };
+const DISPOSITIVO: Record<string, string> = { movil: 'Móvil', tableta: 'Tableta', escritorio: 'Escritorio', otro: 'Otro' };
+const pais = (c: string) => (c === 'XX' ? 'Desconocido' : c === 'T1' ? 'Tor' : `${countryName(c)} (${c})`);
+const mesElegido = p.meses.find((m) => m.inicio === p.mesDesglose);
+const avisoPendiente = p.avisoDesde === null;
+const c28 = p.comparacion28;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Visitas · CuidaTuPerroViejo</title>
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <main id="contenido">
+      <header>
+        <div><p class="eyebrow">CuidaTuPerroViejo · Administración</p><h1>Visitas</h1></div>
+        <nav class="cabecera" aria-label="Panel">
+          <a href="/admin/visitas/ajustes">Ajustes: no contar mis visitas</a>
+          <a href="/admin">Volver al escritorio <span aria-hidden="true">←</span></a>
+        </nav>
+      </header>
+      <p class="intro">Contador propio. Días de Costa Rica. Las páginas vistas excluyen los bots identificables y tus propias visitas.</p>
+      {avisoPendiente && <p class="notice" role="status">Personas, visitas y aceptación aparecerán cuando se active el aviso de cookies. Hasta entonces solo se cuentan páginas vistas anónimas: ninguna cifra de personas se deduce de ellas.</p>}
+
+      <section aria-labelledby="como-vamos">
+        <h2 id="como-vamos">¿Cómo vamos?</h2>
+        <TarjetasVisitas tarjetas={p.tarjetas} sinBase={p.sinBase} />
+      </section>
+
+      <section class="bloque" id="diario" aria-labelledby="crece">
+        <div class="titulo-bloque">
+          <h2 id="crece">¿Crece el sitio?</h2>
+          <nav class="pills" aria-label="Días del gráfico">
+            <a href={enlace({ dias: 30 }, 'diario')} aria-current={p.ventana === 30 ? 'page' : undefined}>30 días</a>
+            <a href={enlace({ dias: 90 }, 'diario')} aria-current={p.ventana === 90 ? 'page' : undefined}>90 días</a>
+          </nav>
+        </div>
+        <div class="cifras-28">
+          <div>
+            <p class="etiqueta">Últimos 28 días <span>· {corto(c28.desde)}–{corto(c28.hasta)}</span></p>
+            <p class:list={['grande', { 'grande-texto': c28.actual.tipo === 'texto' }]}>{textoValor(c28.actual)}</p>
+          </div>
+          <div>
+            <p class="etiqueta">28 días anteriores <span>· {corto(c28.baseDesde)}–{corto(c28.baseHasta)}</span></p>
+            <p class:list={['grande', { 'grande-texto': c28.base.tipo === 'texto' }]}>{textoValor(c28.base)}</p>
+          </div>
+          <div>
+            <p class="etiqueta">Variación</p>
+            <p class:list={['grande', `var-${signoVariacion(c28.variacion)}`, { 'grande-texto': c28.variacion.tipo === 'texto' }]}>{textoVariacion(c28.variacion)}</p>
+          </div>
+          <div>
+            <p class="etiqueta">Últimos 7 días completos</p>
+            <p class:list={['grande', { 'grande-texto': suma7 === null }]}>{suma7 === null ? TEXTO.noDisponible : numero(suma7)}</p>
+          </div>
+        </div>
+        {c28.notas.map((n) => <p class="nota">{n}</p>)}
+
+        <h3>Páginas vistas por día</h3>
+        {p.dias.length === 0 ? <p class="vacio">Sin días que mostrar.</p> : <>
+          <div class="grafico ancho" set:html={diasAncho} />
+          <div class="grafico angosto" set:html={diasAngosto} />
+          <p class="leyenda">
+            <span><i class="k-serie"></i>Día guardado</span>
+            <span><i class="k-rayado"></i>Hoy, en curso</span>
+            {conMedia && <span><i class="k-linea"></i>Media de los últimos 7 días</span>}
+            <span><i class="k-hueco"></i>{TEXTO.noDisponible}</span>
+          </p>
+          <details>
+            <summary>Ver tabla de días</summary>
+            <div class="tabla"><table>
+              <thead><tr><th scope="col">Día</th><th scope="col" class="num">Páginas vistas</th><th scope="col" class="num">Media 7 días</th><th scope="col">Estado</th></tr></thead>
+              <tbody>{[...p.dias].reverse().map((d) => <tr><th scope="row">{fechaCorta(d.dia)}</th><td class="num">{d.vistas === null ? TEXTO.noDisponible : numero(d.vistas)}</td><td class="num">{d.media7 === null ? '—' : numero(d.media7)}</td><td>{ESTADO_DIA[d.estado]}{d.dia === p.contadorDesde ? ` · inicio del contador (parcial)` : ''}</td></tr>)}</tbody>
+            </table></div>
+          </details>
+        </>}
+
+        <h3>Páginas vistas por mes</h3>
+        <div class="grafico ancho" set:html={mesesAncho} />
+        <div class="grafico angosto" set:html={mesesAngosto} />
+        <p class="leyenda">
+          <span><i class="k-serie"></i>Mes cerrado</span>
+          <span><i class="k-rayado"></i>Provisional o en curso</span>
+          <span><i class="k-hueco"></i>{TEXTO.noDisponible}</span>
+        </p>
+        <details>
+          <summary>Ver tabla de meses</summary>
+          <div class="tabla"><table>
+            <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Páginas vistas</th><th scope="col">Estado</th></tr></thead>
+            <tbody>{[...p.meses].reverse().map((m) => <tr><th scope="row">{mesCorto(m.inicio)}</th><td class="num">{m.vistas === null ? TEXTO.noDisponible : numero(m.vistas)}</td><td>{ESTADO_MES[m.estado]}{m.notas.length ? ` · ${m.notas.join(' · ')}` : ''}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+      </section>
+
+      <section class="bloque" id="personas" aria-labelledby="titulo-personas">
+        <h2 id="titulo-personas">Personas (aceptaron cookies)</h2>
+        <p class="muted">Solo cuentan quienes aceptaron la medición. Nuevas: su primera vista cae en ese mes. Recurrentes: ya habían venido antes. No se extrapolan desde las páginas vistas anónimas.</p>
+        {avisoPendiente ? <p class="pendiente" role="status">{TEXTO.avisoPendiente}. Personas nuevas, recurrentes y aceptación se mostrarán aquí por mes desde el día de su activación.</p> : <>
+        <div class="tabla"><table>
+          <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Personas</th><th scope="col" class="num">Nuevas</th><th scope="col" class="num">Recurrentes</th><th scope="col" class="num">Aceptación</th></tr></thead>
+          <tbody>{[...p.meses].reverse().map((m) => <tr>
+            <th scope="row">{mesCorto(m.inicio)}{m.estado === 'en_curso' && <span class="chip">en curso</span>}</th>
+            <td class="num">{textoValor(m.personas)}</td><td class="num">{textoValor(m.nuevas)}</td><td class="num">{textoValor(m.recurrentes)}</td><td class="num">{textoValor(m.aceptacion)}</td>
+          </tr>)}</tbody>
+        </table></div>
+        </>}
+      </section>
+
+      <section class="bloque" id="desgloses" aria-labelledby="que-se-lee">
+        <div class="titulo-bloque">
+          <h2 id="que-se-lee">¿Qué se lee y de dónde llega la gente?</h2>
+          <nav class="pills" aria-label="Mes de los desgloses">
+            {p.mesesDisponibles.slice(0, 6).map((m) => <a href={enlace({ mes: m.slice(0, 7) }, 'desgloses')} aria-current={m === p.mesDesglose ? 'page' : undefined}>{mesCorto(m)}</a>)}
+          </nav>
+        </div>
+        <p class="muted">{mesCorto(p.mesDesglose)}{mesElegido?.estado === 'en_curso' ? ', hasta ahora' : ''} · páginas vistas de lectores · los diez primeros y el resto en «Otros».{mesElegido?.parcial ? ` ${mesElegido.notas[0]}.` : ''}</p>
+        {!p.desgloses.ok ? <p class="error">{TEXTO.noDisponible}.</p> : (
+          <div class="desgloses">
+            <ListaBarras titulo="Páginas" filas={p.desgloses.valor.ruta} />
+            <ListaBarras titulo="Procedencia" filas={p.desgloses.valor.ref_tipo} etiqueta={(v) => REF_TIPO[v] ?? v} />
+            <ListaBarras titulo="Sitios de procedencia" filas={p.desgloses.valor.ref_host} vacio="Sin sitios de procedencia en este periodo." />
+            <ListaBarras titulo="Países" filas={p.desgloses.valor.pais} etiqueta={pais} />
+            <ListaBarras titulo="Dispositivo" filas={p.desgloses.valor.dispositivo} etiqueta={(v) => DISPOSITIVO[v] ?? v} />
+            <ListaBarras titulo="Navegador" filas={p.desgloses.valor.navegador} />
+          </div>
+        )}
+      </section>
+
+      <section class="bloque" id="transparencia" aria-labelledby="titulo-transparencia">
+        <h2 id="titulo-transparencia">Transparencia · lo que no se cuenta</h2>
+        <p class="muted">{mesCorto(p.mesDesglose)}{mesElegido?.estado === 'en_curso' ? ', hasta ahora' : ''}. Estas vistas se guardan aparte y no suman a la audiencia.</p>
+        {!p.transparencia.ok ? <p class="error">{TEXTO.noDisponible}.</p> : !p.transparencia.valor ? <p class="vacio">{TEXTO.noDisponible}: ese mes no tiene resumen.</p> : (
+          <dl class="transparencia">
+            <div><dt>Bots por User-Agent</dt><dd>{numero(p.transparencia.valor.bots_ua)}</dd></div>
+            <div><dt>Centros de datos</dt><dd>{numero(p.transparencia.valor.bots_centro_datos)}</dd></div>
+            <div><dt>Tope de 300 vistas al día por persona</dt><dd>{numero(p.transparencia.valor.bots_tope)}</dd></div>
+            <div><dt>Rutas inválidas</dt><dd>{numero(p.transparencia.valor.invalidos)}</dd></div>
+            <div><dt>Vistas tuyas excluidas</dt><dd>{numero(p.transparencia.valor.dueno)}</dd></div>
+          </dl>
+        )}
+      </section>
+
+      <footer>
+        <p>Contador activo desde el <time datetime={p.contadorDesde}>{fechaCorta(p.contadorDesde)}</time>; ese primer día es parcial. Los días cerrados no cambian; un día se cierra 3 días después de terminar. Hoy, esta semana y este mes se calculan en vivo al abrir la página.</p>
+        <p>Páginas vistas «sin bots identificables»: algunos bots que imitan navegadores pueden colarse. Recarga la página para actualizar.</p>
+      </footer>
+    </main>
+  </body>
+</html>
+<style>
+  :global(body) { margin: 0; background: #f6f5ef; color: #1f2933; font-family: system-ui, sans-serif; line-height: 1.55; }
+  * { box-sizing: border-box; }
+  main { max-width: 1140px; margin: auto; padding: 36px 24px 48px; }
+  header, .titulo-bloque { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+  h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 0; letter-spacing: -.035em; }
+  h2 { font-size: 1.2rem; margin: 0 0 14px; } .titulo-bloque h2 { margin: 0; }
+  h3 { font-size: 1rem; margin: 28px 0 8px; }
+  p { margin: 10px 0; } a { color: #37533f; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2px; } a:focus-visible { outline: 3px solid #8b561a; outline-offset: 4px; border-radius: 3px; }
+  .eyebrow { color: #526154; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; margin: 0; }
+  .cabecera { display: flex; flex-wrap: wrap; gap: 4px 20px; font-weight: 600; } .cabecera a { padding: 8px 0; }
+  .intro, .muted { color: #526154; } .intro { margin: 12px 0 20px; } .muted { font-size: .85rem; }
+  .notice { background: #edf1e9; border: 1px solid #c9d3c4; border-left: 4px solid #45634f; border-radius: 8px; padding: 12px 16px; font-size: .9rem; }
+  section { margin-bottom: 28px; }
+  .bloque { background: #fff; border: 1px solid #dedfd5; border-radius: 12px; padding: 24px; min-width: 0; overflow-wrap: anywhere;
+    --serie: #2f7a45; --linea: #6a4fc0; --rejilla: #e6e7df; --superficie: #fff; --tinta-suave: #526154; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1px solid #dedfd5; border-radius: 999px; color: inherit; text-decoration: none; font-size: .85rem; }
+  .pills a[aria-current] { background: #45634f; border-color: #45634f; color: #fff; }
+  .cifras-28 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+  .etiqueta { font-size: .78rem; color: #526154; margin: 0; } .etiqueta span { white-space: nowrap; }
+  .grande { font-size: 1.6rem; font-weight: 700; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  .grande-texto { font-size: 1rem; font-weight: 500; padding-top: 6px; }
+  .var-sube { color: #2b6a3c; } .var-baja { color: #8a3b2c; }
+  .nota { display: inline-block; font-size: .78rem; padding: 3px 8px; border-radius: 6px; background: #fbf3e2; color: #6a4a12; }
+  .grafico :global(svg) { display: block; width: 100%; height: auto; overflow: visible; }
+  .grafico :global(.serie) { fill: var(--serie); } .grafico :global(.superficie) { fill: var(--superficie); }
+  .grafico :global(.rayada) { stroke: var(--serie); stroke-width: 1; }
+  .grafico :global(.linea) { stroke: var(--linea); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .grafico :global(.rejilla) { stroke: var(--rejilla); }
+  .grafico :global(.hueco) { stroke: var(--tinta-suave); stroke-width: 2; stroke-dasharray: 3 3; }
+  .grafico :global(.eje) { font-size: 11px; fill: var(--tinta-suave); } .grafico :global(.valor) { font-size: 11px; fill: currentColor; }
+  .angosto { display: none; } @media (max-width: 600px) { .ancho { display: none; } .angosto { display: block; } }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: #526154; margin: 8px 0; }
+  .leyenda i { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 6px; border-radius: 2px; }
+  .k-serie { background: var(--serie); }
+  .k-rayado { background: repeating-linear-gradient(45deg, var(--serie) 0 2px, var(--superficie) 2px 5px); outline: 1px solid var(--serie); }
+  .k-linea { height: 0 !important; border-top: 2px solid var(--linea); border-radius: 0 !important; vertical-align: 3px !important; width: 16px !important; }
+  .k-hueco { height: 0 !important; border-top: 2px dashed var(--tinta-suave); border-radius: 0 !important; vertical-align: 3px !important; }
+  details { margin-top: 8px; font-size: .85rem; } summary { cursor: pointer; padding: 6px 0; }
+  .tabla { overflow-x: auto; } table { border-collapse: collapse; width: 100%; margin-top: 6px; font-size: .85rem; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid #e7e8df; text-align: left; } tbody th { font-weight: 500; white-space: nowrap; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } td.texto { color: #526154; }
+  .chip { margin-left: 6px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 0 6px; border-radius: 999px; background: #edf1e9; color: #37533f; }
+  .desgloses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; margin-top: 12px; }
+  .transparencia { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 12px 0 0; }
+  .transparencia dt { font-size: .78rem; color: #526154; } .transparencia dd { margin: 2px 0 0; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .error { color: #862d22; background: #fff1ee; padding: 14px; border-radius: 6px; }
+  .vacio { font-size: .85rem; color: #526154; }
+  .pendiente { font-size: .9rem; color: #3b473d; background: #f6f5ef; border-radius: 8px; padding: 12px 14px; margin-bottom: 0; }
+  footer { font-size: .85rem; color: #526154; }
+  .skip { position: absolute; top: -100px; left: 16px; background: #fff; padding: 12px; } .skip:focus { top: 10px; }
+  @media (max-width: 900px) { .cifras-28 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .transparencia { grid-template-columns: repeat(2, minmax(0, 1fr)); } .desgloses { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 650px) { main { padding: 24px 16px; } .bloque { padding: 18px 16px; } }
+  @media (prefers-color-scheme: dark) {
+    :global(body) { background: #171e1a; color: #edf1e9; }
+    .bloque { background: #222d26; border-color: #47594b; --serie: #45a060; --linea: #a08cf0; --rejilla: #33413a; --superficie: #222d26; --tinta-suave: #bdc9bd; }
+    .skip { background: #222d26; }
+    a { color: #bdd8b5; } a:focus-visible { outline-color: #edc380; }
+    .eyebrow, .intro, .muted, .etiqueta, .leyenda, td.texto, .transparencia dt, .vacio, footer { color: #bdc9bd; }
+    .notice { background: #26372b; border-color: #789873; }
+    .pills a { border-color: #47594b; } .pills a[aria-current] { background: #a2c69e; border-color: #a2c69e; color: #18201b; }
+    .var-sube { color: #9fd3a6; } .var-baja { color: #ffb4a6; }
+    .nota { background: #3a3020; color: #f3d9a4; }
+    th, td { border-color: #3a4a3e; } .chip { background: #26372b; color: #cfe3c8; }
+    .error { background: #492b29; color: #ffcec5; }
+    .pendiente { background: #1b231e; color: #d5ddd3; }
+  }
+</style>

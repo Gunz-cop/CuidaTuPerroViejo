@@ -1,0 +1,83 @@
+---
+// Tarjetas Hoy · Ayer · Esta semana · Este mes (SDD §11). Se usan en /admin (resumidas) y en
+// /admin/visitas. Sin JavaScript. Un valor que no existe nunca se pinta como 0 (I-4).
+import type { Tarjeta, Valor, Variacion } from '../../lib/visitas/panel';
+import { textoValor, textoVariacion, signoVariacion } from '../../lib/visitas/formato';
+
+interface Props { tarjetas: Tarjeta[]; resumidas?: boolean; sinBase?: boolean }
+const { tarjetas, resumidas = false, sinBase = false } = Astro.props;
+const esNumero = (v: Valor) => v.tipo !== 'texto';
+const clase = (v: Variacion) => `var var-${signoVariacion(v)}`;
+/** Personas, aceptación y visitas con el mismo rótulo (p. ej. aviso pendiente): una sola línea. */
+const mismoRotulo = (t: Tarjeta) => t.personas.tipo === 'texto' && [t.aceptacion, t.visitas].every((v) => v.tipo === 'texto' && v.texto === (t.personas as { texto: string }).texto);
+---
+<div class:list={['tarjetas', { resumidas }]}>
+  {sinBase && <p class="aviso-error" role="alert"><strong>No disponible.</strong> La base del contador no está conectada a este entorno.</p>}
+  {tarjetas.map((t) => (
+    <article class="tarjeta" aria-labelledby={`tarjeta-${t.id}`}>
+      <h3 id={`tarjeta-${t.id}`}>{t.titulo}{t.enCurso && <span class="en-curso">en curso</span>}</h3>
+      <p class="etiqueta">Páginas vistas <span>· sin bots identificables</span></p>
+      <p class:list={['cifra', { 'cifra-texto': !esNumero(t.vistas) }]}>{textoValor(t.vistas)}</p>
+      <p class={clase(t.variacion.vistas)}>{textoVariacion(t.variacion.vistas)} <span class="frente">{t.comparaCon}</span></p>
+      {t.notas.map((n) => <p class="nota">{n}</p>)}
+      {mismoRotulo(t) ? (
+        <dl class="secundarias">
+          <div>
+            <dt>Personas (aceptaron cookies), aceptación{!resumidas && ' y visitas'}</dt>
+            <dd class="texto">{textoValor(t.personas)}</dd>
+          </div>
+        </dl>
+      ) : (
+      <dl class="secundarias">
+        <div>
+          <dt>Personas (aceptaron cookies)</dt>
+          <dd class:list={{ texto: !esNumero(t.personas) }}>{textoValor(t.personas)}</dd>
+          {!resumidas && esNumero(t.personas) && <dd class={clase(t.variacion.personas)}>{textoVariacion(t.variacion.personas)}</dd>}
+        </div>
+        <div>
+          <dt>Aceptación</dt>
+          <dd class:list={{ texto: !esNumero(t.aceptacion) }}>{textoValor(t.aceptacion)}</dd>
+        </div>
+        {!resumidas && (
+          <div>
+            <dt>Visitas</dt>
+            <dd class:list={{ texto: !esNumero(t.visitas) }}>{textoValor(t.visitas)}</dd>
+            {esNumero(t.visitas) && <dd class={clase(t.variacion.visitas)}>{textoVariacion(t.variacion.visitas)}</dd>}
+          </div>
+        )}
+      </dl>
+      )}
+    </article>
+  ))}
+</div>
+<style>
+  .tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .tarjeta { min-width: 0; background: #fff; border: 1px solid #dedfd5; border-radius: 12px; padding: 18px 20px; overflow-wrap: anywhere; display: flex; flex-direction: column; }
+  h3 { font-size: 1rem; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .en-curso { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 1px 8px; border-radius: 999px; background: #edf1e9; color: #37533f; border: 1px solid #c9d3c4; }
+  .etiqueta { font-size: .78rem; color: #526154; margin: 0; } .etiqueta span { white-space: nowrap; }
+  .cifra { font-size: 2.1rem; font-weight: 700; margin: 2px 0 0; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .cifra-texto { font-size: 1.05rem; line-height: 1.35; padding: 8px 0 4px; }
+  .var { font-size: .82rem; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+  .var-sube { color: #2b6a3c; } .var-baja { color: #8a3b2c; } .var-neutra { color: #526154; }
+  .frente { color: #526154; }
+  .nota { font-size: .75rem; margin: 8px 0 0; padding: 3px 8px; border-radius: 6px; background: #fbf3e2; color: #6a4a12; align-self: flex-start; }
+  .secundarias { display: grid; gap: 10px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #e7e8df; }
+  dt { font-size: .75rem; color: #526154; } dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  dd.texto { font-weight: 500; font-size: .85rem; color: #3b473d; }
+  dd.var { font-weight: 400; margin-top: 0; }
+  .resumidas .secundarias:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .aviso-error { grid-column: 1 / -1; margin: 0; color: #862d22; background: #fff1ee; padding: 14px; border-radius: 6px; }
+  @media (max-width: 1000px) { .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .tarjetas { grid-template-columns: minmax(0, 1fr); } .tarjeta { padding: 16px; } }
+  @media (prefers-color-scheme: dark) {
+    .tarjeta { background: #222d26; border-color: #47594b; }
+    .en-curso { background: #26372b; color: #cfe3c8; border-color: #5d7a5a; }
+    .etiqueta, .frente, dt, .var-neutra { color: #bdc9bd; }
+    dd.texto { color: #d5ddd3; }
+    .var-sube { color: #9fd3a6; } .var-baja { color: #ffb4a6; }
+    .nota { background: #3a3020; color: #f3d9a4; }
+    .secundarias { border-color: #3a4a3e; }
+    .aviso-error { background: #492b29; color: #ffcec5; }
+  }
+</style>
