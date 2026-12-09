@@ -1,0 +1,35 @@
+---
+/**
+ * Aviso de cookies propio (SDD 1.1.5 §9.2). Solo se renderiza si `AVISO_MODO !== null`
+ * (lo decide `BaseLayout.astro`). Va oculto en el HTML: lo muestra `aviso-cookies.ts`
+ * si no hay una `ctpv_consent` válida y vigente ni Global Privacy Control. Sin JavaScript
+ * no aparece y no se emite nada. No es modal: no bloquea el contenido ni atrapa el foco.
+ * Sin bloque de estilos propio: solo clases de utilidad (§4, «sin cambios públicos»).
+ *
+ * Una sola categoría, la medición de audiencia. No menciona la publicidad: en el modo
+ * `'propio'` no hay código de anuncios.
+ */
+const boton = 'min-h-11 cursor-pointer rounded-xl border-2 border-brand-primary bg-brand-bg px-4 py-2 text-sm font-bold text-brand-primary transition-colors hover:bg-brand-primary/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/40';
+---
+<section
+  id="aviso-cookies"
+  hidden
+  tabindex="-1"
+  aria-labelledby="aviso-cookies-titulo"
+  class="fixed bottom-4 left-4 right-[5.5rem] z-50 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-brand-border bg-brand-bg p-4 text-brand-text shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/40 sm:right-auto sm:w-[26rem] sm:p-5"
+>
+  <h2 id="aviso-cookies-titulo" class="text-base font-bold text-brand-text">¿Nos ayudas a contar lectores?</h2>
+  <p class="mt-1 text-sm leading-6 text-brand-muted">
+    Con tu permiso guardamos una cookie de medición propia para saber cuántas personas leen el sitio. Sin ella, las páginas vistas se cuentan igual, de forma anónima. Tu respuesta se guarda en otra cookie para no volver a preguntarte.{' '}
+    <a href="/politica-de-cookies" class="font-semibold text-brand-primary underline underline-offset-2">Política de cookies</a>
+  </p>
+  <p data-aviso-actual hidden class="mt-2 text-sm font-semibold text-brand-text"></p>
+  <p data-aviso-error hidden role="alert" class="mt-2 rounded-lg bg-brand-card px-3 py-2 text-sm font-semibold text-brand-accent">No se pudo guardar tu elección. Inténtalo de nuevo.</p>
+  <div class="mt-3 grid grid-cols-2 gap-2">
+    <button type="button" data-aviso-respuesta="1" class={boton}>Aceptar</button>
+    <button type="button" data-aviso-respuesta="0" class={boton}>Rechazar</button>
+  </div>
+</section>
+<script>
+  import '../scripts/aviso-cookies';
+</script>

@@ -49,7 +49,8 @@ export interface DependenciasVisita {
 }
 
 const CONSENTS: ReadonlySet<string> = new Set(['a', 'r', 'n', 'g']);
-const VID_RE = /^[A-Za-z0-9_-]{22}$/;
+/** Formato de `ctpv_vid`: 128 bits en base64url (SDD §9.3). */
+export const VID_RE = /^[A-Za-z0-9_-]{22}$/;
 export const COOKIE_VID = 'ctpv_vid';
 
 const responder = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -158,9 +159,11 @@ export async function clasificarVisita(
   if (esCentroDatos(asn)) return { ...base, ruta, clase: 'bot', motivo: 'centro_datos' };
 
   // 8. Lector. Con c ∈ {r, g, n}, cualquier ctpv_vid recibida se ignora. Mientras no haya aviso de
-  // cookies (AVISO_COOKIES_DESDE = null), tampoco con c = 'a': nadie ha podido aceptar, así que
-  // esa cookie es fabricada y no debe crear filas en `personas` (SDD 1.0.3 §7, paso 8).
-  const avisoActivo = (deps.avisoCookiesDesde === undefined ? AVISO_COOKIES_DESDE : deps.avisoCookiesDesde) !== null;
+  // cookies (AVISO_COOKIES_DESDE = null), o si el día del evento es anterior a él, tampoco con
+  // c = 'a': nadie ha podido aceptar, así que esa cookie es fabricada y no debe crear filas en
+  // `personas` (SDD 1.1.5 §7, paso 8).
+  const avisoDesde = deps.avisoCookiesDesde === undefined ? AVISO_COOKIES_DESDE : deps.avisoCookiesDesde;
+  const avisoActivo = avisoDesde !== null && base.dia >= avisoDesde;
   const vid = cuerpo.c === 'a' && avisoActivo ? leerCookie(request.headers.get('cookie'), COOKIE_VID) : null;
   return { ...base, ruta, vid: vid && VID_RE.test(vid) ? vid : null };
 }
