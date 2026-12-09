@@ -85,7 +85,7 @@ test('public/_headers y el middleware solo envían la CSP que no bloquea scripts
 
 // ── Cargador de AdSense ─────────────────────────────────────────────────────
 
-// H9 en el modo 'propio' (SDD 1.1.2 §9.4, PR B de la fase 2): la línea del cargador se borra,
+// H9 en el modo 'propio' (SDD 1.1.3 §9.4, PR B de la fase 2): la línea del cargador se borra,
 // no se condiciona, y queda la metaetiqueta de la cuenta. public/ads.txt no cambia.
 const META_ADSENSE = '<meta name="google-adsense-account" content="ca-pub-5094917394495886" />';
 
