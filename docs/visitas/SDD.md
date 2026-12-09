@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.1.4** (2026-12-09) |
+| Versión | **1.1.5** (2026-12-09) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P12 del propietario y T1–T12 técnicas) |
@@ -385,7 +385,7 @@ El PR A no depende de P12.
   - solo si su formato es válido, y tras pasar el límite de ráfagas: con `waitUntil`, `UPDATE eventos SET vid = NULL WHERE vid = ?` y `DELETE FROM personas WHERE vid = ?`, en un `batch`.
 
   Los resúmenes ya cerrados no cambian (I-9). Los provisionales se recalculan solos en el siguiente cron. Si la escritura falla, se registra `{"event":"consentimiento_retirada_failed"}` sin el `vid`. La anonimización en D1 es de **mejor esfuerzo**: si falla o la frena el límite de ráfagas, la cookie ya se borró y el `vid` no vuelve a recibir vistas, y la purga de los 395 días borra lo que quede (§10).
-- **Ráfagas.** Antes del `batch` de retirada se consulta `VISITA_LIMIT` con la clave `hashIp(ip, (CONTACT_IP_HASH_SALT || 'visita-rate-limit') + ':consentimiento')`. Si se supera, se responde igual (204 con las cookies), se omite la escritura y se registra `{"event":"consentimiento_rate_limited"}` sin la clave. `isSameOrigin` no protege contra peticiones fabricadas a mano (`src/lib/request-origin.ts`), y la retirada acepta cualquier `vid` con formato válido: el límite protege a D1 (T7). La clave no se guarda (I-2). Si el limitador falla, se deja pasar la escritura, igual que en `/api/visita`. El endpoint no filtra el host: puede emitir cookies y anonimizar desde cualquier host que llegue al Worker, y así se declara en `docs/seguridad-aplicada.md`.
+- **Ráfagas.** Antes del `batch` de retirada se consulta `VISITA_LIMIT` con la clave `hashIp(ip, (CONTACT_IP_HASH_SALT || 'visita-rate-limit') + ':consentimiento')`. Si se supera, se responde igual (204 con las cookies), se omite la escritura y se registra `{"event":"consentimiento_rate_limited"}` sin la clave. `isSameOrigin` no protege contra peticiones fabricadas a mano (`src/lib/request-origin.ts`), y la retirada acepta cualquier `vid` con formato válido: el límite protege a D1 (T7). La clave no se guarda (I-2). Si el limitador falla, se deja pasar la escritura, igual que en `/api/visita`. Las cookies se emiten desde cualquier host que llegue al Worker, pero la anonimización en D1 solo se hace si el host es `cuidatuperroviejo.com`, con el mismo filtro que `/api/visita` (§7, paso 2). Así se declara en `docs/seguridad-aplicada.md`.
 
 ### 9.4 Cargador de AdSense según el modo
 
@@ -589,3 +589,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.1.2 | 2026-12-09 | Verificación de la 1.1.1 (`auditorias/2026-12-09-verificacion-sdd-v1.1.1.md`, APTO con observaciones). X-N1: «sin cambios públicos» solo sobre archivos que algún HTML carga y sin `<style>` propio (§4). X-C1, X-N2, X-C2 y X-C3: P12 con sus cuatro preguntas y sin nada vinculante hasta que responda (§9.1, §9.4). X-N4: cuatro valores. X-N5: requisitos de la 1.2-R. X-N6: filas del PR A en §4. X-N7: retirada de mejor esfuerzo (§9.3). X-N3 y X-N8 en `decisiones.md` y el relevo |
 | 1.1.3 | 2026-12-09 | Decisión P12 del propietario (§9.1 y §9.4) y ratificación de las interpretaciones sobre P2, P3 y P11 (`decisiones.md`). Los informes de I1 pasan a `main` con el PR #210 |
 | 1.1.4 | 2026-12-09 | Auditoría del PR #211 (`auditorias/2026-12-09-auditoria-pr-211-fase-2a.md`): sin «botón flotante de opiniones», que no existe (I4); 400 con claves de más y limitador que deja pasar si falla (C2, C3); host sin filtrar, declarado (C1); ningún archivo `/_astro/` de más con el modo `null` (I1) |
+| 1.1.5 | 2026-12-09 | Verificación del PR #211 (`auditorias/2026-12-09-verificacion-pr-211-fase-2a.md`): la retirada solo anonimiza en D1 desde el host de producción, como hace el código (§9.3) |

@@ -1,6 +1,6 @@
 # Relevo · Fase 2: aviso de cookies y personas
 
-- **SDD:** 1.1.4, §9 (sobre todo §9.1 a §9.5) y la regla de fases de §4.
+- **SDD:** 1.1.5, §9 (sobre todo §9.1 a §9.5) y la regla de fases de §4.
 - **Vía:** normal.
 - **Implementa:** otra sesión. **Audita:** Claude Code. Quien implementa no audita.
 - **Requisitos:** fases 1 y 3 fusionadas (hecho el 2026-12-09); SDD 1.1.2 auditada y verificada; 1.1.3 solo añade las decisiones P12 y las ratificaciones.
