@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIA_MS } from '../src/lib/visitas/config';
+import { CONTADOR_DESDE, DIA_MS } from '../src/lib/visitas/config';
 import { periodosPendientes, visitasCron } from '../src/lib/visitas/cron';
-import { inicioDiaTs } from '../src/lib/visitas/dia';
+import { finPeriodoTs, inicioDiaTs, inicioMes, inicioSemana, sumarDias, type TipoPeriodo } from '../src/lib/visitas/dia';
 import { crearScheduled } from '../src/lib/visitas/scheduled';
 import { crearBaseVisitas, type BaseVisitas } from './helpers/d1-sqlite';
 
@@ -28,7 +28,10 @@ function evento(b: BaseVisitas, ts: number, dia: string, campos: Partial<Record<
 
 const resumen = (b: BaseVisitas, tipo: string, inicio: string) =>
   b.sqlite.prepare('SELECT * FROM resumenes WHERE tipo = ? AND inicio = ?').get(tipo, inicio) as Resumen | undefined;
-const correr = (b: BaseVisitas, ts: number) => silencioso(() => visitasCron({ VISITAS_DB: b.db }, ts));
+// Los escenarios de ventana y cierre usan fechas fijas: corren sin el suelo de CONTADOR_DESDE,
+// que tiene su propia prueba más abajo.
+const SIN_SUELO = '0000-01-01';
+const correr = (b: BaseVisitas, ts: number, desde = SIN_SUELO) => silencioso(() => visitasCron({ VISITAS_DB: b.db }, ts, desde));
 
 /** Escenario: martes 2026-12-01 a miércoles 2026-12-09, con eventos en el lunes 7 y el martes 8. */
 function escenario() {
@@ -189,15 +192,59 @@ test('criterio 7: la purga respeta los 395 días y los resúmenes viven siempre'
 test('periodos pendientes: días completos de los últimos 35 sin cerrar, con sus semanas y meses', async () => {
   const b = crearBaseVisitas();
   const t = Date.parse('2026-12-09T08:00:00Z');
-  const todos = await periodosPendientes(b.db, t);
+  const todos = await periodosPendientes(b.db, t, SIN_SUELO);
   assert.equal(todos.filter((p) => p.tipo === 'dia').length, 35);
   assert.deepEqual(todos.filter((p) => p.tipo === 'mes').map((p) => p.inicio), ['2026-11-01', '2026-12-01']);
   b.sqlite.exec(`INSERT INTO resumenes VALUES ('dia','2026-12-01',0,0,0,0,0,0,0,0,0,0,0,0,0,'cerrado',1)`);
   b.sqlite.exec(`INSERT INTO resumenes VALUES ('dia','2026-12-02',0,0,0,0,0,0,0,0,0,0,0,0,0,'provisional',1)`);
-  const dias = (await periodosPendientes(b.db, t)).filter((p) => p.tipo === 'dia').map((p) => p.inicio);
+  const dias = (await periodosPendientes(b.db, t, SIN_SUELO)).filter((p) => p.tipo === 'dia').map((p) => p.inicio);
   assert.ok(!dias.includes('2026-12-01'));
   assert.ok(dias.includes('2026-12-02'));
   assert.equal(dias.length, 34);
+});
+
+test('criterio 7 (SDD 1.0.3): con la base vacía, el primer cron no crea días anteriores a CONTADOR_DESDE ni cierra nada anterior', async () => {
+  assert.match(CONTADOR_DESDE, /^\d{4}-\d{2}-\d{2}$/);
+  // Sin tercer argumento: el valor real de config.ts, el mismo que usa el Worker.
+  const cronReal = (b: BaseVisitas, ts: number) => silencioso(() => visitasCron({ VISITAS_DB: b.db }, ts));
+  const antes = (b: BaseVisitas) => b.filas<{ tipo: string; inicio: string; estado: string }>('resumenes').filter((f) => f.tipo === 'dia' && f.inicio < CONTADOR_DESDE);
+
+  // El mismo día del merge (cron de las 02:00 locales): nada que calcular todavía.
+  const mismoDia = crearBaseVisitas();
+  const r0 = await cronReal(mismoDia, inicioDiaTs(CONTADOR_DESDE) + 2 * H);
+  assert.equal(r0.error, undefined);
+  assert.deepEqual(mismoDia.filas('resumenes'), []);
+
+  // Primer cron tras el primer día: solo ese día, su semana y su mes, todos provisionales.
+  const primero = crearBaseVisitas();
+  const r1 = await cronReal(primero, inicioDiaTs(sumarDias(CONTADOR_DESDE, 1)) + 2 * H);
+  assert.equal(r1.error, undefined);
+  assert.deepEqual(antes(primero), []);
+  const filas = primero.filas<{ tipo: string; inicio: string; estado: string }>('resumenes').map((f) => [f.tipo, f.inicio, f.estado]);
+  assert.deepEqual(filas.sort(), [
+    ['dia', CONTADOR_DESDE, 'provisional'],
+    ['mes', inicioMes(CONTADOR_DESDE), 'provisional'],
+    ['semana', inicioSemana(CONTADOR_DESDE), 'provisional'],
+  ].sort());
+  assert.deepEqual(primero.filas('desgloses'), []);
+
+  // Diez días después: ningún día anterior a CONTADOR_DESDE. Lo cerrado es posterior o, si es la
+  // semana o el mes que lo contiene, un periodo parcial que termina después de CONTADOR_DESDE.
+  const despues = crearBaseVisitas();
+  await cronReal(despues, inicioDiaTs(sumarDias(CONTADOR_DESDE, 10)) + 2 * H);
+  await cronReal(despues, inicioDiaTs(sumarDias(CONTADOR_DESDE, 11)) + 2 * H);
+  assert.deepEqual(antes(despues), []);
+  const dias = despues.filas<{ tipo: string; inicio: string; estado: string }>('resumenes').filter((f) => f.tipo === 'dia');
+  assert.equal(dias.length, 11);
+  assert.ok(dias.filter((f) => f.estado === 'cerrado').length > 0);
+  for (const f of despues.filas<{ tipo: TipoPeriodo; inicio: string; estado: string }>('resumenes').filter((f) => f.estado === 'cerrado')) {
+    assert.ok(finPeriodoTs(f.tipo, f.inicio) > inicioDiaTs(CONTADOR_DESDE), `${f.tipo} ${f.inicio} cerrado antes del contador`);
+    if (f.tipo === 'dia') assert.ok(f.inicio >= CONTADOR_DESDE);
+  }
+
+  // periodosPendientes respeta el suelo aunque la ventana de 35 días llegue más atrás.
+  const pend = await periodosPendientes(crearBaseVisitas().db, inicioDiaTs(sumarDias(CONTADOR_DESDE, 3)) + 2 * H);
+  assert.deepEqual(pend.filter((p) => p.tipo === 'dia').map((p) => p.inicio), [0, 1, 2].map((n) => sumarDias(CONTADOR_DESDE, n)));
 });
 
 test('criterio 7 y 11: scheduled compuesto — scheduledRum recibe exactamente (controller, env) y ningún fallo detiene al otro', async () => {

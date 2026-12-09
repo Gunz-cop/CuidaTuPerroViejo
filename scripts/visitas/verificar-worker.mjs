@@ -61,7 +61,12 @@ const worker = await unstable_startWorker({
 });
 await worker.ready;
 // D1 local del propio workerd (un proceso externo sobre el mismo SQLite tumba el objeto de D1).
-const db = await worker.raw.runtimes[0].mf.getD1Database('VISITAS_DB', 'cuidatuperroviejo');
+let mfLocal;
+for (let i = 0; i < 100 && !mfLocal; i += 1) {
+  mfLocal = worker.raw.runtimes.find((r) => r.mf)?.mf;
+  if (!mfLocal) await new Promise((r) => setTimeout(r, 100));
+}
+const db = await mfLocal.getD1Database('VISITAS_DB', 'cuidatuperroviejo');
 await db.batch(unstable_splitSqlQuery(readFileSync('migrations-visitas/0001_esquema.sql', 'utf8')).map((sql) => db.prepare(sql)));
 /** Filas de una consulta de solo lectura. */
 const d1 = async (sql) => (await db.prepare(sql).all()).results;
@@ -162,13 +167,16 @@ try {
   assert.equal((await mf.dispatchFetch(`${PROD}/herramientas/calculadora-edad-perro`, { method: 'HEAD' })).status, 200);
 
   // scheduled compuesto en workerd: RUM falla por falta de configuración y visitasCron sigue.
-  const scheduledTime = Date.parse('2026-12-09T08:00:00Z');
+  // Cinco días después de CONTADOR_DESDE (src/lib/visitas/config.ts), a la hora del cron.
+  const desde = /CONTADOR_DESDE = '(\d{4}-\d{2}-\d{2})'/.exec(readFileSync('src/lib/visitas/config.ts', 'utf8'))[1];
+  const scheduledTime = Date.parse(`${desde}T08:00:00Z`) + 5 * 86_400_000;
   // Disparador local de workerd (wrangler activa unsafeTriggerHandlers en dev).
   const disparo = await worker.fetch(`${PROD}/cdn-cgi/local/scheduled?cron=${encodeURIComponent('0 8 * * *')}&time=${scheduledTime}&format=json`);
   console.log('scheduled:', disparo.status, await disparo.text());
-  const [{ n }] = await d1(`SELECT COUNT(*) AS n FROM resumenes WHERE tipo = 'dia'`);
-  assert.equal(n, 35);
-  ok('scheduled compuesto en workerd: visitasCron escribe 35 resúmenes diarios aunque el archivo RUM no esté configurado');
+  const [{ n, previos }] = await d1(`SELECT COUNT(*) AS n, SUM(inicio < '${desde}') AS previos FROM resumenes WHERE tipo = 'dia'`);
+  assert.equal(n, 5);
+  assert.equal(previos, 0);
+  ok(`scheduled compuesto en workerd: visitasCron escribe los 5 días desde CONTADOR_DESDE (${desde}) y ninguno anterior, aunque el archivo RUM no esté configurado`);
 
   // Al final y sin cuerpo: un 403 que no lee el cuerpo deja sin drenar la conexión entre el
   // proxy de `wrangler dev` y workerd («Network connection lost» en la petición siguiente).

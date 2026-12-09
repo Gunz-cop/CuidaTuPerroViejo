@@ -14,9 +14,9 @@ Panel de audiencia con datos propios. Sustituye a Cloudflare Web Analytics, que 
 
 | Fase | Qué | Estado |
 | --- | --- | --- |
-| 0a | SDD 1.0.2 | Escrita, auditada dos veces (APTO con observaciones, incorporadas) y verificada: APTO sin bloqueantes (2026-12-08) |
+| 0a | SDD 1.0.3 | Escrita, auditada dos veces (APTO con observaciones, incorporadas) y verificada: APTO sin bloqueantes (2026-12-08). 1.0.3 (2026-12-09): `CONTADOR_DESDE`, tras la auditoría del PR #204 |
 | 0b | Investigación I1: AdSense y consentimiento | Lista para encargar |
-| 1 | Recolección anónima, filtros y exclusión del dueño | Lista para encargar |
+| 1 | Recolección anónima, filtros y exclusión del dueño | PR #204 auditado el 2026-12-09: **no apto** por un bloqueante (B1, días anteriores al contador cerrados con ceros). Pendiente de corrección y verificación |
 | 2 | Aviso de cookies y personas | Espera a la fase 1, a I1 y a la SDD 1.1 |
 | 3 | Panel | Lista para encargar (en paralelo con la fase 1; se fusiona después) |
 | 4 | Retirada de Cloudflare | Espera a las fases 1 a 3 en producción |

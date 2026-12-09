@@ -15,6 +15,7 @@ Empezar a contar páginas vistas reales sin bots y sin las visitas del propietar
 | Pieza | SDD |
 | --- | --- |
 | `src/lib/visitas/config.ts` con `AVISO_COOKIES_DESDE = null` | §11 |
+| `CONTADOR_DESDE` en `config.ts` con el día local del merge; el cron no calcula días anteriores (SDD 1.0.3) | §10 |
 | Base `VISITAS_DB`, `migrations-visitas/0001_esquema.sql` con el esquema **completo** | §5, §13 |
 | `src/scripts/visitas.ts` en `BaseLayout.astro`, sin lectura de `ctpv_consent` todavía | §6 |
 | `POST /api/visita` y `src/lib/visitas/` (clasificar, ASN, ruta, procedencia, dispositivo) | §7 |
@@ -61,6 +62,7 @@ Empezar a contar páginas vistas reales sin bots y sin las visitas del propietar
    - un resumen `cerrado` no se modifica (el trigger aborta);
    - la purga respeta los 395 días;
    - un día sin eventos recibe su fila con ceros;
+   - con la base vacía, el primer cron no crea ninguna fila de día anterior a `CONTADOR_DESDE` ni cierra nada anterior; la semana y el mes que contienen `CONTADOR_DESDE` sí tienen fila (SDD 1.0.3);
    - si el cron se salta 5 días seguidos, la ejecución siguiente los recupera y solo cierra periodos recalculados con éxito;
    - el fallo de `scheduledRum` no impide `visitasCron`, ni al revés.
 8. **Persona (preparación de la fase 2):** probar ya el *upsert* de §7.1 con datos ficticios: primera vista, misma visita, pausa de más de 30 minutos, procedencia externa, cambio de día y tope de 300.

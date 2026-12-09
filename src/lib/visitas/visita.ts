@@ -3,7 +3,7 @@ import { hashIp } from '../contact/security';
 import { isSameOrigin } from '../request-origin';
 import { dispositivo, esBotPorUa, navegador, normalizarRuta, procedencia, type Dispositivo, type RefTipo } from './clasificar';
 import { esCentroDatos } from './asn-centros-datos';
-import { HOST_PRODUCCION, MAX_CUERPO_BYTES, PAUSA_VISITA_MS, TOPE_VISTAS_PERSONA } from './config';
+import { AVISO_COOKIES_DESDE, HOST_PRODUCCION, MAX_CUERPO_BYTES, PAUSA_VISITA_MS, TOPE_VISTAS_PERSONA } from './config';
 import { diaLocal } from './dia';
 import { entradaDueno, esDueno, leerCookie } from './dueno';
 import { rutaValida, type Assets } from './rutas';
@@ -44,6 +44,8 @@ export interface DependenciasVisita {
   secreto?: string;
   waitUntil: (promesa: Promise<unknown>) => void;
   ahora?: () => number;
+  /** Solo para pruebas de la fase 2; en producción, `AVISO_COOKIES_DESDE` de config.ts. */
+  avisoCookiesDesde?: string | null;
 }
 
 const CONSENTS: ReadonlySet<string> = new Set(['a', 'r', 'n', 'g']);
@@ -121,7 +123,7 @@ export async function clasificarVisita(
   cuerpo: CuerpoVisita,
   ts: number,
   db: D1Database,
-  deps: Pick<DependenciasVisita, 'assets' | 'secreto'>,
+  deps: Pick<DependenciasVisita, 'assets' | 'secreto' | 'avisoCookiesDesde'>,
 ): Promise<Evento> {
   const ua = request.headers.get('user-agent');
   const { tipo, host } = procedencia(cuerpo.ref);
@@ -155,8 +157,11 @@ export async function clasificarVisita(
   const asn = (request as Request & { cf?: { asn?: unknown } }).cf?.asn;
   if (esCentroDatos(asn)) return { ...base, ruta, clase: 'bot', motivo: 'centro_datos' };
 
-  // 8. Lector. Con c ∈ {r, g, n}, cualquier ctpv_vid recibida se ignora.
-  const vid = cuerpo.c === 'a' ? leerCookie(request.headers.get('cookie'), COOKIE_VID) : null;
+  // 8. Lector. Con c ∈ {r, g, n}, cualquier ctpv_vid recibida se ignora. Mientras no haya aviso de
+  // cookies (AVISO_COOKIES_DESDE = null), tampoco con c = 'a': nadie ha podido aceptar, así que
+  // esa cookie es fabricada y no debe crear filas en `personas` (SDD 1.0.3 §7, paso 8).
+  const avisoActivo = (deps.avisoCookiesDesde === undefined ? AVISO_COOKIES_DESDE : deps.avisoCookiesDesde) !== null;
+  const vid = cuerpo.c === 'a' && avisoActivo ? leerCookie(request.headers.get('cookie'), COOKIE_VID) : null;
   return { ...base, ruta, vid: vid && VID_RE.test(vid) ? vid : null };
 }
 

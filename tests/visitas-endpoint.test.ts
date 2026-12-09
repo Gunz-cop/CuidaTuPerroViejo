@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hashIp } from '../src/lib/contact/security';
-import { MAX_CUERPO_BYTES } from '../src/lib/visitas/config';
+import { AVISO_COOKIES_DESDE, MAX_CUERPO_BYTES } from '../src/lib/visitas/config';
 import { manejarVisita, upsertPersona } from '../src/lib/visitas/visita';
 import { crearBaseVisitas } from './helpers/d1-sqlite';
 import { IP_LECTOR, PROD, crearEntorno, peticionVisita } from './helpers/visitas';
@@ -141,8 +141,18 @@ test('la respuesta no espera a D1: el trabajo va por waitUntil', async () => {
   assert.equal(e.filas('eventos').length, 1);
 });
 
-test('fase 1: un ctpv_vid recibido con c ≠ a se ignora; con c = a se aplica el upsert', async () => {
-  const e = crearEntorno();
+test('F2 (SDD 1.0.3): sin aviso de cookies (AVISO_COOKIES_DESDE = null), ctpv_vid se ignora también con c = a', async () => {
+  assert.equal(AVISO_COOKIES_DESDE, null);
+  const e = crearEntorno(); // sin avisoCookiesDesde: el valor real de config.ts
+  const cookie = 'ctpv_vid=AAAAAAAAAAAAAAAAAAAAAA';
+  await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
+  await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
+  assert.deepEqual(e.filas<Fila>('eventos').map((f) => [f.clase, f.consent, f.vid, f.visita_nueva]), [['lector', 'a', null, 0], ['lector', 'a', null, 0]]);
+  assert.equal(e.filas('personas').length, 0);
+});
+
+test('fase 2 (aviso activo): un ctpv_vid recibido con c ≠ a se ignora; con c = a se aplica el upsert', async () => {
+  const e = crearEntorno({ avisoCookiesDesde: '2027-01-01' });
   const cookie = 'ctpv_vid=AAAAAAAAAAAAAAAAAAAAAA';
   await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'n' } });
   await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'g' } });
@@ -178,7 +188,7 @@ test('criterio 8: upsert de persona — primera vista, misma visita, pausa, proc
 });
 
 test('criterio 8: a partir de 300 vistas en el día, bot/tope_persona sin vid', async () => {
-  const e = crearEntorno();
+  const e = crearEntorno({ avisoCookiesDesde: '2027-01-01' });
   const cookie = 'ctpv_vid=CCCCCCCCCCCCCCCCCCCCCC';
   for (let i = 0; i < 301; i += 1) {
     e.reloj.ahora += 1000;

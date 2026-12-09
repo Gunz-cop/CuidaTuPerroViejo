@@ -9,6 +9,14 @@
  */
 export const AVISO_COOKIES_DESDE: string | null = null;
 
+/**
+ * Primer día local (`YYYY-MM-DD`, America/Costa_Rica) que el contador calcula (SDD 1.0.3 §10):
+ * el día previsto del merge de la fase 1. El cron nunca escribe filas de días anteriores, que
+ * por I-9 quedarían cerrados con ceros falsos para siempre. **Si el merge se hace otro día,
+ * actualízalo en el mismo PR antes de fusionar; ante la duda, un día posterior.**
+ */
+export const CONTADOR_DESDE = '2026-12-10';
+
 /** Único host que cuenta (T12). `www.` redirige por regla de zona. */
 export const HOST_PRODUCCION = 'cuidatuperroviejo.com';
 

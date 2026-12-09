@@ -1,4 +1,4 @@
-import { CIERRE_TRAS_MS, DIAS_RECALCULO, RETENCION_MS } from './config';
+import { CIERRE_TRAS_MS, CONTADOR_DESDE, DIAS_RECALCULO, RETENCION_MS } from './config';
 import { diaLocal, finPeriodoTs, inicioDiaTs, inicioMes, inicioSemana, siguientePeriodo, sumarDias, type TipoPeriodo } from './dia';
 
 /**
@@ -76,9 +76,14 @@ export function sentenciasRecalculo(db: D1Database, { tipo, inicio }: Periodo, a
  * Días completos de los últimos 35 días locales sin resumen o con resumen provisional,
  * y cada semana y mes que los contengan, aunque sigan en curso.
  */
-export async function periodosPendientes(db: D1Database, ahora: number): Promise<Periodo[]> {
+/**
+ * Días completos de los últimos 35 sin cerrar, con sus semanas y meses. Nunca un día anterior
+ * a `contadorDesde` (SDD §10); la semana y el mes que lo contienen sí entran.
+ */
+export async function periodosPendientes(db: D1Database, ahora: number, contadorDesde: string = CONTADOR_DESDE): Promise<Periodo[]> {
   const hoy = diaLocal(ahora);
-  const desde = sumarDias(hoy, -DIAS_RECALCULO);
+  const ventana = sumarDias(hoy, -DIAS_RECALCULO);
+  const desde = ventana > contadorDesde ? ventana : contadorDesde;
   const { results } = await db
     .prepare(`SELECT inicio FROM resumenes WHERE tipo = 'dia' AND estado = 'cerrado' AND inicio >= ?1 AND inicio < ?2`)
     .bind(desde, hoy)
@@ -104,7 +109,11 @@ export interface ResultadoCron {
 
 const mensaje = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 200);
 
-export async function visitasCron(env: { VISITAS_DB?: D1Database }, scheduledTime: number): Promise<ResultadoCron> {
+export async function visitasCron(
+  env: { VISITAS_DB?: D1Database },
+  scheduledTime: number,
+  contadorDesde: string = CONTADOR_DESDE,
+): Promise<ResultadoCron> {
   const db = env.VISITAS_DB;
   if (!db) throw new Error('VISITAS_DB no disponible');
   const resultado: ResultadoCron = { recalculados: 0, cerrados: 0, purgados: { eventos: 0, personas: 0 }, errores: [] };
@@ -114,7 +123,7 @@ export async function visitasCron(env: { VISITAS_DB?: D1Database }, scheduledTim
   // ejecución en la que su semana o su mes no se recalcularon.
   let recalculados: Periodo[] = [];
   try {
-    const pendientes = await periodosPendientes(db, scheduledTime);
+    const pendientes = await periodosPendientes(db, scheduledTime, contadorDesde);
     if (pendientes.length) await db.batch(pendientes.flatMap((periodo) => sentenciasRecalculo(db, periodo, scheduledTime)));
     recalculados = pendientes;
     resultado.recalculados = pendientes.length;
