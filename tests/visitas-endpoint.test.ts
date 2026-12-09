@@ -152,7 +152,7 @@ test('F2 (SDD 1.0.3): sin aviso de cookies (AVISO_COOKIES_DESDE = null), ctpv_vi
 });
 
 test('fase 2 (aviso activo): un ctpv_vid recibido con c ≠ a se ignora; con c = a se aplica el upsert', async () => {
-  const e = crearEntorno({ avisoCookiesDesde: '2027-01-01' });
+  const e = crearEntorno({ avisoCookiesDesde: '2026-12-01' });
   const cookie = 'ctpv_vid=AAAAAAAAAAAAAAAAAAAAAA';
   await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'n' } });
   await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'g' } });
@@ -165,6 +165,22 @@ test('fase 2 (aviso activo): un ctpv_vid recibido con c ≠ a se ignora; con c =
   await e.enviar({ cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
   await e.enviar({ cookie: 'ctpv_vid=corto', cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
   assert.deepEqual(e.filas<Fila>('eventos').slice(-2).map((f) => [f.clase, f.consent, f.vid]), [['lector', 'a', null], ['lector', 'a', null]]);
+});
+
+test('fase 2 (SDD 1.1.2 §7, paso 8): ctpv_vid se ignora si el día del evento es anterior a AVISO_COOKIES_DESDE', async () => {
+  // Reloj de prueba: 2026-12-08 09:00 local. El aviso empieza el día siguiente.
+  const e = crearEntorno({ avisoCookiesDesde: '2026-12-09' });
+  const cookie = 'ctpv_vid=DDDDDDDDDDDDDDDDDDDDDD';
+  await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
+  assert.deepEqual(e.filas<Fila>('eventos').map((f) => [f.dia, f.clase, f.consent, f.vid]), [['2026-12-08', 'lector', 'a', null]]);
+  assert.equal(e.filas('personas').length, 0);
+  // Las 23:59 locales del día anterior siguen ignorándolo; las 00:00 del día del aviso ya no.
+  e.reloj.ahora = Date.parse('2026-12-09T05:59:59Z');
+  await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
+  e.reloj.ahora = Date.parse('2026-12-09T06:00:00Z');
+  await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
+  assert.deepEqual(e.filas<Fila>('eventos').slice(1).map((f) => [f.dia, f.vid]), [['2026-12-08', null], ['2026-12-09', 'DDDDDDDDDDDDDDDDDDDDDD']]);
+  assert.equal(e.filas('personas').length, 1);
 });
 
 test('criterio 8: upsert de persona — primera vista, misma visita, pausa, procedencia externa, cambio de día', async () => {
@@ -188,7 +204,7 @@ test('criterio 8: upsert de persona — primera vista, misma visita, pausa, proc
 });
 
 test('criterio 8: a partir de 300 vistas en el día, bot/tope_persona sin vid', async () => {
-  const e = crearEntorno({ avisoCookiesDesde: '2027-01-01' });
+  const e = crearEntorno({ avisoCookiesDesde: '2026-12-01' });
   const cookie = 'ctpv_vid=CCCCCCCCCCCCCCCCCCCCCC';
   for (let i = 0; i < 301; i += 1) {
     e.reloj.ahora += 1000;

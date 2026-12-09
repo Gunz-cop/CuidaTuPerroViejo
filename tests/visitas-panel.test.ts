@@ -270,7 +270,8 @@ test('criterio 3: «Antes del contador», «parcial: contador activo desde …»
   assert.equal(estadoContador('2026-12-01', '2027-01-01', CONTADOR), 'parcial');
   assert.equal(estadoContador('2026-12-11', '2026-12-12', CONTADOR), 'completo');
   assert.equal(estadoAviso('2027-03-01', '2027-04-01', null), 'pendiente');
-  assert.equal(estadoAviso('2027-03-05', '2027-03-06', '2027-03-05'), 'completo');
+  assert.equal(estadoAviso('2027-03-05', '2027-03-06', '2027-03-05'), 'parcial'); // el propio día del aviso (SDD 1.1.2 §11)
+  assert.equal(estadoAviso('2027-03-06', '2027-03-07', '2027-03-05'), 'completo');
 
   const b = crearBaseVisitas();
   evento(b, local('2026-12-11', 9));
@@ -481,4 +482,21 @@ test('criterio 6: /admin/visitas y la portada autentican antes de leer D1 y resp
     assert.ok(pagina.indexOf('privateHeaders') < pagina.indexOf(carga), archivo);
     assert.doesNotMatch(pagina, /<script/i, `${archivo}: sin JavaScript de interfaz`);
   }
+});
+
+test('fase 2, criterio 5: el propio día de AVISO_COOKIES_DESDE se rotula «parcial: aviso activo desde …»', async () => {
+  // Datos ficticios (I-7). El aviso se activa el viernes 5 de marzo de 2027; «hoy» es ese día.
+  const AVISO = '2027-03-05';
+  assert.equal(estadoAviso(AVISO, '2027-03-06', AVISO), 'parcial');
+  assert.equal(estadoAviso('2027-03-04', AVISO, AVISO), 'antes');
+  const b = crearBaseVisitas();
+  evento(b, local(AVISO, 9), { consent: 'a', vid: 'V1' });
+  const hoy = tarjeta(await cargarTarjetas(b.db, { ahora: local(AVISO, 12), contadorDesde: CONTADOR, avisoCookiesDesde: AVISO }), 'hoy');
+  assert.deepEqual(hoy.notas, ['parcial: aviso activo desde 5 mar 2027']);
+  assert.equal(num(hoy.personas), 1, 'parcial muestra la cifra con su rótulo, no la oculta');
+  assert.equal(textoVariacion(hoy.variacion.personas), TEXTO.sinBase);
+  // Al día siguiente, «hoy» es completo y «ayer» (el día del aviso) es parcial.
+  const t = await cargarTarjetas(b.db, { ahora: local('2027-03-06', 12), contadorDesde: CONTADOR, avisoCookiesDesde: AVISO });
+  assert.deepEqual(tarjeta(t, 'hoy').notas, []);
+  assert.equal(textoVariacion(tarjeta(t, 'hoy').variacion.personas), TEXTO.sinBase, 'su base es el día parcial');
 });

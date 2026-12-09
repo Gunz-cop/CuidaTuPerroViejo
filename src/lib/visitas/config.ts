@@ -10,6 +10,24 @@
 export const AVISO_COOKIES_DESDE: string | null = null;
 
 /**
+ * Modo del aviso de cookies (SDD §9.1). `null` mientras dure la revisión de AdSense: sin
+ * aviso, sin enlace en el pie, sin cookies nuevas y `POST /api/consentimiento` responde 404.
+ * `'propio'` solo tras un rechazo, en el PR de activación. El modo `'tcf'` no existe hasta
+ * la SDD 1.2 (§13). Cambiarlo exige un PR.
+ */
+export type AvisoModo = null | 'propio';
+export const AVISO_MODO = null as AvisoModo;
+
+/** Versión del aviso (SDD §9.3). Una `ctpv_consent` de versión anterior cuenta como ausente. */
+export const CONSENTIMIENTO_VERSION = 1;
+
+/** Duración de `ctpv_consent` y `ctpv_vid`: 395 días, en segundos (SDD §9.3, P4). */
+export const CONSENTIMIENTO_MAX_AGE_S = 395 * 24 * 60 * 60;
+
+/** Tamaño máximo del cuerpo de `POST /api/consentimiento`, en bytes (SDD §9.3). */
+export const MAX_CUERPO_CONSENTIMIENTO_BYTES = 256;
+
+/**
  * Primer día local (`YYYY-MM-DD`, America/Costa_Rica) que el contador calcula (SDD 1.0.3 §10):
  * el día previsto del merge de la fase 1. El cron nunca escribe filas de días anteriores, que
  * por I-9 quedarían cerrados con ceros falsos para siempre. **Si el merge se hace otro día,

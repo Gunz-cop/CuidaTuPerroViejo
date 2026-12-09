@@ -8,6 +8,8 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 import CanineAiAssistant from '../components/CanineAiAssistant.astro';
 import AgentToolsScript from '../components/AgentToolsScript.astro';
 import SiteSearch from '../components/SiteSearch.astro';
+import AvisoCookies from '../components/AvisoCookies.astro';
+import { AVISO_MODO } from '../lib/visitas/config';
 import { mobileImageFor } from '../utils/image';
 import { ASYNC_STYLES_SCRIPT } from '../lib/inline-scripts.mjs';
 
@@ -556,6 +558,7 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
               <a href="/contacto" class="w-fit text-brand-muted transition-colors hover:text-brand-primary">Contacto</a>
               <a href="/politica-de-privacidad" class="w-fit text-brand-muted transition-colors hover:text-brand-primary">Privacidad</a>
               <a href="/politica-de-cookies" class="w-fit text-brand-muted transition-colors hover:text-brand-primary">Cookies</a>
+              {AVISO_MODO !== null && <button type="button" data-preferencias-cookies class="w-fit cursor-pointer text-left text-brand-muted transition-colors hover:text-brand-primary">Preferencias de cookies</button>}
             </div>
           </div>
         </div>
@@ -571,6 +574,8 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
       // Contador propio de visitas (docs/visitas/SDD.md §6): una página vista anónima por carga.
       import '../scripts/visitas';
     </script>
+    {/* Aviso de cookies (docs/visitas/SDD.md §9.2): con AVISO_MODO = null no llega nada al HTML. */}
+    {AVISO_MODO !== null && <AvisoCookies />}
     {shouldShowAiAssistant && <CanineAiAssistant />}
     <template id="agent-tools-webmcp"><AgentToolsScript /></template>
     <script is:inline>
