@@ -89,12 +89,13 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     build: {
-      // El contador de visitas (src/scripts/visitas.ts) debe salir como archivo y no en
-      // línea (docs/visitas/SDD.md §6 y §14): un script en línea nuevo cambiaría los
+      // El contador de visitas (src/scripts/visitas.ts) y el aviso de cookies
+      // (src/scripts/aviso-cookies.ts) deben salir como archivo y no en línea
+      // (docs/visitas/SDD.md §6, §9.2 y §14): un script en línea nuevo cambiaría los
       // hashes de la CSP Report-Only. Para todo lo demás, `undefined` conserva el límite
       // por defecto de 4 KB.
       assetsInlineLimit: (ruta, contenido) =>
-        ruta.endsWith('.js') && contenido.includes('/api/visita') ? false : undefined,
+        ruta.endsWith('.js') && (contenido.includes('/api/visita') || contenido.includes('/api/consentimiento')) ? false : undefined,
     },
   }
 });
