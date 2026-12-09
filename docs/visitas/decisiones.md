@@ -21,7 +21,13 @@ Todas se aceptaron tal como se recomendaron en el plan v2.
 
 | # | Decisión |
 | --- | --- |
-| P11 | Aviso según la investigación I1 (`investigacion-adsense.md`). Mientras dure la revisión de AdSense, el cargador no se toca y no hay aviso (opción A). Si la revisión aprueba: mensaje europeo de Google en el EEE, el Reino Unido y Suiza, y aviso propio en el resto (arquitectura 1). Si rechaza: aviso propio en todo el mundo y cargador retirado hasta antes de la siguiente solicitud (arquitectura 2 sin cargador). Matiza P3: en el modo de rechazo, el aviso único solo pide la medición, porque no hay publicidad. |
+| P11 | Aprueba la recomendación de la investigación I1 (`investigacion-adsense.md`, «Recomendación»). Mientras dure la revisión de AdSense, el cargador no se toca y no hay aviso (opción A). Si la revisión aprueba: arquitectura 1, con el mensaje europeo de Google en el EEE, el Reino Unido y Suiza y el aviso propio en el resto. Si rechaza: arquitectura 2 sin cargador, con el aviso propio en todo el mundo, hasta antes de la siguiente solicitud. |
+| P12 | **Pendiente.** Si AdSense aprueba antes de que la fase 2b esté fusionada, ¿se acepta el intervalo como riesgo declarado y con qué plazo máximo? Ver SDD §9.1. |
+
+### Interpretaciones del dueño de la SDD, pendientes de ratificar por el propietario
+
+- **Sobre P2.** Quien rechaza recibe una única cookie, `ctpv_consent` con `m0`, que recuerda su respuesta para no volver a preguntarle. No lleva marca de tiempo ni identificador (SDD I-1 y §9.3).
+- **Sobre P3.** En el modo de rechazo, el aviso único pide solo la medición, porque no hay código de anuncios. Cuando el cargador vuelva, se volverá a preguntar incluyendo la publicidad (SDD §9.7).
 
 ## Técnicas (dueño de la SDD)
 

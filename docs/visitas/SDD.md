@@ -2,11 +2,11 @@
 
 | | |
 | --- | --- |
-| Versión | **1.1** (2026-12-09) |
+| Versión | **1.1.1** (2026-12-09) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
-| Decisiones | `docs/visitas/decisiones.md` (P1–P11 del propietario y T1–T12 técnicas) |
-| Investigación I1 | `docs/visitas/investigacion-adsense.md` (PR #207), versión 2, verificada APTO con observaciones (`auditorias/2026-12-09-verificacion-pr-207-fase-0b.md`) |
+| Decisiones | `docs/visitas/decisiones.md` (P1–P11 del propietario, P12 pendiente, y T1–T12 técnicas) |
+| Investigación I1 | `docs/visitas/investigacion-adsense.md`, versión 2 (commit `bb5b47c`, rama `investigacion/visitas-adsense`, PR #207 sin fusionar). Verificada APTO con observaciones en `auditorias/2026-12-09-verificacion-pr-207-fase-0b.md` (commit `1eefa2d`, rama `auditoria/visitas-adsense-pr-207`). Mientras no estén en `main`, se leen con `git show <commit>:<ruta>` |
 | Relevos | `docs/visitas/relevos/` |
 | Cambios | `docs/visitas/cambios/`. Quien implementa no modifica la SDD: propone el cambio allí y se detiene en ese punto |
 
@@ -28,7 +28,7 @@ Medir la audiencia de `cuidatuperroviejo.com` con un contador propio que sustitu
 
 ## 2. Invariantes
 
-1. **I-1.** Ningún lector recibe cookies ni identificadores **del contador** sin haber aceptado la medición. La única excepción es `ctpv_consent`, que guarda la respuesta del propio lector, no lo identifica y solo se emite cuando responde. El sitio no emite cookies de publicidad: las de Google solo pueden aparecer donde el cargador de AdSense está presente, y eso lo rige §9.4.
+1. **I-1.** Ningún lector recibe cookies ni identificadores **del contador** sin haber aceptado la medición. La única excepción es `ctpv_consent`, que guarda la respuesta del propio lector, no lleva marca de tiempo ni identificador (§9.3: ocho valores posibles) y solo se emite cuando responde. El servidor del sitio no emite cookies de publicidad. Las de Google las escribe el código de Google y solo pueden aparecer donde el cargador de AdSense está presente; §9.4 dice, para cada modo, cuáles se aceptan.
 2. **I-2.** Nunca se guarda la IP de un lector, ni en claro ni como hash. IP, User-Agent y ASN se usan solo durante la petición: para filtrar y como clave de un límite que no se almacena.
 3. **I-3.** Las IPs que se guardan son solo las que el propietario añade a su propia lista de exclusión.
 4. **I-4.** Un fallo, un dato ausente o una tabla inexistente se muestran como «No disponible», nunca como 0.
@@ -68,6 +68,7 @@ Medir la audiencia de `cuidatuperroviejo.com` con un contador propio que sustitu
 | Endpoint de consentimiento y retirada | `src/pages/api/consentimiento.ts` + `src/lib/visitas/` | 2 |
 | Cargador de AdSense según el modo (§9.4) | `BaseLayout.astro` | 2 (activación) |
 | Puente TCF → `/api/consentimiento` | Se define en la SDD 1.2 (§9.6) | 2b |
+| Reposición del cargador antes de la siguiente solicitud tras un rechazo | Se define en la SDD 1.2-R (§9.7) | 2-R |
 | Políticas: texto de la medición anónima | `politica-de-privacidad.astro`, `politica-de-cookies.astro` | 1 |
 | Políticas: consentimiento, personas y estado de AdSense | las mismas páginas | 2 (activación) |
 | Consultas del panel y páginas | `src/lib/visitas/panel.ts`, `/admin/visitas`, tarjetas en `/admin` | 3 |
@@ -79,9 +80,16 @@ Medir la audiencia de `cuidatuperroviejo.com` con un contador propio que sustitu
 
 | PR | Qué | Cuándo se fusiona |
 | --- | --- | --- |
-| **2 · núcleo** | Todo lo común y el modo `'propio'` completo, con `AVISO_MODO = null`. Con ese valor el sitio publicado no cambia: ni aviso, ni enlace del pie, ni cookies nuevas, y el cargador sigue igual (H9) | Cuando pase la auditoría y el propietario lo autorice. Puede ser durante la revisión de AdSense, porque no cambia el HTML público |
-| **2 · activación propia** | `AVISO_MODO = 'propio'`, `AVISO_COOKIES_DESDE`, retirada del cargador con metaetiqueta, H9 y políticas | Solo si la revisión de AdSense termina en **rechazo**, y con autorización del propietario. Se prepara antes, apilado sobre el núcleo |
-| **2b · TCF** | El modo `'tcf'`: mensaje de Google en el EEE, el Reino Unido y Suiza, y aviso propio en el resto | Solo si la revisión termina en **aprobación**. Necesita la SDD 1.2 (§9.6) |
+| **2 · núcleo** (PR A) | Todo lo común y el modo `'propio'` completo, con `AVISO_MODO = null`. Con ese valor no hay cambios públicos (definición abajo): ni aviso, ni enlace del pie, ni cookies nuevas, y el cargador sigue igual (H9). No implementa nada del modo `'tcf'` | Cuando pase la auditoría y el propietario lo autorice. Puede ser durante la revisión de AdSense |
+| **2 · activación propia** (PR B) | `AVISO_MODO = 'propio'`, `AVISO_COOKIES_DESDE`, borrado de la línea del cargador y metaetiqueta, H9 y políticas | Solo si la revisión de AdSense termina en **rechazo**, y con autorización del propietario. Se prepara antes, apilado sobre el núcleo |
+| **2b · TCF** | El modo `'tcf'`: mensaje de Google en el EEE, el Reino Unido y Suiza, y aviso propio en el resto | Solo tras una **aprobación**. Se redacta e implementa antes del veredicto (§9.1, P12; §9.6) |
+
+**«Sin cambios públicos»** (PR A con `AVISO_MODO = null`), comprobable sobre `dist/` frente a una compilación de `main`:
+
+- el mismo HTML en cada página, salvo los nombres con hash de `/_astro/` (el *chunk* de `visitas.ts` cambia al ampliarse) y el CSS global si el aviso añade clases de utilidad, que se declara como diferencia aceptada;
+- ningún elemento ni atributo nuevo en el HTML; ningún script en línea nuevo y los hashes de Report-Only iguales;
+- cada HTML contiene exactamente una etiqueta del cargador, idéntica a la de `main`; `git diff origin/main -- src/layouts/BaseLayout.astro` no toca `<head>` entre `<slot name="head" />` y `</head>`;
+- ningún `/_astro/*.js` contiene `/api/consentimiento`.
 
 ## 5. Esquema D1 (`migrations-visitas/0001_esquema.sql`)
 
@@ -229,7 +237,7 @@ Orden obligatorio:
    - Si el `vistas_dia` que devuelve el *upsert* supera 300, el evento pasa a `bot` con motivo `tope_persona` y `vid = NULL`.
    - Si `c = 'a'` pero falta `ctpv_vid`, se cuenta como lector `consent='a'` sin `vid`.
    - Con `c ∈ {'r','g','n'}`, cualquier `ctpv_vid` recibida se **ignora**.
-   - Mientras `AVISO_COOKIES_DESDE` valga `null` (§11), `ctpv_vid` se ignora también con `c = 'a'`: antes del aviso ningún lector ha podido aceptar, así que una petición con `c = 'a'` y una cookie es fabricada y no debe crear filas en `personas`.
+   - Mientras `AVISO_COOKIES_DESDE` valga `null`, o el día del evento sea anterior a ella (§11), `ctpv_vid` se ignora también con `c = 'a'`: antes del aviso ningún lector ha podido aceptar, así que una petición con `c = 'a'` y una cookie es fabricada y no debe crear filas en `personas`. La comparación con el día la añade el PR A.
 
 En todos los eventos se rellenan también:
 
@@ -270,6 +278,7 @@ Imprecisiones aceptadas:
 - Dos pestañas casi simultáneas pueden discrepar en una visita.
 - Un evento que llega desordenado, con el día anterior a `dia_ultima`, reinicia `vistas_dia`. Solo afecta al tope de 300.
 - `primera_ts` baja con `MIN` si llega un evento anterior. Si eso ocurre después de que su periodo se haya cerrado, `personas_nuevas` de ese periodo ya no cambia (I-9).
+- Una página vista con el `vid` antiguo que el servidor procesa justo después del `batch` de una retirada (§9.3) vuelve a crear la fila de `personas` y un evento con ese `vid`. Exige que el beacon salga antes de la respuesta de la retirada y llegue después. Se acepta: el navegador ya no tiene la cookie, la fila no vuelve a crecer y la purga la borra a los 395 días.
 - El *upsert* y la inserción del evento son dos sentencias. Si la primera se aplica y la segunda falla, la persona existe con su `primera_ts` en el periodo, pero sin ningún evento: `personas_nuevas` puede superar a `personas` en ese periodo. Se acepta y no se agrupan en un `batch` (auditoría del PR #206, F2): el evento depende de lo que devuelve el *upsert* (`visita_nueva` y el tope de 300), el fallo exige que D1 falle entre dos sentencias seguidas, y el panel ya lo absorbe sin inventar personas (§11, recurrentes).
 
 ## 8. Exclusión del dueño
@@ -322,25 +331,31 @@ La constante `AVISO_MODO` de `src/lib/visitas/config.ts` fija el modo. Cambiarla
 | --- | --- | --- | --- |
 | `null` | Hoy, y mientras dure la revisión de AdSense | Ninguno. Tampoco hay enlace en el pie | Igual que hoy, byte a byte (H9) |
 | `'propio'` | Si la revisión termina en **rechazo** (arquitectura 2 sin cargador de I1) | `AvisoCookies.astro` en todo el mundo, también en el EEE, el Reino Unido y Suiza, **solo con la categoría de medición** | Retirado. Quedan la metaetiqueta y `ads.txt` |
-| `'tcf'` | Si la revisión termina en **aprobación** (arquitectura 1 de I1) | Mensaje europeo de Google en el EEE, el Reino Unido y Suiza; `AvisoCookies.astro` en el resto, con medición y publicidad | Presente, con la tabla de estados de I1. Se define en la SDD 1.2 (§9.6) |
+| `'tcf'` | Si la revisión termina en **aprobación** (arquitectura 1 de I1) | Mensaje europeo de Google en el EEE, el Reino Unido y Suiza; aviso propio en el resto | Se define en la SDD 1.2 (§9.6). Hasta entonces este modo no existe en el código (§13) |
 
 Con cualquier modo, el contador sigue contando páginas vistas anónimas: el contador no depende de AdSense.
 
-**Si AdSense aprueba**, el propietario publica el mismo día el mensaje europeo en «Privacidad y mensajes», sin esperar a la fase 2b. Con `AVISO_MODO = null`, se espera que ese mensaje lo muestre el propio cargador y proteja al EEE mientras se construye la 2b; que funcione sin más código está sin verificar, y el propietario lo comprueba al publicarlo (desde el EEE o con la vista previa de la cuenta). Fuera del EEE no hay aviso hasta la 2b.
+**Intervalo entre una aprobación y la fase 2b (decisión P12, pendiente del propietario).** P11 solo autoriza el modo `null` mientras dure la revisión. Si AdSense aprueba antes de que la 2b esté fusionada, el cargador quedaría en una cuenta que ya sirve anuncios, sin aviso fuera del EEE (P2) y sin aplicar GPC a AdSense (P10). Para acortar ese intervalo:
+
+1. La SDD 1.2 y la 2b se **redactan e implementan antes del veredicto**, con los requisitos de §9.6 separados en «para redactar» y «para fusionar».
+2. El día de la aprobación, el propietario publica el mensaje europeo en «Privacidad y mensajes», ya con el «uso propio» (finalidades 1, 8 y 9), para no tener que volver a preguntar en la 2b. Se espera que lo muestre el propio cargador y proteja al EEE; que funcione sin más código está **sin verificar** y el propietario lo comprueba al publicarlo desde una conexión del EEE.
+3. Ese mismo día, un PR de la vía exprés cambia en las políticas la frase «El sitio está en proceso de aprobación» y declara el mensaje de Google en el EEE.
+4. El propietario decide (P12) si acepta el intervalo restante como riesgo declarado y con qué **plazo máximo**. Recomendación del dueño de la SDD: 30 días; si se superan sin la 2b, se pasa al modo `'propio'` con el PR B, aunque eso retire los anuncios.
 
 ### 9.2 Aviso propio (`AvisoCookies.astro` y `src/scripts/aviso-cookies.ts`)
 
-- Se renderiza solo si `AVISO_MODO !== null`. Con `null`, ni el componente, ni su script, ni el enlace del pie llegan al HTML.
+- Se renderiza solo si `AVISO_MODO !== null`. Con `null`, ni el componente, ni su script, ni el enlace del pie llegan al HTML (§4, «sin cambios públicos»).
 - El HTML del aviso va en la página con `hidden`. El script, procesado por Astro (no en línea), lo muestra si no hay una `ctpv_consent` válida y vigente (§6, paso 1) **y** no hay GPC. Sin JavaScript el aviso no aparece y no se emite nada.
-- En el modo `'tcf'` aparece además solo si la CMP de Google responde `gdprApplies === false` (§9.6).
 - **Con GPC** no aparece y se aplica el rechazo (`'g'`). El lector puede aceptar de forma explícita desde el enlace del pie, y esa aceptación prevalece (§6, paso 1).
 - Dos botones con la **misma prominencia**: «Aceptar» y «Rechazar». Mismo tamaño, peso y contraste; ninguno preseleccionado.
-- Texto breve. En el modo `'propio'`, una sola categoría: medición de audiencia («saber cuántas personas leen el sitio»), sin mencionar publicidad, porque no hay cargador. En el modo `'tcf'`, dos: medición y publicidad. Enlace a la política de cookies.
-- Enlace permanente en el pie, «Preferencias de cookies», como `<button>`: vuelve a mostrar el aviso con la elección actual. En el modo `'tcf'` y en el EEE llama a `googlefc.showRevocationMessage()` (§9.6).
-- No es modal: no bloquea el contenido ni atrapa el foco. Es una región con nombre accesible, alcanzable por teclado, con foco visible. Al responder, el foco vuelve a donde estaba.
+- Texto breve con una sola categoría, medición de audiencia («saber cuántas personas leen el sitio»), sin mencionar publicidad, porque en el modo `'propio'` no hay cargador. Enlace a la política de cookies.
+- Enlace permanente en el pie, «Preferencias de cookies», como `<button>`: vuelve a mostrar el aviso con la elección actual.
+- No es modal: no bloquea el contenido ni atrapa el foco. Es una región con nombre accesible, alcanzable por teclado, con foco visible. Al responder con éxito, el foco vuelve a donde estaba.
 - **NO DEBE** tapar el botón flotante de opiniones ni el del asistente, ni desbordar a 390 px.
 - **NO DEBE** usar `localStorage` ni `sessionStorage`, ni escribir cookies desde JavaScript. Solo lee `ctpv_consent`.
-- Al pulsar un botón, llama a `POST /api/consentimiento` con `fetch` y oculta el aviso aunque la llamada falle (I-5). Si falla, el aviso vuelve a aparecer en la página siguiente.
+- Al pulsar un botón, llama a `POST /api/consentimiento` con `fetch`.
+  - Si responde 204, el aviso se oculta.
+  - Si falla (red, error o tiempo de espera de 10 s), el aviso **no** se oculta: muestra dentro de sí «No se pudo guardar tu elección. Inténtalo de nuevo» y deja los botones activos. Como no es modal, la navegación sigue (I-5). Así una retirada desde el pie que falla no se pierde en silencio.
 - Pesa **≤ 3 KB** minificado sin comprimir.
 
 ### 9.3 `POST /api/consentimiento`
@@ -353,60 +368,77 @@ Con cualquier modo, el contador sigue contando páginas vistas anónimas: el con
 
 | Cookie | Valor | Atributos | Cuándo |
 | --- | --- | --- | --- |
-| `ctpv_consent` | `v<CONSENTIMIENTO_VERSION>.m<0\|1>.p<0\|1>.<emitido_s>` | `Path=/; Secure; SameSite=Lax; Max-Age=34128000` (395 días), **sin** `HttpOnly` porque los scripts la leen | Siempre |
+| `ctpv_consent` | `v<CONSENTIMIENTO_VERSION>.m<0\|1>.p<0\|1>`, por ejemplo `v1.m1.p0`. **Sin marca de tiempo:** solo hay ocho valores posibles y no identifica a nadie (I-1) | `Path=/; Secure; SameSite=Lax; Max-Age=34128000` (395 días), **sin** `HttpOnly` porque los scripts la leen | Siempre |
 | `ctpv_vid` | 128 bits aleatorios, base64url | `Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age` igual a la de `ctpv_consent` | Si `medicion` es verdadero. Si ya existía con un formato válido, se vuelve a emitir **con el mismo valor**, para que siga siendo la misma persona y caduque con la nueva `ctpv_consent` |
 
-- `CONSENTIMIENTO_VERSION` vale `1`. Una versión nueva del aviso que pida algo que el lector no aceptó (por ejemplo, la publicidad cuando vuelva el cargador) la sube; entonces el aviso vuelve a aparecer para todos (§6, paso 1).
+- `CONSENTIMIENTO_VERSION` vale `1`. Una versión nueva del aviso que pida algo que el lector no aceptó (por ejemplo, la publicidad cuando vuelva el cargador, §9.7) la sube; entonces el aviso vuelve a aparecer para todos (§6, paso 1).
 - **No se renueva sola:** solo se emite cuando el lector responde. Caduca a los 395 días y entonces el aviso vuelve a aparecer (P4).
 - **No escribe en D1 al aceptar.** La persona nace con su primera página vista (§7.1).
-- **Retirada** (`medicion` falso con una `ctpv_vid` válida presente):
-  - `Set-Cookie: ctpv_vid=; Path=/; Max-Age=0` con los mismos atributos;
-  - con `waitUntil`: `UPDATE eventos SET vid = NULL WHERE vid = ?` y `DELETE FROM personas WHERE vid = ?`, en un `batch`.
+- **Retirada** (`medicion` falso):
+  - si llega **cualquier** `ctpv_vid`, válida o no: `Set-Cookie: ctpv_vid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  - solo si su formato es válido, y tras pasar el límite de ráfagas: con `waitUntil`, `UPDATE eventos SET vid = NULL WHERE vid = ?` y `DELETE FROM personas WHERE vid = ?`, en un `batch`.
 
   Los resúmenes ya cerrados no cambian (I-9). Los provisionales se recalculan solos en el siguiente cron. Si la escritura falla, se registra `{"event":"consentimiento_retirada_failed"}` sin el `vid`.
-- No hay límite de ráfagas propio: el endpoint no escribe en D1 salvo en la retirada, y la retirada solo afecta al `vid` de quien la pide.
+- **Ráfagas.** Antes del `batch` de retirada se consulta `VISITA_LIMIT` con la clave `hashIp(ip, (CONTACT_IP_HASH_SALT || 'visita-rate-limit') + ':consentimiento')`. Si se supera, se responde igual (204 con las cookies), se omite la escritura y se registra `{"event":"consentimiento_rate_limited"}` sin la clave. `isSameOrigin` no protege contra peticiones fabricadas a mano (`src/lib/request-origin.ts`), y la retirada acepta cualquier `vid` con formato válido: el límite protege a D1 (T7). La clave no se guarda (I-2).
 
 ### 9.4 Cargador de AdSense según el modo
 
-| Modo | `BaseLayout.astro` | Condición H9 de `docs/seguridad-aplicada.md` |
-| --- | --- | --- |
-| `null` | La etiqueta actual, idéntica byte a byte a la de `main` | Sin cambios. La prueba sigue comparando la línea |
-| `'propio'` | Sin etiqueta del cargador. Se añade `<meta name="google-adsense-account" content="ca-pub-5094917394495886">` en `<head>`. `public/ads.txt` no cambia | El PR de activación cambia H9, su prueba y el registro de seguridad en el mismo PR: la prueba comprueba que no hay cargador y que está la metaetiqueta |
-| `'tcf'` | La etiqueta, con la línea de `pauseAdRequests` y la tabla de estados de I1 | Se define en la SDD 1.2 |
-
-**Vuelta del cargador tras un rechazo.** Antes de pedir la siguiente revisión, el cargador vuelve. Hacerlo exige la SDD 1.2, porque sin cuenta aprobada no hay mensaje de Google y es el caso de más riesgo con «Maximize message coverage» (I1, verificación V-C1). Hasta entonces, el modo `'propio'` no se combina con el cargador.
+| Modo | `BaseLayout.astro` | Cookies de Google (I-1) | Condición H9 de `docs/seguridad-aplicada.md` |
+| --- | --- | --- | --- |
+| `null` | La etiqueta actual, idéntica byte a byte a la de `main` | El cargador puede escribir cookies de Google sin consentimiento. Se acepta solo durante la revisión (P11) y el intervalo de P12, y las políticas lo declaran | Sin cambios |
+| `'propio'` | La línea del cargador **se borra** (no se condiciona). Se añade `<meta name="google-adsense-account" content="ca-pub-5094917394495886">` en `<head>`. `public/ads.txt` no cambia | Ninguna: no hay código de Google | El PR B cambia H9, su prueba y el registro de seguridad en el mismo PR: la prueba comprueba sobre `dist/` que ningún HTML contiene `adsbygoogle.js` y que todos llevan la metaetiqueta |
+| `'tcf'` | Se define en la SDD 1.2 | Solo según el TCF y la tabla de estados de la SDD 1.2 | Se define en la SDD 1.2 |
 
 ### 9.5 Políticas
 
-El PR de activación de cada modo actualiza `politica-de-privacidad.astro` y `politica-de-cookies.astro` para que digan lo que hace el sitio en ese modo:
+El PR que cambia de modo actualiza `politica-de-privacidad.astro` y `politica-de-cookies.astro` para que digan lo que hace el sitio en ese modo:
 
 - las cookies `ctpv_consent` y `ctpv_vid`: finalidad, duración (395 días) y que son propias;
 - cómo cambiar o retirar la elección («Preferencias de cookies») y qué se borra al retirarla;
 - que con GPC se aplica el rechazo;
 - el estado de AdSense: en el modo `'propio'`, que el código de anuncios está retirado y no se cargan proveedores publicitarios; en el modo `'tcf'`, lo que exige Google (I1, pregunta 7) y la CMP de Google en el EEE.
 
-El PR del núcleo no toca las políticas: con `AVISO_MODO = null` siguen describiendo lo que hace el sitio.
+El PR A (núcleo) no toca las políticas: con `AVISO_MODO = null` y durante la revisión siguen describiendo lo que hace el sitio. Tras una aprobación, cambian el mismo día (§9.1, punto 3).
 
 ### 9.6 Modo `'tcf'` (fase 2b): esbozo, no vinculante hasta la SDD 1.2
 
 La SDD 1.2 lo concretará a partir de este esbozo, tomado de I1 (arquitectura 1 y §2):
 
 - La CMP de Google se carga en todo el mundo. La región la decide `__tcfapi('ping')`: el aviso propio solo aparece si `gdprApplies === false`. No se usa `request.cf.country`.
+- El aviso propio fuera del EEE pide medición y publicidad.
 - El puente vive en la pieza de la fase 2b, no en `visitas.ts`. Escucha `__tcfapi('addEventListener')` a través de `googlefc.callbackQueue` y **solo** llama a `POST /api/consentimiento` con `eventStatus === 'useractioncomplete'`. Con `tcloaded` nunca emite cookies.
 - `medicion` = finalidades IAB 1, 8 y 9 de «uso propio» (`publisher.consents`); `publicidad` = finalidad 1 y proveedor 755.
+- «Preferencias de cookies», en el EEE, llama a `googlefc.showRevocationMessage()`.
 - P4 en el EEE: si llega `tcloaded` sin `ctpv_consent` vigente, se llama a `googlefc.showRevocationMessage()` a través de `googlefc.callbackQueue`.
 - P10: con GPC no se carga la CMP y las peticiones de anuncio quedan pausadas.
+- La etiqueta del cargador con la línea de `pauseAdRequests` y la tabla de estados de I1.
 - «Maximize message coverage» desactivado en la cuenta, salvo que el propietario acepte el caso límite.
 - Ruptura de serie en el panel el día en que el EEE pasa del aviso propio al mensaje de Google, si antes estuvo en el modo `'propio'`.
 
-**Requisitos para escribir la SDD 1.2:**
+**Requisitos para redactar la SDD 1.2** (no necesitan el veredicto):
+
+1. Comprobación en el navegador, sin cambiar producción, de que `pauseAdRequests=1` detiene `/pagead/ads` con anuncios automáticos (verificación V-F1). Si no los detiene, la tabla de estados se rehace.
+2. Decisiones del propietario: el riesgo residual del cargador con GPC en el EEE (V-F2); la variante estricta (I1, «Comportamiento del cargador fuera del EEE»); y, con `'r'` o `publicidad = 0`, si las peticiones quedan pausadas o se reanudan con `requestNonPersonalizedAds=1`, que también usa cookies y choca con P2.
+3. Lo que I1 deja «sin verificar» se escribe como condición, no como hecho: `showRevocationMessage()` automático (V-N1), `publisher.consents` y que la CMP de Google devuelva `gdprApplies: false` fuera del EEE.
+
+**Requisitos para fusionar la 2b:**
 
 1. Veredicto de aprobación.
 2. El propietario comprueba en su cuenta, sin compartir credenciales: (a) que «Privacidad y mensajes» permite crear el mensaje europeo; (b) si «Maximize message coverage» está activo; (c) que «uso propio de datos» ofrece las finalidades 1, 8 y 9.
-3. Comprobación en el navegador de que `pauseAdRequests=1` detiene `/pagead/ads` con anuncios automáticos (verificación V-F1). Si no los detiene, la tabla de estados se rehace.
-4. Decisiones del propietario sobre el riesgo residual del cargador con GPC en el EEE (V-F2) y sobre la variante estricta (I1, «Comportamiento del cargador fuera del EEE»).
-5. Una prueba desde una conexión del EEE: la hace el propietario o una sesión con salida europea.
-6. Lo que I1 deja «sin verificar» sobre `showRevocationMessage()` automático (V-N1) y sobre `publisher.consents`.
+3. Las condiciones del requisito de redacción 3, comprobadas.
+4. Una prueba desde una conexión del EEE: la hace el propietario o una sesión con salida europea.
+
+### 9.7 Reposición del cargador tras un rechazo: esbozo, no vinculante hasta su propia versión de la SDD
+
+P11 retira el cargador tras un rechazo «hasta antes de la siguiente solicitud». Reponerlo **no** necesita una aprobación: tiene su propia versión de la SDD (1.2-R), que se redacta cuando el propietario decida pedir la siguiente revisión. Esa versión cubre lo que pedía V-C1:
+
+- **Arquitectura 2 con cargador y sin cuenta aprobada.** Probablemente no hay mensaje de Google sin cuenta aprobada (**sin verificar**: I1, «Lo que queda sin verificar»). El aviso propio sigue en todo el mundo y pasa a pedir medición y publicidad.
+- **«Maximize message coverage».** El propietario comprueba si está activo y lo desactiva; si no puede, la versión declara el riesgo de dos avisos en el EEE (P3).
+- **`CONSENTIMIENTO_VERSION` sube a 2**, para pedir la publicidad a quien solo aceptó la medición.
+- **Estados del cargador** con la línea de `pauseAdRequests` (I1), condicionada a V-F1.
+- **H9 y políticas**, en el mismo PR.
+
+**Requisitos para redactarla:** la decisión del propietario de pedir otra revisión, y las comprobaciones de «Maximize message coverage» y de V-F1.
 
 ## 10. Cron y retención
 
@@ -468,11 +500,11 @@ Cada tarjeta muestra:
 
 **Antes del aviso de cookies:** la constante `AVISO_COOKIES_DESDE` (`src/lib/visitas/config.ts`) vale `null` hasta que el PR de activación de la fase 2 la fija con el día local de su despliegue.
 - Mientras vale `null`, personas, visitas, personas nuevas y aceptación se muestran como «Disponible cuando se active el aviso de cookies», nunca como 0 ni 0 %.
-- Después, esas métricas solo se muestran para periodos que empiezan ese día o más tarde. Un periodo que termina antes se rotula «Antes del aviso de cookies». Un periodo que lo cruza se rotula «parcial: aviso activo desde …», **en todas las vistas que lo muestren**, incluida la tabla mensual de personas (auditoría del PR #206, F1).
+- Después, esas métricas solo se muestran para periodos que empiezan ese día o más tarde. Un periodo que termina antes se rotula «Antes del aviso de cookies». Un periodo que lo contiene, **incluido el propio día de `AVISO_COOKIES_DESDE`**, se rotula «parcial: aviso activo desde …», igual que con `CONTADOR_DESDE`, y en todas las vistas que lo muestren, incluida la tabla mensual de personas (auditoría del PR #206, F1). Rotular el propio día lo añade el PR A en `estadoAviso`.
 - Una comparación de personas, visitas o aceptación cuya base termina antes del aviso, o lo cruza, dice «Sin base de comparación».
 - La aceptación solo se calcula si `vistas_a + vistas_r + vistas_g > 0`; si no, se muestra «Sin respuestas al aviso».
 
-La fase 1 crea la constante con `null` y el PR de activación la cambia. Se fija con la misma regla que `CONTADOR_DESDE` (§10): el día local previsto del merge y, ante la duda, un día **posterior**, porque un día anterior al aviso mostraría personas a 0 que no se pudieron contar. La fase 2 núcleo **NO DEBE** cambiarla.
+La fase 1 crea la constante con `null` y el PR de activación la cambia. Se fija con la misma regla que `CONTADOR_DESDE` (§10): el día local previsto del merge y, ante la duda, un día **posterior**, porque un día anterior al aviso mostraría personas a 0 que no se pudieron contar. Como el endpoint ignora `ctpv_vid` antes de ese día (§7, paso 8), un día posterior solo pierde las personas de unas horas. El PR A **NO DEBE** cambiarla.
 
 **Inicio del contador:** un periodo que termina antes de `CONTADOR_DESDE` (§10) se muestra como «Antes del contador», no como 0 ni como «No disponible». Un periodo que lo contiene, incluido el propio día de inicio, se rotula «parcial: contador activo desde …». Una comparación cuya base cae antes del contador, o la cruza, dice «Sin base de comparación». Los gráficos no dibujan días anteriores a `CONTADOR_DESDE`.
 
@@ -521,7 +553,7 @@ Dependencia nueva `isbot`, en la fase 1. Antes de tocar `package.json` hay que l
 
 `src/lib/visitas/config.ts` (fase 2):
 
-- `AVISO_MODO: null | 'propio' | 'tcf'`, con `null` hasta el PR de activación (§9.1). El valor `'tcf'` no se admite hasta la SDD 1.2;
+- `AVISO_MODO: null | 'propio'`, con `null` hasta el PR B (§9.1). El tipo no admite `'tcf'` hasta la SDD 1.2;
 - `CONSENTIMIENTO_VERSION = 1` (§9.3).
 
 La fase 2 no añade bindings, secretos ni migraciones.
@@ -547,3 +579,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.0.2 | 2026-12-08 | Reauditoría con el formato mínimo (`auditorias/2026-12-08-auditoria-sdd-v1.0.1.md`). Problemas de fondo: recuperación del cron hasta 35 días y cierre condicionado a un recálculo correcto (F1); fila con ceros frente a ausencia de fila (F2); `AVISO_COOKIES_DESDE` para no mostrar personas a 0 antes de la fase 2 (F3); «sin bots identificables» (F4); rentabilidad fuera de alcance y anotada (F5). Contradicciones: el dueño se filtra antes que la ruta (C2); etiquetas de dispositivo y navegador propias (C3). Incoherencias: §12 (I2); fin de periodo (I3); historial (I4); `MIN(primera_ts)` (I5); bytes, sal por defecto y recortes (I6); `WHERE true` (I8). C1, I1, I7 e I9 se corrigen en los relevos y el README |
 | 1.0.3 | 2026-12-09 | Auditoría del PR #204 (`auditorias/2026-12-09-auditoria-pr-204-fase-1.md`). Bloqueante B1: `CONTADOR_DESDE` para que el cron no calcule ni cierre con ceros los días anteriores al contador (§10) y rótulos del panel para esos periodos (§11). F2: `ctpv_vid` se ignora mientras `AVISO_COOKIES_DESDE` sea `null` (§7, paso 8). C1: el límite de 512 bytes admite un caso extremo de pérdida (§6) |
 | 1.1 | 2026-12-09 | Investigación I1 (PR #207) y decisión P11 del propietario. §9 reescrita: modos `null`, `'propio'` y `'tcf'` (§9.1); aviso propio solo con medición en el modo `'propio'` (§9.2); 404 con el modo `null`, `CONSENTIMIENTO_VERSION` y reemisión de `ctpv_vid` con el mismo valor (§9.3); cargador por modo y vuelta tras un rechazo (§9.4, V-C1); políticas por modo (§9.5); esbozo del modo `'tcf'` y requisitos de la SDD 1.2 (§9.6, V-F1, V-F2, V-N1). I-1 referida a las cookies del contador (N4). §4: la fase 2 en tres PR. §6: versión de la cookie y `visitas.ts` sin `__tcfapi`. Incorpora lo previsto para 1.0.4: ratifica las cuatro decisiones C1 de la auditoría del PR #206 (§11) y acepta, sin `batch`, el caso F2 (§7.1); F1 pasa a regla de §11 |
+| 1.1.1 | 2026-12-09 | Auditoría de la 1.1 (`auditorias/2026-12-09-auditoria-sdd-v1.1.md`, APTO con observaciones). B1/F2: el aviso no se oculta si la llamada falla (§9.2). B2/F1: intervalo entre aprobación y 2b, decisión P12 pendiente y requisitos de la SDD 1.2 separados en redactar y fusionar (§9.1, §9.6). B3/C1: reposición del cargador tras un rechazo sin necesidad de aprobación (§9.7, fila en §4). F3: `ctpv_consent` sin marca de tiempo. F4: límite de ráfagas antes de la retirada. C2: marcas «sin verificar». C3: cookies de Google por modo (I-1, §9.4). C4: P11 sin interpretaciones del dueño (`decisiones.md`). C5: «sin cambios públicos» comprobable (§4). N1: el día de `AVISO_COOKIES_DESDE` es parcial y el endpoint ignora `ctpv_vid` antes de ese día (§7, §11). N2: commits de I1 y su verificación. N4: el modo `'tcf'` solo en §9.6 y fuera del tipo (§13). N5: el PR B borra la línea del cargador. N7: requisitos de la 1.2. N8: retirada con cualquier `ctpv_vid` y carrera aceptada (§7.1). N9: V-N2 no aplica, porque la SDD no usa la premisa «una cuenta rechazada no sirve anuncios». C6 y N6 se corrigen en el relevo |
