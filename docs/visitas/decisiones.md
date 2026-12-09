@@ -17,6 +17,12 @@ Todas se aceptaron tal como se recomendaron en el plan v2.
 | P9 | El detalle se guarda 13 meses y los resúmenes, para siempre. |
 | P10 | Global Privacy Control cuenta como rechazo. |
 
+## Del propietario (2026-12-09)
+
+| # | Decisión |
+| --- | --- |
+| P11 | Aviso según la investigación I1 (`investigacion-adsense.md`). Mientras dure la revisión de AdSense, el cargador no se toca y no hay aviso (opción A). Si la revisión aprueba: mensaje europeo de Google en el EEE, el Reino Unido y Suiza, y aviso propio en el resto (arquitectura 1). Si rechaza: aviso propio en todo el mundo y cargador retirado hasta antes de la siguiente solicitud (arquitectura 2 sin cargador). Matiza P3: en el modo de rechazo, el aviso único solo pide la medición, porque no hay publicidad. |
+
 ## Técnicas (dueño de la SDD)
 
 Para cambiarlas hay que abrir una solicitud en `cambios/`. Las que afectan al coste, la privacidad o la arquitectura se consultan con el propietario.
