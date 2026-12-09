@@ -1,6 +1,6 @@
 # Relevo · Fase 2: aviso de cookies y personas
 
-- **SDD:** 1.1.3, §9 (sobre todo §9.1 a §9.5) y la regla de fases de §4.
+- **SDD:** 1.1.4, §9 (sobre todo §9.1 a §9.5) y la regla de fases de §4.
 - **Vía:** normal.
 - **Implementa:** otra sesión. **Audita:** Claude Code. Quien implementa no audita.
 - **Requisitos:** fases 1 y 3 fusionadas (hecho el 2026-12-09); SDD 1.1.2 auditada y verificada; 1.1.3 solo añade las decisiones P12 y las ratificaciones.
@@ -48,7 +48,7 @@ Hay dos entornos de prueba, porque `/api/visita` no escribe en D1 si el host no 
 3. **Endpoint**, con pruebas sobre SQLite o D1 local reales (§14): 403 sin mismo origen, 413 por bytes, 400 por forma, `Cache-Control: no-store`, `publicidad` ignorada (`p0`), reemisión del mismo `ctpv_vid`, `Max-Age=0` con una `ctpv_vid` mal formada sin escribir en D1, retirada en `batch`, límite de ráfagas con la clave `':consentimiento'` (204 sin escritura y su log), y log de fallo sin `vid`.
 4. **Worker, de punta a punta:** con `AVISO_COOKIES_DESDE` fijado solo en la prueba, aceptar, enviar dos páginas vistas y comprobar `personas` y `eventos.vid`; retirar y comprobar que no queda ningún evento con ese `vid` ni fila en `personas` y que un resumen cerrado de prueba no cambia; y que un evento de un día anterior a `AVISO_COOKIES_DESDE` ignora `ctpv_vid`.
 5. **Panel:** prueba de `estadoAviso` con el propio día de `AVISO_COOKIES_DESDE` → «parcial: aviso activo desde …».
-6. **Aviso:** accesible por teclado, foco visible, foco devuelto al responder, nombre accesible; sin desbordar a 390 px; sin tapar el botón de opiniones ni el del asistente. Capturas a 390 px y escritorio, claro y oscuro, en el modo `'propio'` local.
+6. **Aviso:** accesible por teclado, foco visible, foco devuelto al responder, nombre accesible; sin desbordar a 390 px; sin tapar el botón del asistente. Capturas a 390 px y escritorio, claro y oscuro, en el modo `'propio'` local.
 7. **Tamaños:** `aviso-cookies.ts` ≤ 3 KB y `visitas.ts` ≤ 2 KB, minificados sin comprimir.
 8. Ningún script en línea nuevo y los criterios comunes de §14.
 

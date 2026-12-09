@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.1.3** (2026-12-09) |
+| Versión | **1.1.4** (2026-12-09) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P12 del propietario y T1–T12 técnicas) |
@@ -351,12 +351,13 @@ El PR A no depende de P12.
 
 - Se renderiza solo si `AVISO_MODO !== null`. Con `null`, ni el componente, ni su script, ni el enlace del pie llegan al HTML (§4, «sin cambios públicos»).
 - El HTML del aviso va en la página con `hidden`. El script, procesado por Astro (no en línea), lo muestra si no hay una `ctpv_consent` válida y vigente (§6, paso 1) **y** no hay GPC. Sin JavaScript el aviso no aparece y no se emite nada.
+- El script del contador no importa el lector de `ctpv_consent` del aviso: con `AVISO_MODO = null`, ninguna página carga más archivos `/_astro/` que en `main` (§4).
 - **Con GPC** no aparece y se aplica el rechazo (`'g'`). El lector puede aceptar de forma explícita desde el enlace del pie, y esa aceptación prevalece (§6, paso 1).
 - Dos botones con la **misma prominencia**: «Aceptar» y «Rechazar». Mismo tamaño, peso y contraste; ninguno preseleccionado.
 - Texto breve con una sola categoría, medición de audiencia («saber cuántas personas leen el sitio»), sin mencionar publicidad, porque en el modo `'propio'` no hay cargador. Enlace a la política de cookies.
 - Enlace permanente en el pie, «Preferencias de cookies», como `<button>`: vuelve a mostrar el aviso con la elección actual.
 - No es modal: no bloquea el contenido ni atrapa el foco. Es una región con nombre accesible, alcanzable por teclado, con foco visible. Al responder con éxito, el foco vuelve a donde estaba.
-- **NO DEBE** tapar el botón flotante de opiniones ni el del asistente, ni desbordar a 390 px.
+- **NO DEBE** tapar el botón flotante del asistente ni desbordar a 390 px. Puede solaparse con contenido no fijo mientras está sin responder, porque no es modal.
 - **NO DEBE** usar `localStorage` ni `sessionStorage`, ni escribir cookies desde JavaScript. Solo lee `ctpv_consent`.
 - Al pulsar un botón, llama a `POST /api/consentimiento` con `fetch`.
   - Si responde 204, el aviso se oculta.
@@ -366,7 +367,7 @@ El PR A no depende de P12.
 ### 9.3 `POST /api/consentimiento`
 
 - Con `AVISO_MODO = null` responde **404** sin cookies ni escritura.
-- Comprueba el mismo origen (`isSameOrigin`; si falla, **403**). Cuerpo de hasta 256 bytes, medido como en §7 (si no, **413**). Cuerpo `{v:1, medicion:boolean, publicidad:boolean}`; cualquier otra forma, **400**.
+- Comprueba el mismo origen (`isSameOrigin`; si falla, **403**). Cuerpo de hasta 256 bytes, medido como en §7 (si no, **413**). Cuerpo `{v:1, medicion:boolean, publicidad:boolean}`; cualquier otra forma, incluidas claves de más, **400**.
 - En el modo `'propio'`, `publicidad` se ignora y se guarda siempre `p0`.
 - Se llama con `fetch`, no con `sendBeacon`, para que se procese `Set-Cookie`.
 - Responde **204** con `Cache-Control: no-store` y estas cookies:
@@ -384,7 +385,7 @@ El PR A no depende de P12.
   - solo si su formato es válido, y tras pasar el límite de ráfagas: con `waitUntil`, `UPDATE eventos SET vid = NULL WHERE vid = ?` y `DELETE FROM personas WHERE vid = ?`, en un `batch`.
 
   Los resúmenes ya cerrados no cambian (I-9). Los provisionales se recalculan solos en el siguiente cron. Si la escritura falla, se registra `{"event":"consentimiento_retirada_failed"}` sin el `vid`. La anonimización en D1 es de **mejor esfuerzo**: si falla o la frena el límite de ráfagas, la cookie ya se borró y el `vid` no vuelve a recibir vistas, y la purga de los 395 días borra lo que quede (§10).
-- **Ráfagas.** Antes del `batch` de retirada se consulta `VISITA_LIMIT` con la clave `hashIp(ip, (CONTACT_IP_HASH_SALT || 'visita-rate-limit') + ':consentimiento')`. Si se supera, se responde igual (204 con las cookies), se omite la escritura y se registra `{"event":"consentimiento_rate_limited"}` sin la clave. `isSameOrigin` no protege contra peticiones fabricadas a mano (`src/lib/request-origin.ts`), y la retirada acepta cualquier `vid` con formato válido: el límite protege a D1 (T7). La clave no se guarda (I-2).
+- **Ráfagas.** Antes del `batch` de retirada se consulta `VISITA_LIMIT` con la clave `hashIp(ip, (CONTACT_IP_HASH_SALT || 'visita-rate-limit') + ':consentimiento')`. Si se supera, se responde igual (204 con las cookies), se omite la escritura y se registra `{"event":"consentimiento_rate_limited"}` sin la clave. `isSameOrigin` no protege contra peticiones fabricadas a mano (`src/lib/request-origin.ts`), y la retirada acepta cualquier `vid` con formato válido: el límite protege a D1 (T7). La clave no se guarda (I-2). Si el limitador falla, se deja pasar la escritura, igual que en `/api/visita`. El endpoint no filtra el host: puede emitir cookies y anonimizar desde cualquier host que llegue al Worker, y así se declara en `docs/seguridad-aplicada.md`.
 
 ### 9.4 Cargador de AdSense según el modo
 
@@ -587,3 +588,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.1.1 | 2026-12-09 | Auditoría de la 1.1 (`auditorias/2026-12-09-auditoria-sdd-v1.1.md`, APTO con observaciones). B1/F2: el aviso no se oculta si la llamada falla (§9.2). B2/F1: intervalo entre aprobación y 2b, decisión P12 pendiente y requisitos de la SDD 1.2 separados en redactar y fusionar (§9.1, §9.6). B3/C1: reposición del cargador tras un rechazo sin necesidad de aprobación (§9.7, fila en §4). F3: `ctpv_consent` sin marca de tiempo. F4: límite de ráfagas antes de la retirada. C2: marcas «sin verificar». C3: cookies de Google por modo (I-1, §9.4). C4: P11 sin interpretaciones del dueño (`decisiones.md`). C5: «sin cambios públicos» comprobable (§4). N1: el día de `AVISO_COOKIES_DESDE` es parcial y el endpoint ignora `ctpv_vid` antes de ese día (§7, §11). N2: commits de I1 y su verificación. N4: el modo `'tcf'` solo en §9.6 y fuera del tipo (§13). N5: el PR B borra la línea del cargador. N7: requisitos de la 1.2. N8: retirada con cualquier `ctpv_vid` y carrera aceptada (§7.1). N9: V-N2 no aplica, porque la SDD no usa la premisa «una cuenta rechazada no sirve anuncios». C6 y N6 se corrigen en el relevo |
 | 1.1.2 | 2026-12-09 | Verificación de la 1.1.1 (`auditorias/2026-12-09-verificacion-sdd-v1.1.1.md`, APTO con observaciones). X-N1: «sin cambios públicos» solo sobre archivos que algún HTML carga y sin `<style>` propio (§4). X-C1, X-N2, X-C2 y X-C3: P12 con sus cuatro preguntas y sin nada vinculante hasta que responda (§9.1, §9.4). X-N4: cuatro valores. X-N5: requisitos de la 1.2-R. X-N6: filas del PR A en §4. X-N7: retirada de mejor esfuerzo (§9.3). X-N3 y X-N8 en `decisiones.md` y el relevo |
 | 1.1.3 | 2026-12-09 | Decisión P12 del propietario (§9.1 y §9.4) y ratificación de las interpretaciones sobre P2, P3 y P11 (`decisiones.md`). Los informes de I1 pasan a `main` con el PR #210 |
+| 1.1.4 | 2026-12-09 | Auditoría del PR #211 (`auditorias/2026-12-09-auditoria-pr-211-fase-2a.md`): sin «botón flotante de opiniones», que no existe (I4); 400 con claves de más y limitador que deja pasar si falla (C2, C3); host sin filtrar, declarado (C1); ningún archivo `/_astro/` de más con el modo `null` (I1) |
