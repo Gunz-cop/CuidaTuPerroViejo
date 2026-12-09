@@ -7,6 +7,7 @@
 | Fecha de consulta de todas las fuentes | **2026-12-09** |
 | SDD de referencia | 1.0.3 (`origin/feature/visitas-fase-1`), §2 y §9; decisiones P2, P3, P4 y P10 |
 | Auditoría | Claude Code, dueño de la SDD |
+| Versión | 2 (2026-12-09): corrige la auditoría `auditorias/2026-12-09-auditoria-pr-207-fase-0b.md` (NO APTO). Bloqueantes C1, F1 y F2; además F3, F4, F5, C2, C3, C4, N1, N2, N3 y N4 |
 
 ## Cómo leer las marcas
 
@@ -33,7 +34,7 @@ Las páginas de ayuda de Google no muestran fecha de actualización salvo donde 
 
 ## 1. ¿Exige AdSense una CMP certificada (TCF) en el EEE, el Reino Unido y Suiza? ¿Desde cuándo? ¿Qué pasa sin ella?
 
-**Respuesta.** Sí, pero solo para servir **anuncios personalizados**. Sin una CMP certificada, el tráfico de esas regiones puede recibir anuncios **no personalizados** o **limitados**. Ninguna página dice que se suspenda la cuenta.
+**Respuesta.** Sí, pero solo para servir **anuncios personalizados**. Sin una CMP certificada, el tráfico de esas regiones puede recibir anuncios **no personalizados** o **limitados**. Las páginas sobre la CMP no hablan de la cuenta, pero la política de consentimiento de la UE de Google sí prevé sanciones contractuales si no se obtiene el consentimiento: «If you fail to comply with this policy, we may limit or suspend your use of the Google product and/or terminate your agreement».
 
 | Afirmación | Marca | Fuente |
 | --- | --- | --- |
@@ -47,7 +48,8 @@ Las páginas de ayuda de Google no muestran fecha de actualización salvo donde 
 | TCF v2.3 es obligatorio para las cadenas generadas desde el **1 de marzo de 2026**. Si no se cumple, la petición puede pasar a «Limited Ads». Con la CMP de Google no hay que hacer nada. | Documentado | <https://support.google.com/adsense/answer/9804260> |
 | El mensaje de Google ya admite TCF v2.4. | Documentado | <https://support.google.com/adsense/answer/10961068> |
 | La regla de «no se sirve ningún anuncio» sin CMP certificada solo afecta a los productos de búsqueda (AdSense para búsqueda, para dominios y Programmable Search), no a AdSense para contenido. | Documentado | <https://support.google.com/adsense/answer/13554116> |
-| Efecto sobre la **cuenta** o sobre la **revisión** de no tener CMP | Sin verificar | Ninguna página consultada lo trata |
+| Efecto sobre la **cuenta** si no se cumple la política de consentimiento de la UE: «If you fail to comply with this policy, we may limit or suspend your use of the Google product and/or terminate your agreement» | Documentado | <https://www.google.com/about/company/user-consent-policy/> |
+| Cómo se aplica eso a una cuenta **sin aprobar**, y si pesa en la **revisión** | Sin verificar | Ninguna página consultada lo trata |
 
 **Qué significa aquí.** Un aviso propio que no sea una CMP certificada con TCF no puede «transmitir» a Google el consentimiento. Para Google, ese visitante del EEE no tiene cadena TC: como mucho recibirá anuncios limitados, y Google desaconseja llamar a la etiqueta sin consentimiento de la finalidad 1.
 
@@ -66,11 +68,17 @@ Las páginas de ayuda de Google no muestran fecha de actualización salvo donde 
 | `googlefc.getGoogleConsentModeValues()` devuelve las cuatro señales de Consent Mode (GRANTED, DENIED, NOT_APPLICABLE o NOT_CONFIGURED) | Documentado | ídem |
 | Que la CMP de Google rellene `publisher.consents[1]`, `[8]` y `[9]` con lo elegido en «uso propio» | Sin verificar | Solo se puede comprobar con un mensaje publicado desde la cuenta |
 
-**Cómo lo leería el script propio (propuesta, sin implementar).**
-1. `visitas.ts` sigue la regla de la SDD §6: si existe `ctpv_consent`, manda esa cookie.
-2. Si no existe y `__tcfapi` está disponible con `gdprApplies === true`, escucha `addEventListener`. Con `eventStatus` igual a `useractioncomplete` o `tcloaded`, calcula `medicion = publisher.consents[1] && publisher.consents[8]` (y `[9]` si se pide), y `publicidad = purpose.consents[1] && vendor.consents[755]` (755 es el identificador de Google Advertising Products en la lista global de proveedores; **sin verificar** en esta sesión).
-3. Llama a `POST /api/consentimiento` con `{v:1, medicion, publicidad}` **solo si** el resultado difiere de la cookie. Así `ctpv_vid` sigue emitiéndose desde el servidor (T4) y la SDD §9 no cambia en su contrato.
-4. Al revocar desde `googlefc.showRevocationMessage()`, el mismo escuchador recibe el cambio y llama al endpoint con `medicion:false`. Eso activa la retirada de §9 (borrar `ctpv_vid` y anonimizar).
+| El proveedor 755 de la lista global de proveedores es «Google Advertising Products» | Documentado | <https://vendor-list.consensu.org/v3/vendor-list.json> (dato de la auditoría del PR #207, 2026-12-09) |
+| Cuánto guarda Google la decisión del mensaje europeo y cuándo vuelve a preguntar por sí solo | Sin verificar | Ninguna página oficial leída da un plazo. No se puede contar con que coincida con los 395 días de `ctpv_consent` |
+
+**Cómo se leería la decisión (propuesta, sin implementar).** El puente va en la pieza de la fase 2 (`AvisoCookies.astro` o un script propio de esa fase), **no** en `visitas.ts`. Así `visitas.ts` conserva el contrato de §6: menos de 2 KB y solo leer `ctpv_consent`.
+
+1. Si `gdprApplies === true`, la pieza de la fase 2 escucha `__tcfapi('addEventListener')`. Calcula `medicion = publisher.consents[1] && publisher.consents[8]` (y `[9]` si se pide) y `publicidad = purpose.consents[1] && vendor.consents[755]`.
+2. **Solo reemite con `eventStatus === 'useractioncomplete'`**, es decir, cuando el lector acaba de pulsar un botón del mensaje de Google. Con `tcloaded` (una decisión antigua que se vuelve a leer) **nunca** llama a `POST /api/consentimiento`. Así ninguna cookie se emite ni se renueva sin una respuesta real.
+3. **P4.** `ctpv_consent` dura 395 días y no se renueva (§9). Cuando caduca y la cadena TC sigue vigente (llega `tcloaded`, pero no hay cookie), la pieza llama a `googlefc.showRevocationMessage()`: el mensaje de Google vuelve a aparecer con «Consentir», «No consentir» y «Gestionar opciones» (<https://developers.google.com/funding-choices/fc-api-docs>, <https://support.google.com/adsense/answer/10961068>). Su respuesta llega como `useractioncomplete` y emite cookies nuevas. Mientras no responde, `visitas.ts` envía `'n'`. Si Google vuelve a preguntar antes por su cuenta (por ejemplo, por proveedores nuevos), también llega `useractioncomplete`: es una pregunta real y cumple P4.
+4. **Retirada.** Si se revoca desde «Preferencias de cookies» (que en el EEE llama a `googlefc.showRevocationMessage()`), el mismo escuchador recibe `useractioncomplete` con `medicion:false`. Eso activa la retirada de §9.
+
+Con esta regla no hace falta comparar marcas de tiempo: la cookie solo nace de un `useractioncomplete` y caduca a los 395 días, como en §9. La alternativa (derivar `Max-Age` de `LastUpdated` de la cadena TC) obliga a decodificar la cadena en el navegador y renueva sin preguntar si Google reescribe la fecha. Se descarta.
 
 ## 3. ¿Qué muestra el mensaje de Google fuera del EEE, el Reino Unido y Suiza? ¿Aviso propio allí y el de Google solo en el EEE?
 
@@ -82,7 +90,7 @@ Las páginas de ayuda de Google no muestran fecha de actualización salvo donde 
 | «While you can't create LGPD messages in Privacy & messaging…»: no hay mensaje para Brasil ni para el «resto del mundo» | Documentado | ídem |
 | La política de consentimiento de la UE de Google se aplica a «end users in the European Economic Area, the UK and Switzerland» | Documentado | <https://www.google.com/about/company/user-consent-policy/> |
 | La personalización de anuncios se puede desactivar en cualquier región: «Ads personalization settings in Google's publisher ad tags can be set in any region globally» | Documentado | <https://support.google.com/adsense/answer/7670312> |
-| La CMP de Google solo actualiza el consentimiento de quienes ven su mensaje. Fuera de esas regiones, los valores por defecto de Consent Mode los pone el sitio | Documentado | <https://support.google.com/adsense/answer/16053245> y <https://support.google.com/adsense/answer/16088460> |
+| La CMP de Google solo actualiza el consentimiento de quienes ven su mensaje. Fuera de esas regiones, los valores por defecto de Consent Mode los pone el sitio | Sin verificar | Las páginas <https://support.google.com/adsense/answer/16053245> y <https://support.google.com/adsense/answer/16088460> no lo dicen (auditoría C4). No afecta a la recomendación, porque el sitio no usa Consent Mode |
 | Fuera de esas regiones, `__tcfapi` devuelve `gdprApplies: false` y solo `tcfPolicyVersion`, `cmpId` y `cmpVersion` | Documentado (regla general del estándar); sin verificar con la CMP de Google | [CMP API v2](https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/master/TCFv2/IAB%20Tech%20Lab%20-%20CMP%20API%20v2.md) |
 | Que el mensaje europeo se pueda mostrar en países de fuera (Costa Rica, México) | Sin verificar | Las páginas no lo dicen; el botón «No consentir» sí se configura por país (<https://support.google.com/adsense/answer/15610002>) |
 
@@ -151,9 +159,9 @@ Las páginas de ayuda de Google no muestran fecha de actualización salvo donde 
 
 | Opción | Efecto en la revisión de AdSense | Riesgos |
 | --- | --- | --- |
-| **A. Dejarlo como está** hasta la fase 2 | Ninguno: es la situación de las tres revisiones anteriores | Incoherencia verificada entre las políticas y el código (§6). Peticiones a Google sin consentimiento de visitantes del EEE: hoy son ePrivacy discutible aunque no se vean cookies; con anuncios servidos, el incumplimiento sería claro. No aporta ingresos (`unfilled`) |
+| **A. Dejarlo como está** hasta la fase 2 | Ninguno: es la situación de las tres revisiones anteriores | Peticiones a Google sin consentimiento de visitantes del EEE: hoy son ePrivacy discutible aunque no se vean cookies; con anuncios servidos, el incumplimiento sería claro. **Riesgo contractual:** la política de consentimiento de la UE permite a Google «limit or suspend your use of the Google product and/or terminate your agreement» (<https://www.google.com/about/company/user-consent-policy/>). No consta cómo se aplica a una cuenta sin aprobar (sin verificar). Hoy no aporta ingresos (`unfilled`). La incoherencia con las políticas quedó resuelta con el PR #208 (fusionado el 2026-12-09) |
 | **B. Condicionarlo ya** a un aviso | El rastreador probablemente no vería el cargador (§4) | Adelanta la fase 2 sin SDD 1.1 ni auditoría. Contradice la regla de §9 («la fase 2 no se encarga y AdSense queda como hoy») |
-| **C. Quitar el cargador y poner la metaetiqueta** `google-adsense-account` hasta tener el aviso definitivo | El sitio sigue conectado por la metaetiqueta y `ads.txt`, métodos oficiales (§4). No se sabe si una revisión sin cargador aprueba: **sin verificar** | Hay que cambiar la condición H9 de `docs/seguridad-aplicada.md` y su prueba. Al volver a ponerlo hay que comprobar que AdSense reconoce el código. **Arriesga la revisión en curso** |
+| **C. Quitar el cargador y poner la metaetiqueta** `google-adsense-account` hasta tener el aviso definitivo | El sitio sigue conectado por la metaetiqueta y `ads.txt`, métodos oficiales (§4). No se sabe si una revisión sin cargador aprueba: **sin verificar** | Hay que cambiar la condición H9 de `docs/seguridad-aplicada.md` y su prueba. Al volver a ponerlo hay que comprobar que AdSense reconoce el código. **Arriesga la revisión en curso.** Como la B, contradice la regla de §9 («AdSense queda como hoy») |
 
 **Dato del propietario (2026-12-09), posterior a la primera versión de este documento:** el sitio **está en revisión ahora mismo** (cuarta solicitud) y el resultado puede ser otro rechazo. Esto corrige lo que dice `TODO.md` («no volver a solicitar la revisión…») y cambia la recomendación.
 
@@ -168,7 +176,7 @@ Las páginas de ayuda de Google no muestran fecha de actualización salvo donde 
 | Las políticas del sitio dicen hoy lo contrario: «no se sirven anuncios» y «no se cargan proveedores publicitarios» | Verificado (`politica-de-privacidad.astro:28`, `politica-de-cookies.astro:14` y `:20`) | — |
 | Que esta contradicción haya pesado en los rechazos anteriores | Sin verificar | Google no detalla los motivos más allá de «contenido de bajo valor» |
 
-Corregir el texto de las dos políticas para declarar AdSense, con lo que pide Google, es un cambio solo de textos y no toca el cargador. **No lo implementa esta investigación.** Si el propietario lo autoriza, va en un PR aparte (vía exprés o normal, a su criterio), y conviene hacerlo durante la revisión: el rastreador lee las páginas legales.
+Corregir el texto de las dos políticas para declarar AdSense, con lo que pide Google, es un cambio solo de textos y no toca el cargador. Esta investigación no lo implementa. **Actualización:** el propietario lo autorizó y se hizo en el [PR #208](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/208), fusionado y desplegado el 2026-12-09, con auditoría posterior pendiente.
 
 ---
 
@@ -181,7 +189,11 @@ Corregir el texto de las dos políticas para declarar AdSense, con lo que pide G
 | «Optimize consent message» (mayo de 2026): muestra el mensaje estándar o un mensaje limitado, no bloqueante, basado en interés legítimo, según el rendimiento esperado. Se desactiva por mensaje, pero no en los mensajes de respaldo | Documentado | ídem |
 | Que esté activo en la cuenta de este sitio, y que aplique a una cuenta todavía no aprobada | Sin verificar | Requiere mirar la cuenta, cosa que el propietario hace sin esta sesión |
 
-**Por qué importa.** Con un aviso propio que no sea TCF y el cargador presente, un visitante del EEE podría ver **dos avisos**: el propio y el de respaldo de Google. Eso rompe P3. Cualquier arquitectura con aviso propio en el EEE exige desactivar ese control o no cargar el cargador sin cadena TC.
+**Por qué importa.**
+- **Hoy mismo.** El cargador está en todas las páginas, sin CMP. Si el control está activo y aplica a una cuenta sin aprobar, un lector español **podría estar viendo ya** un aviso de Google, quizá el limitado, basado en interés legítimo y sin botones equivalentes. Esta sesión no puede comprobarlo (IP de EE. UU.): queda para el propietario, desde España.
+- **Con aviso propio.** Con un aviso propio que no sea TCF y el cargador presente, un visitante del EEE podría ver **dos avisos**: el propio y el de respaldo. Eso rompe P3.
+- **Con el mensaje de Google configurado.** Si falla el mensaje configurado en alguna página, el respaldo puede salir con «Optimize» activo, que no se puede desactivar en los mensajes de respaldo.
+- **Conclusión.** Mientras el control esté activo, ninguna arquitectura con cargador garantiza por sí sola un único aviso con botones equivalentes. La 2 debe desactivarlo. La 1 debe desactivarlo o aceptar ese caso límite como riesgo declarado.
 
 ## GPC (P10) y Google
 
@@ -193,16 +205,32 @@ Ninguna página de Google consultada menciona Global Privacy Control: ni el mens
 
 Todas conservan el contrato de la SDD §9: `ctpv_consent` y `ctpv_vid` solo las emite `POST /api/consentimiento`, con `fetch` (T4). `ctpv_vid` solo existe con `medicion = true`, y la retirada borra la persona.
 
+**Comportamiento del cargador fuera del EEE, común a las arquitecturas 1 y 2 (F3).** La etiqueta estática se queda en el HTML, byte a byte (H9), y delante va una línea en línea que pausa las peticiones: `(adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1`. Google documenta: «This technique blocks ad requests from being sent, but various scripts are still loaded» y «If you don't set `pauseAdRequests=0`, no ads will appear» (<https://support.google.com/adsense/answer/7670312>).
+
+| Estado | Cargador | Peticiones de anuncio |
+| --- | --- | --- |
+| `'n'` (sin respuesta) | Se descarga: está en el HTML | Pausadas |
+| `'a'` con `publicidad = 1` | Se descarga | Se reanudan (`pauseAdRequests=0`) |
+| `'a'` con `publicidad = 0`, o `'r'` | Se descarga | Pausadas, o reanudadas con `requestNonPersonalizedAds=1`. Lo decide el propietario: los no personalizados también usan cookies (<https://support.google.com/adsense/answer/7670312>) |
+| `'g'` (GPC) | Se descarga | Pausadas (P10) |
+
+Así el rastreador, que no acepta avisos y queda en `'n'`, ve el cargador en el HTML. El precio es que el cargador **se sigue descargando** en todos los estados y hace sus propias peticiones (§6: Sodar, `zrt_lookup`). Si el propietario no lo acepta, la alternativa es no incluir la etiqueta hasta `'a'`. Eso incumple H9 y el rastreador no la vería. Para el EEE manda el TCF (arquitecturas 1 y 3) o la tabla anterior (arquitectura 2).
+
+**I-1 debe resolverse en la SDD 1.1 (N4).** La I-1 dice que «ningún lector recibe cookies ni identificadores sin haber aceptado la medición». Pero quien acepte la publicidad y rechace la medición recibirá cookies de Google, porque incluso los anuncios no personalizados las usan. Además, la CMP de Google guarda su propia decisión en el navegador (nombres sin verificar). El dueño de la SDD debe redactar I-1 de una de dos formas: referida solo a las cookies de **medición**, o vinculando la publicidad a la aceptación de la medición.
+
 ### Arquitectura 1 · Mensaje de Google en el EEE, el Reino Unido y Suiza, y aviso propio en el resto
 
 - **Funcionamiento.**
   - En el EEE, el Reino Unido y Suiza, la CMP de Google muestra su mensaje europeo. Se configura con «uso propio de datos» para las finalidades IAB 1, 8 y 9, con el botón «No consentir» en todos los países y sin «Optimize consent message», para que los dos botones pesen igual.
-  - `visitas.ts` lee la decisión por `__tcfapi` (§2) y la replica en `POST /api/consentimiento`.
-  - En el resto del mundo aparece `AvisoCookies.astro` (SDD §9) con medición y publicidad. Si se rechaza la publicidad, el cargador no se carga o se carga sin personalización (`requestNonPersonalizedAds`; [answer/7670312](https://support.google.com/adsense/answer/7670312)).
+  - La pieza de la fase 2 lee la decisión por `__tcfapi` y la replica en `POST /api/consentimiento`, solo con `useractioncomplete` (§2).
+  - En el resto del mundo aparece `AvisoCookies.astro` (SDD §9) con medición y publicidad. El cargador sigue la tabla de estados de arriba.
+  - **«Maximize message coverage»: desactivado**, salvo que el propietario acepte el caso límite del respaldo (ver «Hallazgo adicional»). Con el mensaje propio publicado, el respaldo solo debería actuar si ese mensaje falla, pero que no actúe nunca está sin verificar.
 - **P3.** Cada visitante ve un solo aviso, siempre que la región se decida igual en los dos lados. Con `__tcfapi('ping')` coincide con Google por construcción; con `request.cf.country` puede fallar en casos límite (sin verificar).
-- **P10.** Con GPC no se carga ni la CMP ni el cargador, y se aplica el rechazo (`'g'`). La aceptación explícita desde «Preferencias de cookies» carga la CMP de Google en el EEE o el aviso propio fuera.
-- **`ctpv_vid` y el endpoint.** Sin cambios de contrato. El cambio es que en el EEE la fuente de la decisión es la cadena TC, no los botones propios. Hace falta una regla para el caso en que existen las dos: propuesta, que gane la más reciente.
-- **Coste.** Medio. Configuración en la cuenta (la hace el propietario), lógica de región, puente `__tcfapi` → endpoint, pruebas con IP europea (que esta sesión no tiene). Mantenimiento bajo en lo legal: Google mantiene la certificación y las versiones de TCF (v2.3, v2.4). Añade el script `fundingchoicesmessages.google.com` a la CSP Report-Only. Gratis según la práctica habitual; **el precio no consta en las páginas consultadas (sin verificar)**.
+- **P10.** Con GPC no se carga la CMP de Google, las peticiones de anuncio quedan pausadas y se aplica el rechazo (`'g'`). La aceptación explícita desde «Preferencias de cookies» carga la CMP de Google en el EEE o el aviso propio fuera.
+- **P4.** Fuera del EEE, igual que en §9: la cookie caduca y el aviso propio vuelve. En el EEE, con la regla de §2: solo `useractioncomplete` emite cookies, y al caducar `ctpv_consent` se llama a `googlefc.showRevocationMessage()` para volver a preguntar.
+- **`ctpv_vid` y el endpoint.** El contrato del endpoint no cambia. En el EEE, la fuente de la decisión pasa a ser la cadena TC, pero solo a través de `useractioncomplete`, así que no hace falta una regla de «la más reciente». El cuerpo es el mismo `{v:1, medicion, publicidad}`.
+- **Región.** Se decide con `__tcfapi('ping')`: la CMP de Google se carga en todo el mundo y el aviso propio solo aparece si `gdprApplies === false`. Su coste es el script de la CMP en cada página y un pequeño retraso del aviso propio. No hace falta código de servidor.
+- **Coste.** Medio. Configuración en la cuenta (la hace el propietario), lógica de región, puente `__tcfapi` → endpoint, pruebas con IP europea (que esta sesión no tiene). Mantenimiento bajo en lo legal: Google mantiene la certificación y las versiones de TCF (v2.3, v2.4). Añade el script `fundingchoicesmessages.google.com` a la CSP Report-Only. **El precio no consta en las páginas consultadas (sin verificar)**.
 - **Riesgo para AdSense.** El más bajo: es la vía oficial, y el cargador sigue en el HTML para el rastreador. Pendiente: si «Privacidad y mensajes» está disponible antes de la aprobación (sin verificar).
 - **Qué decide el propietario.** Aceptar que en el EEE el aviso tenga el diseño y los textos de Google (personalización limitada). Aprobar la correspondencia medición ↔ finalidades IAB 1, 8 y 9. Elegir cómo se determina la región.
 
@@ -215,7 +243,9 @@ Todas conservan el contrato de la SDD §9: `ctpv_consent` y `ctpv_vid` solo las 
   - Se añade la metaetiqueta para la verificación.
 - **P3.** Un único aviso, con la condición de que el control de respaldo de Google esté desactivado. Si se reactiva solo, aparecerían dos.
 - **P10.** Directo: la SDD §9 ya lo cubre.
+- **P4.** Directo: `ctpv_consent` caduca a los 395 días y el aviso vuelve (§9).
 - **`ctpv_vid` y el endpoint.** Exactamente la SDD §9 actual, sin puentes.
+- **Región.** No hace falta: el mismo aviso aparece en todo el mundo.
 - **Coste.** El menor de implementar, porque ya está especificado. Mantenimiento: vigilar que Google no cambie los controles de respaldo.
 - **Riesgo para AdSense.** El más alto:
   - el rastreador probablemente no vería el cargador (§4);
@@ -229,6 +259,7 @@ Todas conservan el contrato de la SDD §9: `ctpv_consent` y `ctpv_vid` solo las 
 - **Funcionamiento.** Una CMP de la lista certificada por Google ([answer/13554116](https://support.google.com/adsense/answer/13554116)) sustituye a `AvisoCookies.astro`. Hace TCF en el EEE y su propio régimen fuera, y admite finalidades personalizadas para la medición. `visitas.ts` lee su API (`__tcfapi` o la propia de la CMP) y llama al endpoint.
 - **P3.** Un único aviso en todo el mundo, porque la misma pieza decide la región.
 - **P10.** Depende del proveedor: algunas CMP respetan GPC y otras no (sin verificar por proveedor). Si no lo hace, el sitio debe impedir que se cargue con GPC, igual que en la arquitectura 1.
+- **P4.** La CMP guarda la decisión con su propio plazo (sin verificar por proveedor). Se aplica la regla de la arquitectura 1: solo la acción del lector emite cookies, y al caducar `ctpv_consent` se vuelve a abrir el aviso de la CMP con su API. Si el proveedor permite fijar la caducidad en 395 días, mejor.
 - **`ctpv_vid` y el endpoint.** Igual que en la arquitectura 1, con la API del proveedor.
 - **Coste.** Implementación media. Coste recurrente: suscripción según el tráfico y los dominios (precio sin verificar). Un tercero más en todas las páginas, con su CSP y su peso. Dependencia de un proveedor.
 - **Riesgo para AdSense.** Bajo, siempre que la CMP esté certificada y lleve a Google como proveedor.
@@ -238,11 +269,22 @@ Todas conservan el contrato de la SDD §9: `ctpv_consent` y `ctpv_vid` solo las 
 
 **Arquitectura 1**, con la región decidida por `__tcfapi('ping')` en el navegador, implantada **después del veredicto de la revisión en curso**. Hasta entonces, el cargador se queda como está (pregunta 7). Motivos:
 
-1. Es la única vía oficial, gratuita y certificada para que España reciba anuncios personalizados. Google mantiene el TCF (ya ha pasado de v2.2 a v2.4) sin trabajo del sitio.
-2. Neutraliza el riesgo del «Maximize message coverage», que en la arquitectura 2 obliga a depender de un ajuste que Google activa por defecto.
-3. El rastreador de revisión ve el cargador, cosa que la arquitectura 2 no garantiza.
-4. P3 se cumple por construcción si la región la decide la propia CMP. P10 se cumple no cargando nada con GPC.
-5. La SDD §9 cambia poco. El aviso propio y el endpoint siguen; se añade el puente TCF → `/api/consentimiento` y la regla de región. La SDD 1.1 debe añadir además que el aviso propio no aparece cuando `gdprApplies === true`.
+1. Es la vía oficial y certificada para que España reciba anuncios personalizados, sin pagar a otro proveedor (el precio de la CMP de Google no consta: sin verificar). Google mantiene el TCF, que ya ha pasado de v2.2 a v2.4, sin trabajo del sitio.
+2. Reduce el riesgo de «Maximize message coverage», pero no lo elimina: además hay que desactivar ese control o aceptar el caso límite del respaldo (ver «Hallazgo adicional»).
+3. El rastreador de revisión ve el cargador en el HTML en todas las regiones: fuera del EEE queda en `'n'`, con el cargador descargado y las peticiones pausadas (tabla de estados). Eso solo se cumple si el propietario acepta que el cargador se descargue antes de la respuesta. Si elige la variante estricta, esta razón desaparece y queda la metaetiqueta.
+4. P3 se cumple por construcción si la región la decide la propia CMP. P4, con la regla de `useractioncomplete` y `showRevocationMessage()`. P10, pausando todo con GPC.
+5. El contrato del endpoint no cambia. Los cambios en la SDD se enumeran abajo.
+
+**Cambios que implica en la SDD (N1), para el dueño de la SDD:**
+- **§4.** La pieza de la fase 2 incluye el puente TCF → `/api/consentimiento`, la llamada a `showRevocationMessage()` y la línea de `pauseAdRequests`. La etiqueta del cargador sigue en `BaseLayout.astro`.
+- **§6.** Sin cambios: `visitas.ts` sigue leyendo solo `ctpv_consent`. Mientras el lector del EEE no responde, envía `'n'`.
+- **§9.**
+  - El aviso propio aparece si no hay `ctpv_consent`, no hay GPC **y** `gdprApplies === false`.
+  - En el EEE, «Preferencias de cookies» abre `googlefc.showRevocationMessage()`.
+  - Las cookies solo se emiten tras `useractioncomplete`.
+  - Se añade la tabla de estados del cargador.
+  - El párrafo de AdSense pasa a citar esta investigación ya aprobada.
+- **§2 (I-1).** Nueva redacción (N4).
 
 **Cuando haya veredicto, y no antes, el propietario comprueba en su cuenta** (sin compartir credenciales). Con la cuenta sin aprobar, es probable que estas opciones ni aparezcan, así que la SDD 1.1 puede escribirse con ellas como condición:
 
@@ -250,7 +292,24 @@ Todas conservan el contrato de la SDD §9: `ctpv_consent` y `ctpv_vid` solo las 
 - (b) si «Maximize message coverage» está activo;
 - (c) si «uso propio de datos» ofrece las finalidades 1, 8 y 9.
 
-Si la revisión termina en aprobación, se configura el mensaje europeo y la fase 2 implanta la arquitectura 1. Si termina en rechazo, la fase 2 puede salir con el aviso propio solo fuera del EEE, sin cargar AdSense para el EEE, hasta la aprobación siguiente. El contador no depende de AdSense.
+Además, el propietario comprueba **ya**, desde una conexión en España (sin compartir credenciales), si hoy aparece algún aviso de Google en el sitio (F5).
+
+**Si la revisión termina en aprobación,** se configura el mensaje europeo y la fase 2 implanta la arquitectura 1.
+
+**Si termina en rechazo:** **arquitectura 2 sin cargador** hasta la aprobación siguiente.
+- **Funcionamiento.** El aviso propio aparece en todo el mundo, también en el EEE. El cargador se retira y quedan la metaetiqueta `google-adsense-account` y `ads.txt`.
+- **Por qué basta.** Una cuenta rechazada no sirve anuncios, así que el cargador no aporta nada. Sin cargador:
+  - no hay peticiones a Google;
+  - no salta el respaldo de «Maximize message coverage»;
+  - **no hace falta decidir la región**, porque el aviso es el mismo para todos.
+  - Así se evita el problema de la versión anterior de este documento: sin CMP de Google no existe `__tcfapi('ping')`, y la otra vía, `request.cf.country`, exigiría un endpoint o middleware nuevo (por ejemplo, `GET /api/region` sin caché, que añade una petición al Worker en la primera visita y no siempre coincide con el criterio de Google).
+- **P2 y el panel.** El EEE, incluida España, recibe el aviso como cualquier región, así que P2 se cumple y el panel cuenta personas del EEE con el mismo aviso en todas partes. Al pasar más tarde a la arquitectura 1, las personas del EEE vendrán del mensaje de Google. La tasa de aceptación del EEE puede cambiar por el cambio de aviso: el panel debe marcar esa fecha como **ruptura de serie**. Es una decisión del propietario.
+- **Coste.**
+  - Cambiar H9 de `docs/seguridad-aplicada.md` y su prueba.
+  - Volver a poner el cargador, con la tabla de estados, antes de la siguiente solicitud de revisión.
+  - Riesgo para AdSense: que una revisión sin cargador no apruebe, que sigue sin verificar. Por eso el cargador vuelve antes de pedir la siguiente revisión.
+
+El contador no depende de AdSense en ninguna de las dos ramas.
 
 ## Lo que queda sin verificar
 
@@ -259,7 +318,9 @@ Si la revisión termina en aprobación, se configura el mensaje europeo y la fas
 - Que una **revisión** apruebe con solo la metaetiqueta y `ads.txt`, sin cargador.
 - Si «Privacidad y mensajes» y «Maximize message coverage» están disponibles o activos en esta cuenta antes de la aprobación.
 - Que la CMP de Google rellene `publisher.consents` con las finalidades de «uso propio», y que no admita finalidades personalizadas no IAB.
-- El identificador 755 de Google en la lista global de proveedores.
+- Cuánto guarda Google la decisión de su mensaje europeo, cuándo vuelve a preguntar por sí solo y los nombres de sus cookies.
+- Si hoy, desde España, aparece algún aviso de respaldo de Google en el sitio. Lo comprueba el propietario.
+- Que el respaldo de «Maximize message coverage» no actúe nunca cuando ya hay un mensaje propio de Google publicado.
 - Que AdSense ignore por completo Consent Mode (`gtag`): la página oficial que lo trataba da 404.
 - El precio de la CMP de Google y el de las de terceros, y el soporte de GPC de cada CMP de terceros.
 - Que Google y Cloudflare coincidan al asignar la región, si se elige `request.cf.country`.
