@@ -24,11 +24,14 @@ Todas se aceptaron tal como se recomendaron en el plan v2.
 | P11 | Aprueba la recomendación de la investigación I1: opción A mientras dure la revisión de AdSense; arquitectura 1 si la revisión aprueba; arquitectura 2 sin cargador si rechaza. |
 
 | P12 | Si AdSense aprueba antes de que la fase 2b esté fusionada, se aplica la recomendación del dueño de la SDD (SDD §9.1): la SDD 1.2 y la 2b se preparan antes del veredicto; el día de la aprobación se publica el mensaje europeo de Google y se actualizan las políticas; el intervalo se acepta como riesgo declarado durante un máximo de 30 días, y si se superan, el propietario vuelve a decidir. |
+| P13 | Para el modo `'tcf'` (SDD 1.2), con la recomendación del dueño de la SDD: **sin muro de cookies**: el contenido siempre se lee, se acepte o se rechace. En el EEE, el Reino Unido y Suiza, quien rechaza recibe los anuncios limitados de Google, sin cookies. Fuera, quien rechaza la publicidad recibe anuncios no personalizados (`requestNonPersonalizedAds=1`), y el aviso y las políticas dicen que esos anuncios usan cookies técnicas de Google contra el fraude y para limitar la repetición. Con GPC, o mientras el lector no responde, el cargador está en el HTML con las peticiones de anuncios pausadas (no la variante estricta). |
+| P14 | Si AdSense vuelve a rechazar, el propietario quiere monetizar mientras tanto con Adsterra, que el sitio ya tuvo (`docs/publicidad/2026-10-18/restauracion-adsterra.md`), y preparar más contenido antes de la siguiente solicitud. Exige su propia investigación y una versión de la SDD (consentimiento, P2 y P10, CSP y formatos), antes de implementarlo. |
 
 ### Interpretaciones del dueño de la SDD, ratificadas por el propietario (2026-12-09)
 
 - **Sobre P2.** Quien rechaza recibe una única cookie, `ctpv_consent` con `m0`, que recuerda su respuesta para no volver a preguntarle. No lleva marca de tiempo ni identificador (SDD I-1 y §9.3).
 - **Sobre P11.** «No hay aviso» durante la revisión se deduce de la opción A de I1. En la rama de rechazo, el cargador se retira hasta antes de la siguiente solicitud de revisión (I1, «Si termina en rechazo»); la SDD §9.7 depende de esta lectura.
+- **Sobre P2, con P13.** Quien rechaza la publicidad fuera del EEE puede recibir cookies técnicas de Google con los anuncios no personalizados. Las cookies del contador siguen la regla de P2 sin cambios.
 - **Sobre P3.** En el modo de rechazo, el aviso único pide solo la medición, porque no hay código de anuncios. Cuando el cargador vuelva, se volverá a preguntar incluyendo la publicidad (SDD §9.7).
 
 ## Técnicas (dueño de la SDD)
