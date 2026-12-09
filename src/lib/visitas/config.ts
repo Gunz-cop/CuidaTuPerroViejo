@@ -19,7 +19,7 @@ export type AvisoModo = null | 'propio';
 export const AVISO_MODO = null as AvisoModo;
 
 /** Versión del aviso (SDD §9.3). Una `ctpv_consent` de versión anterior cuenta como ausente. */
-export const CONSENTIMIENTO_VERSION = 1;
+export { CONSENTIMIENTO_VERSION } from './version-consentimiento';
 
 /** Duración de `ctpv_consent` y `ctpv_vid`: 395 días, en segundos (SDD §9.3, P4). */
 export const CONSENTIMIENTO_MAX_AGE_S = 395 * 24 * 60 * 60;

@@ -1,7 +1,7 @@
 import { leerEleccion } from '../lib/visitas/consentimiento-cookie';
 
 /**
- * Aviso de cookies propio (SDD 1.1.2 §9.2). Muestra `#aviso-cookies` si no hay una
+ * Aviso de cookies propio (SDD 1.1.3 §9.2). Muestra `#aviso-cookies` si no hay una
  * `ctpv_consent` válida y vigente y no hay Global Privacy Control; el botón
  * «Preferencias de cookies» del pie lo vuelve a mostrar con la elección actual. Responde
  * con `POST /api/consentimiento`: solo lee `ctpv_consent`, no escribe cookies desde

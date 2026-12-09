@@ -1,4 +1,4 @@
-// Fase 2, criterio 1 del relevo: «sin cambios públicos» con AVISO_MODO = null (SDD 1.1.2 §4),
+// Fase 2, criterio 1 del relevo: «sin cambios públicos» con AVISO_MODO = null (SDD 1.1.3 §4),
 // comparando el dist/client de esta rama con el de una compilación de main.
 //
 //   node scripts/visitas/comparar-dist.mjs <dist/client de main> <dist/client de la rama>
@@ -105,6 +105,22 @@ const cargadosConEndpoint = conEndpoint.filter((n) => cargados.has(n));
 assert.deepEqual(cargadosConEndpoint, [], 'archivos cargados por algún HTML que contienen /api/consentimiento');
 ok(`4. ninguno de los ${cargados.size} archivos de /_astro/ que cargan los HTML contiene /api/consentimiento`);
 console.log(`   Archivos de /_astro/ con /api/consentimiento que ningún HTML carga (se declaran): ${conEndpoint.length ? conEndpoint.join(', ') : 'ninguno'}`);
+
+// 6. (Auditoría del PR #211, I1) Ninguna página carga más archivos de /_astro/ que en main,
+// contando los imports en cascada: mismo número y mismos nombres sin hash.
+const cargadosPorPagina = (dir, pagina) => {
+  const vistos = new Set();
+  const cola = [...leer(dir, pagina).matchAll(/(?:src|href)="\/_astro\/([^"?#]+)"/g)].map((m) => m[1]);
+  while (cola.length) {
+    const n = cola.pop();
+    if (vistos.has(n) || !existsSync(join(dir, '_astro', n))) continue;
+    vistos.add(n);
+    if (n.endsWith('.js')) for (const m of readFileSync(join(dir, '_astro', n), 'utf8').matchAll(/["'](?:\.\/|\/_astro\/)([^"']+\.js)["']/g)) cola.push(m[1]);
+  }
+  return [...vistos].map((n) => n.replace(/\.[A-Za-z0-9_-]{8}\.([a-z0-9]+)$/, '.HASH.$1')).sort();
+};
+for (const p of paginasRama) assert.deepEqual(cargadosPorPagina(RAMA, p), cargadosPorPagina(MAIN, p), `${p}: archivos de /_astro/ cargados`);
+ok(`6. ninguna de las ${paginasRama.length} páginas carga más archivos de /_astro/ que en main (mismos nombres, imports en cascada incluidos)`);
 
 // 5. AvisoCookies.astro sin <style>.
 const componente = readFileSync(new URL('../../src/components/AvisoCookies.astro', import.meta.url), 'utf8');

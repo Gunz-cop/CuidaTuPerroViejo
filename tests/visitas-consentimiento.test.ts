@@ -18,7 +18,7 @@ const CONSENT = (m: 0 | 1) => `ctpv_consent=v1.m${m}.p0; Path=/; Secure; SameSit
 const VID_COOKIE = (vid: string) => `ctpv_vid=${vid}; Path=/; HttpOnly; Secure; SameSite=Lax; ${MAX_AGE}`;
 const VID_BORRADA = 'ctpv_vid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 
-interface Peticion { cuerpo?: unknown; texto?: string; origin?: string | null; cookie?: string; ip?: string }
+interface Peticion { cuerpo?: unknown; texto?: string; origin?: string | null; cookie?: string; ip?: string; url?: string }
 
 function crear(extra: Partial<DependenciasConsentimiento> = {}) {
   const base = crearBaseVisitas();
@@ -42,9 +42,9 @@ function crear(extra: Partial<DependenciasConsentimiento> = {}) {
 
   return {
     ...base, deps, limite, logs,
-    async enviar({ cuerpo = { v: 1, medicion: true, publicidad: false }, texto, origin, cookie, ip = IP_LECTOR }: Peticion = {}) {
+    async enviar({ cuerpo = { v: 1, medicion: true, publicidad: false }, texto, origin, cookie, ip = IP_LECTOR, url = `${PROD}/api/consentimiento` }: Peticion = {}) {
       const headers: Record<string, string> = { 'content-type': 'application/json', 'cf-connecting-ip': ip };
-      const origen = origin === undefined ? PROD : origin;
+      const origen = origin === undefined ? new URL(url).origin : origin;
       if (origen) headers.origin = origen;
       if (cookie) headers.cookie = cookie;
       const [error, warn] = [console.error, console.warn];
@@ -53,7 +53,7 @@ function crear(extra: Partial<DependenciasConsentimiento> = {}) {
       console.error = capturar;
       console.warn = capturar;
       try {
-        const r = await manejarConsentimiento(new Request(`${PROD}/api/consentimiento`, { method: 'POST', headers, body: texto ?? JSON.stringify(cuerpo) }), deps);
+        const r = await manejarConsentimiento(new Request(url, { method: 'POST', headers, body: texto ?? JSON.stringify(cuerpo) }), deps);
         await Promise.all(pendientes.splice(0));
         return r;
       } finally {
@@ -198,5 +198,30 @@ test('ctpv_consent: formato, versión y lectura entre otras cookies', () => {
   assert.deepEqual(leerEleccion('ctpv_consent=v2.m1.p1'), { m: 1, p: 1 }, 'una versión mayor vale');
   for (const mala of ['ctpv_consent=v0.m1.p0', 'ctpv_consent=v1.m2.p0', 'ctpv_consent=v1.m1', 'ctpv_consent=1.m1.p0', 'ctpv_consent=v1.m1.p0.123', 'ctpv_consent=', 'xctpv_consent=v1.m1.p0', '', null]) {
     assert.equal(leerEleccion(mala), null, String(mala));
+  }
+});
+
+test('I1 (auditoría del PR #211): la copia del lector en visitas.ts da lo mismo que leerEleccion', async () => {
+  // visitas.ts no se ejecuta con navigator.webdriver = true: así se puede importar en Node.
+  Object.defineProperty(globalThis.navigator, 'webdriver', { value: true, configurable: true });
+  const { medicionGuardada, VERSION } = await import('../src/scripts/visitas');
+  assert.equal(VERSION, CONSENTIMIENTO_VERSION);
+  const casos = [
+    'ctpv_consent=v1.m1.p0', 'ctpv_consent=v1.m0.p0', 'a=1; ctpv_consent=v1.m1.p1; b=2', ' ctpv_consent = v2.m0.p0 ',
+    'ctpv_consent=v0.m1.p0', 'ctpv_consent=v1.m2.p0', 'ctpv_consent=v1.m1', 'ctpv_consent=basura', 'ctpv_consent=',
+    'ctpv_consent=v1.m1.p0.9', 'xctpv_consent=v1.m1.p0', 'ctpv_vid=AAAAAAAAAAAAAAAAAAAAAA', 'sin-igual', '',
+  ];
+  for (const cookies of casos) assert.equal(medicionGuardada(cookies), leerEleccion(cookies)?.m ?? null, JSON.stringify(cookies));
+});
+
+test('C1 (auditoría del PR #211): con otro host, la retirada borra la cookie pero no escribe en D1', async () => {
+  for (const url of ['http://localhost:4321/api/consentimiento', 'https://www.cuidatuperroviejo.com/api/consentimiento', 'https://cuidatuperroviejo.cuenta.workers.dev/api/consentimiento']) {
+    const e = crear();
+    const antes = [e.vids(), e.filas('personas')];
+    const r = await e.enviar({ url, cuerpo: { v: 1, medicion: false, publicidad: false }, cookie: `ctpv_vid=${VID}` });
+    assert.equal(r.status, 204, url);
+    assert.deepEqual(cookies(r), [CONSENT(0), VID_BORRADA], url);
+    assert.deepEqual([e.vids(), e.filas('personas')], antes, url);
+    assert.deepEqual(e.limite.claves, [], url);
   }
 });

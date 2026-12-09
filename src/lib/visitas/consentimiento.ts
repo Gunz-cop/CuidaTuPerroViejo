@@ -1,12 +1,12 @@
 import { hashIp } from '../contact/security';
 import { isSameOrigin } from '../request-origin';
-import { AVISO_MODO, CONSENTIMIENTO_MAX_AGE_S, MAX_CUERPO_CONSENTIMIENTO_BYTES, type AvisoModo } from './config';
+import { AVISO_MODO, CONSENTIMIENTO_MAX_AGE_S, HOST_PRODUCCION, MAX_CUERPO_CONSENTIMIENTO_BYTES, type AvisoModo } from './config';
 import { COOKIE_CONSENT, valorConsentimiento } from './consentimiento-cookie';
 import { leerCookie } from './dueno';
 import { COOKIE_VID, VID_RE } from './visita';
 
 /**
- * `POST /api/consentimiento` (SDD 1.1.2 §9.3). Guarda la respuesta del lector al aviso en
+ * `POST /api/consentimiento` (SDD 1.1.3 §9.3). Guarda la respuesta del lector al aviso en
  * `ctpv_consent` y, si acepta la medición, emite `ctpv_vid`. Al retirar la medición borra
  * `ctpv_vid` y, con `waitUntil`, anonimiza sus eventos y borra su fila de `personas`.
  * Aceptar no escribe en D1: la persona nace con su primera página vista (§7.1).
@@ -87,7 +87,10 @@ export async function manejarConsentimiento(request: Request, deps: Dependencias
 
   // Retirada o rechazo. Cualquier ctpv_vid recibida, válida o no, se borra.
   if (recibida !== null) cookies.push(COOKIE_VID_BORRADA);
-  if (valida) deps.waitUntil(retirar(request, valida, deps));
+  // La escritura en D1 solo con el host de producción, el mismo filtro que /api/visita (§7,
+  // paso 2): otro host es local o de prueba (auditoría del PR #211, C1). Las cookies sí se
+  // emiten en cualquier host, porque solo afectan al navegador que llama.
+  if (valida && new URL(request.url).hostname === HOST_PRODUCCION) deps.waitUntil(retirar(request, valida, deps));
   return responder(204, cookies);
 }
 

@@ -167,7 +167,7 @@ test('fase 2 (aviso activo): un ctpv_vid recibido con c ≠ a se ignora; con c =
   assert.deepEqual(e.filas<Fila>('eventos').slice(-2).map((f) => [f.clase, f.consent, f.vid]), [['lector', 'a', null], ['lector', 'a', null]]);
 });
 
-test('fase 2 (SDD 1.1.2 §7, paso 8): ctpv_vid se ignora si el día del evento es anterior a AVISO_COOKIES_DESDE', async () => {
+test('fase 2 (SDD 1.1.3 §7, paso 8): ctpv_vid se ignora si el día del evento es anterior a AVISO_COOKIES_DESDE', async () => {
   // Reloj de prueba: 2026-12-08 09:00 local. El aviso empieza el día siguiente.
   const e = crearEntorno({ avisoCookiesDesde: '2026-12-09' });
   const cookie = 'ctpv_vid=DDDDDDDDDDDDDDDDDDDDDD';

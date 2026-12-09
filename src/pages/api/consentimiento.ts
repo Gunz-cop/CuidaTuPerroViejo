@@ -5,7 +5,7 @@ import { manejarConsentimiento } from '../../lib/visitas/consentimiento';
 export const prerender = false;
 
 /**
- * Respuesta del lector al aviso de cookies (SDD 1.1.2 §9.3). La llama
+ * Respuesta del lector al aviso de cookies (SDD 1.1.3 §9.3). La llama
  * `src/scripts/aviso-cookies.ts` con `fetch`. Con `AVISO_MODO = null` responde 404.
  */
 export const POST: APIRoute = ({ request }) =>

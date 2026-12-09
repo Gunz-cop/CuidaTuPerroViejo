@@ -1,4 +1,4 @@
-import { CONSENTIMIENTO_VERSION } from './config';
+import { CONSENTIMIENTO_VERSION } from './version-consentimiento';
 
 /**
  * Cookie `ctpv_consent` (SDD §9.3): `v<versión>.m<0|1>.p<0|1>`, sin marca de tiempo ni
