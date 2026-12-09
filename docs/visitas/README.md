@@ -14,10 +14,10 @@ Panel de audiencia con datos propios. Sustituye a Cloudflare Web Analytics, que 
 
 | Fase | Qué | Estado |
 | --- | --- | --- |
-| 0a | SDD 1.1.1 | 1.0 a 1.0.2: auditada dos veces y verificada, APTO sin bloqueantes (2026-12-08). 1.0.3 (2026-12-09): `CONTADOR_DESDE`, tras la auditoría del PR #204. 1.1 (2026-12-09): §9 según I1 y la decisión P11; auditada, APTO con observaciones y tres bloqueantes acotados. 1.1.1: correcciones de esa auditoría, en verificación |
+| 0a | SDD 1.1.2 | 1.0 a 1.0.2: auditada dos veces y verificada, APTO sin bloqueantes (2026-12-08). 1.0.3 (2026-12-09): `CONTADOR_DESDE`, tras la auditoría del PR #204. 1.1 (2026-12-09): §9 según I1 y la decisión P11; auditada, APTO con observaciones y tres bloqueantes acotados. 1.1.1: correcciones de esa auditoría, verificada APTO con observaciones. 1.1.2: observaciones de la verificación |
 | 0b | Investigación I1: AdSense y consentimiento | PR #207: auditado (no apto), versión 2 verificada: **APTO con observaciones** (2026-12-09). El propietario eligió la recomendación (P11). Falta autorizar el merge del #207 |
 | 1 | Recolección anónima, filtros y exclusión del dueño | **En producción desde el 2026-12-09** (PR #204, `3278607`). Auditado, corregido y verificado; `CONTADOR_DESDE = 2026-12-09` |
-| 2 | Aviso de cookies y personas | Tres PR (SDD 1.1 §4): núcleo con `AVISO_MODO = null`, activación propia (solo si AdSense rechaza) y 2b con el mensaje de Google (solo si aprueba, tras la SDD 1.2). Se encarga cuando la SDD 1.1 pase la auditoría |
+| 2 | Aviso de cookies y personas | Tres PR (SDD 1.1.2 §4): A, núcleo con `AVISO_MODO = null`; B, activación propia, solo si AdSense rechaza; 2b, mensaje de Google, solo si aprueba y tras la SDD 1.2. A y B encargados el 2026-12-09 |
 | 3 | Panel | **En producción desde el 2026-12-09** (PR #206, `c29a5dc`). Auditado (APTO con observaciones) y correcciones verificadas |
 | 4 | Retirada de Cloudflare | Lista para encargar cuando el panel propio tenga unos días de datos |
 
