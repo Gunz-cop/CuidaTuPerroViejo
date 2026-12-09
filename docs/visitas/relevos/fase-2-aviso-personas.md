@@ -1,9 +1,9 @@
 # Relevo · Fase 2: aviso de cookies y personas
 
-- **SDD:** 1.1.2, §9 (sobre todo §9.1 a §9.5) y la regla de fases de §4.
+- **SDD:** 1.1.3, §9 (sobre todo §9.1 a §9.5) y la regla de fases de §4.
 - **Vía:** normal.
 - **Implementa:** otra sesión. **Audita:** Claude Code. Quien implementa no audita.
-- **Requisitos:** fases 1 y 3 fusionadas (hecho el 2026-12-09); SDD 1.1.2 auditada y verificada.
+- **Requisitos:** fases 1 y 3 fusionadas (hecho el 2026-12-09); SDD 1.1.2 auditada y verificada; 1.1.3 solo añade las decisiones P12 y las ratificaciones.
 
 La fase 2 son tres PR. Este relevo encarga los dos primeros. El tercero (2b, modo `'tcf'`) necesita la SDD 1.2 (§9.6). **El PR A no implementa nada del modo `'tcf'`**, y el tipo de `AVISO_MODO` no lo admite (§13).
 
@@ -71,4 +71,4 @@ Hay dos entornos de prueba, porque `/api/visita` no escribe en D1 si el host no 
 
 ## Encargo para pegar en otra sesión
 
-> Repositorio `Gunz-cop/CuidaTuPerroViejo`. Lee `AGENTS.md`, `docs/metodologia-agentes.md`, `docs/visitas/SDD.md` (versión 1.1.2, sobre todo §4, §6, §7, §9, §11 y §14), `docs/visitas/decisiones.md` y `docs/visitas/relevos/fase-2-aviso-personas.md`. La investigación I1 y su verificación aún no están en `main`: léelas con `git show bb5b47c:docs/visitas/investigacion-adsense.md` y `git show 1eefa2d:docs/visitas/auditorias/2026-12-09-verificacion-pr-207-fase-0b.md` (ramas `origin/investigacion/visitas-adsense` y `origin/auditoria/visitas-adsense-pr-207`). Implementa el PR A (núcleo) en la rama `feature/visitas-fase-2` desde `main` y, cuando esté listo, el PR B (activación propia) en `feature/visitas-fase-2-activacion`, apilado sobre A y en borrador. El PR A se entrega con `AVISO_MODO = null` y sin nada del modo `'tcf'`. No toques el cargador de AdSense en A, ni migraciones, `wrangler.jsonc` o `package*.json`. No envíes beacons ni consentimientos a producción. Sin cifras reales de audiencia (I-7). Si la SDD no encaja, escribe una solicitud en `docs/visitas/cambios/` y detente en ese punto. No fusiones nada: audita Claude Code y el propietario autoriza. Al terminar cada PR, escribe en su cuerpo la línea `LISTO PARA AUDITORÍA` (el orquestador la vigila).
+> Repositorio `Gunz-cop/CuidaTuPerroViejo`. Lee `AGENTS.md`, `docs/metodologia-agentes.md`, `docs/visitas/SDD.md` (versión 1.1.3, sobre todo §4, §6, §7, §9, §11 y §14), `docs/visitas/decisiones.md` y `docs/visitas/relevos/fase-2-aviso-personas.md`. La investigación I1 está en `docs/visitas/investigacion-adsense.md` y su verificación en `docs/visitas/auditorias/2026-12-09-verificacion-pr-207-fase-0b.md`. Implementa el PR A (núcleo) en la rama `feature/visitas-fase-2` desde `main` y, cuando esté listo, el PR B (activación propia) en `feature/visitas-fase-2-activacion`, apilado sobre A y en borrador. El PR A se entrega con `AVISO_MODO = null` y sin nada del modo `'tcf'`. No toques el cargador de AdSense en A, ni migraciones, `wrangler.jsonc` o `package*.json`. No envíes beacons ni consentimientos a producción. Sin cifras reales de audiencia (I-7). Si la SDD no encaja, escribe una solicitud en `docs/visitas/cambios/` y detente en ese punto. No fusiones nada: audita Claude Code y el propietario autoriza. Al terminar cada PR, escribe en su cuerpo la línea `LISTO PARA AUDITORÍA` (el orquestador la vigila).

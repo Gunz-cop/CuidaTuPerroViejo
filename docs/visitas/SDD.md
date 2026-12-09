@@ -2,11 +2,11 @@
 
 | | |
 | --- | --- |
-| Versión | **1.1.2** (2026-12-09) |
+| Versión | **1.1.3** (2026-12-09) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
-| Decisiones | `docs/visitas/decisiones.md` (P1–P11 del propietario, P12 pendiente, y T1–T12 técnicas) |
-| Investigación I1 | `docs/visitas/investigacion-adsense.md`, versión 2 (commit `bb5b47c`, rama `investigacion/visitas-adsense`, PR #207 sin fusionar). Verificada APTO con observaciones en `auditorias/2026-12-09-verificacion-pr-207-fase-0b.md` (commit `1eefa2d`, rama `auditoria/visitas-adsense-pr-207`). Mientras no estén en `main`, se leen con `git show <commit>:<ruta>` |
+| Decisiones | `docs/visitas/decisiones.md` (P1–P12 del propietario y T1–T12 técnicas) |
+| Investigación I1 | `docs/visitas/investigacion-adsense.md`, versión 2 (PR #207). Auditada en `auditorias/2026-12-09-auditoria-pr-207-fase-0b.md` y verificada APTO con observaciones en `auditorias/2026-12-09-verificacion-pr-207-fase-0b.md` |
 | Relevos | `docs/visitas/relevos/` |
 | Cambios | `docs/visitas/cambios/`. Quien implementa no modifica la SDD: propone el cambio allí y se detiene en ese punto |
 
@@ -338,14 +338,14 @@ La constante `AVISO_MODO` de `src/lib/visitas/config.ts` fija el modo. Cambiarla
 
 Con cualquier modo, el contador sigue contando páginas vistas anónimas: el contador no depende de AdSense.
 
-**Intervalo entre una aprobación y la fase 2b (decisión P12, pendiente del propietario).** P11 solo autoriza el modo `null` mientras dure la revisión. Si AdSense aprueba antes de que la 2b esté fusionada, el cargador quedaría en una cuenta que ya sirve anuncios, sin aviso fuera del EEE (P2) y sin aplicar GPC a AdSense (P10). P12 pregunta al propietario:
+**Intervalo entre una aprobación y la fase 2b (decisión P12 del propietario, 2026-12-09).** P11 solo autoriza el modo `null` mientras dure la revisión. Si AdSense aprueba antes de que la 2b esté fusionada, el cargador quedaría en una cuenta que ya sirve anuncios, sin aviso fuera del EEE (P2) y sin aplicar GPC a AdSense (P10). Para acotar ese intervalo:
 
-1. si la SDD 1.2 y la 2b se **redactan e implementan antes del veredicto**, con los requisitos de §9.6 separados en «para redactar» y «para fusionar» (recomendado);
-2. si, el día de la aprobación, publica el mensaje europeo en «Privacidad y mensajes» y si lo hace ya con el «uso propio» (finalidades 1, 8 y 9). Se espera que lo muestre el propio cargador y proteja al EEE; que funcione sin más código está **sin verificar** y el propietario lo comprueba al publicarlo desde una conexión del EEE. Con las reglas de §9.6, a quien responda en ese intervalo la 2b le volverá a preguntar, porque no tendrá `ctpv_consent`: la SDD 1.2 decide si se acepta;
-3. si ese mismo día un PR de la vía exprés cambia en las políticas la frase «El sitio está en proceso de aprobación» y declara el mensaje de Google en el EEE (recomendado);
-4. si acepta el intervalo restante como riesgo declarado y con qué **plazo máximo**. Recomendación del dueño de la SDD: 30 días; si se superan sin la 2b, el propietario vuelve a decidir.
+1. La SDD 1.2 y la 2b se **redactan e implementan antes del veredicto**, con los requisitos de §9.6 separados en «para redactar» y «para fusionar».
+2. El día de la aprobación, el propietario publica el mensaje europeo en «Privacidad y mensajes». Se espera que lo muestre el propio cargador y proteja al EEE; que funcione sin más código está **sin verificar** y el propietario lo comprueba al publicarlo desde una conexión del EEE. Si se publica ya con el «uso propio» (finalidades 1, 8 y 9) lo decide la SDD 1.2: con las reglas de §9.6, a quien responda en ese intervalo la 2b le volverá a preguntar, porque no tendrá `ctpv_consent`.
+3. Ese mismo día, un PR de la vía exprés cambia en las políticas la frase «El sitio está en proceso de aprobación» y declara el mensaje de Google en el EEE.
+4. El intervalo restante se acepta como riesgo declarado, con un **plazo máximo de 30 días**. Si se superan sin la 2b fusionada, el propietario vuelve a decidir.
 
-Hasta que el propietario responda, nada de esto es vinculante. El PR A no depende de P12.
+El PR A no depende de P12.
 
 ### 9.2 Aviso propio (`AvisoCookies.astro` y `src/scripts/aviso-cookies.ts`)
 
@@ -390,7 +390,7 @@ Hasta que el propietario responda, nada de esto es vinculante. El PR A no depend
 
 | Modo | `BaseLayout.astro` | Cookies de Google (I-1) | Condición H9 de `docs/seguridad-aplicada.md` |
 | --- | --- | --- | --- |
-| `null` | La etiqueta actual, idéntica byte a byte a la de `main` | El cargador puede escribir cookies de Google sin consentimiento. Se acepta durante la revisión (P11) y las políticas lo declaran. Tras una aprobación, según lo que decida P12 | Sin cambios |
+| `null` | La etiqueta actual, idéntica byte a byte a la de `main` | El cargador puede escribir cookies de Google sin consentimiento. Se acepta durante la revisión (P11) y, tras una aprobación, como máximo 30 días con el mensaje europeo publicado (P12). Las políticas lo declaran | Sin cambios |
 | `'propio'` | La línea del cargador **se borra** (no se condiciona). Se añade `<meta name="google-adsense-account" content="ca-pub-5094917394495886">` en `<head>`. `public/ads.txt` no cambia | Ninguna: no hay código de Google | El PR B cambia H9, su prueba y el registro de seguridad en el mismo PR: la prueba comprueba sobre `dist/` que ningún HTML contiene `adsbygoogle.js` y que todos llevan la metaetiqueta |
 | `'tcf'` | Se define en la SDD 1.2 | Solo según el TCF y la tabla de estados de la SDD 1.2 | Se define en la SDD 1.2 |
 
@@ -586,3 +586,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.1 | 2026-12-09 | Investigación I1 (PR #207) y decisión P11 del propietario. §9 reescrita: modos `null`, `'propio'` y `'tcf'` (§9.1); aviso propio solo con medición en el modo `'propio'` (§9.2); 404 con el modo `null`, `CONSENTIMIENTO_VERSION` y reemisión de `ctpv_vid` con el mismo valor (§9.3); cargador por modo y vuelta tras un rechazo (§9.4, V-C1); políticas por modo (§9.5); esbozo del modo `'tcf'` y requisitos de la SDD 1.2 (§9.6, V-F1, V-F2, V-N1). I-1 referida a las cookies del contador (N4). §4: la fase 2 en tres PR. §6: versión de la cookie y `visitas.ts` sin `__tcfapi`. Incorpora lo previsto para 1.0.4: ratifica las cuatro decisiones C1 de la auditoría del PR #206 (§11) y acepta, sin `batch`, el caso F2 (§7.1); F1 pasa a regla de §11 |
 | 1.1.1 | 2026-12-09 | Auditoría de la 1.1 (`auditorias/2026-12-09-auditoria-sdd-v1.1.md`, APTO con observaciones). B1/F2: el aviso no se oculta si la llamada falla (§9.2). B2/F1: intervalo entre aprobación y 2b, decisión P12 pendiente y requisitos de la SDD 1.2 separados en redactar y fusionar (§9.1, §9.6). B3/C1: reposición del cargador tras un rechazo sin necesidad de aprobación (§9.7, fila en §4). F3: `ctpv_consent` sin marca de tiempo. F4: límite de ráfagas antes de la retirada. C2: marcas «sin verificar». C3: cookies de Google por modo (I-1, §9.4). C4: P11 sin interpretaciones del dueño (`decisiones.md`). C5: «sin cambios públicos» comprobable (§4). N1: el día de `AVISO_COOKIES_DESDE` es parcial y el endpoint ignora `ctpv_vid` antes de ese día (§7, §11). N2: commits de I1 y su verificación. N4: el modo `'tcf'` solo en §9.6 y fuera del tipo (§13). N5: el PR B borra la línea del cargador. N7: requisitos de la 1.2. N8: retirada con cualquier `ctpv_vid` y carrera aceptada (§7.1). N9: V-N2 no aplica, porque la SDD no usa la premisa «una cuenta rechazada no sirve anuncios». C6 y N6 se corrigen en el relevo |
 | 1.1.2 | 2026-12-09 | Verificación de la 1.1.1 (`auditorias/2026-12-09-verificacion-sdd-v1.1.1.md`, APTO con observaciones). X-N1: «sin cambios públicos» solo sobre archivos que algún HTML carga y sin `<style>` propio (§4). X-C1, X-N2, X-C2 y X-C3: P12 con sus cuatro preguntas y sin nada vinculante hasta que responda (§9.1, §9.4). X-N4: cuatro valores. X-N5: requisitos de la 1.2-R. X-N6: filas del PR A en §4. X-N7: retirada de mejor esfuerzo (§9.3). X-N3 y X-N8 en `decisiones.md` y el relevo |
+| 1.1.3 | 2026-12-09 | Decisión P12 del propietario (§9.1 y §9.4) y ratificación de las interpretaciones sobre P2, P3 y P11 (`decisiones.md`). Los informes de I1 pasan a `main` con el PR #210 |
