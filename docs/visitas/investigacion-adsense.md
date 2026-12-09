@@ -153,16 +153,22 @@ Las páginas de ayuda de Google no muestran fecha de actualización salvo donde 
 | --- | --- | --- |
 | **A. Dejarlo como está** hasta la fase 2 | Ninguno: es la situación de las tres revisiones anteriores | Incoherencia verificada entre las políticas y el código (§6). Peticiones a Google sin consentimiento de visitantes del EEE: hoy son ePrivacy discutible aunque no se vean cookies; con anuncios servidos, el incumplimiento sería claro. No aporta ingresos (`unfilled`) |
 | **B. Condicionarlo ya** a un aviso | El rastreador probablemente no vería el cargador (§4) | Adelanta la fase 2 sin SDD 1.1 ni auditoría. Contradice la regla de §9 («la fase 2 no se encarga y AdSense queda como hoy») |
-| **C. Quitar el cargador y poner la metaetiqueta** `google-adsense-account` hasta tener el aviso definitivo | El sitio sigue conectado por la metaetiqueta y `ads.txt`, métodos oficiales (§4). No se sabe si una revisión sin cargador aprueba: **sin verificar**. Hoy no se va a pedir revisión (`TODO.md`) | Hay que cambiar la condición H9 de `docs/seguridad-aplicada.md` y su prueba. Al volver a ponerlo hay que comprobar que AdSense reconoce el código. Cero ingresos perdidos, porque hoy no se sirve nada |
+| **C. Quitar el cargador y poner la metaetiqueta** `google-adsense-account` hasta tener el aviso definitivo | El sitio sigue conectado por la metaetiqueta y `ads.txt`, métodos oficiales (§4). No se sabe si una revisión sin cargador aprueba: **sin verificar** | Hay que cambiar la condición H9 de `docs/seguridad-aplicada.md` y su prueba. Al volver a ponerlo hay que comprobar que AdSense reconoce el código. **Arriesga la revisión en curso** |
 
-**Recomendación: C**, por la vía normal, como cambio propio, fuera de la fase 2 y con su auditoría:
+**Dato del propietario (2026-12-09), posterior a la primera versión de este documento:** el sitio **está en revisión ahora mismo** (cuarta solicitud) y el resultado puede ser otro rechazo. Esto corrige lo que dice `TODO.md` («no volver a solicitar la revisión…») y cambia la recomendación.
 
-- deja de enviar datos a Google sin base ni aviso;
-- hace verdaderas las políticas actuales sin reescribirlas;
-- no cuesta ingresos;
-- como no se pedirá revisión en semanas, el riesgo de la revisión no se materializa antes de que exista el aviso definitivo.
+**Recomendación: A mientras dure la revisión.** No se toca el cargador: quitarlo o condicionarlo a mitad de la revisión es justo lo que no conviene. La opción C solo se reconsidera si la revisión termina en rechazo y se decide esperar al aviso definitivo antes de la quinta.
 
-El cargador vuelve con la fase 2, según la arquitectura que se elija, **antes** de pedir la cuarta revisión. Si el propietario prefiere no tocar nada hasta la fase 2, A es aceptable a corto plazo, siempre que se corrijan las políticas para declarar el cargador.
+**Lo que sí conviene revisar ya: las políticas del sitio contradicen un requisito de AdSense.**
+
+| Afirmación | Marca | Fuente |
+| --- | --- | --- |
+| La política de privacidad debe informar de que «Third party vendors, including Google, use cookies to serve ads based on a user's prior visits to your website or other websites», de que las cookies publicitarias de Google permiten servir anuncios, y de que el usuario puede desactivar la personalización en la Configuración de anuncios (o en aboutads.info) | Documentado | <https://support.google.com/adsense/answer/1348695> |
+| «All publishers are required to adhere to the Google Publisher Policies and the following policies»; si no se cumplen, Google puede «disable ad serving to your site and/or disable your AdSense account». Página actualizada el 4 de agosto de 2026 | Documentado | <https://support.google.com/adsense/answer/48182> |
+| Las políticas del sitio dicen hoy lo contrario: «no se sirven anuncios» y «no se cargan proveedores publicitarios» | Verificado (`politica-de-privacidad.astro:28`, `politica-de-cookies.astro:14` y `:20`) | — |
+| Que esta contradicción haya pesado en los rechazos anteriores | Sin verificar | Google no detalla los motivos más allá de «contenido de bajo valor» |
+
+Corregir el texto de las dos políticas para declarar AdSense, con lo que pide Google, es un cambio solo de textos y no toca el cargador. **No lo implementa esta investigación.** Si el propietario lo autoriza, va en un PR aparte (vía exprés o normal, a su criterio), y conviene hacerlo durante la revisión: el rastreador lee las páginas legales.
 
 ---
 
@@ -230,7 +236,7 @@ Todas conservan el contrato de la SDD §9: `ctpv_consent` y `ctpv_vid` solo las 
 
 ## Recomendación
 
-**Arquitectura 1**, con la región decidida por `__tcfapi('ping')` en el navegador y el cargador tratado según la opción C de la pregunta 7 hasta que exista. Motivos:
+**Arquitectura 1**, con la región decidida por `__tcfapi('ping')` en el navegador, implantada **después del veredicto de la revisión en curso**. Hasta entonces, el cargador se queda como está (pregunta 7). Motivos:
 
 1. Es la única vía oficial, gratuita y certificada para que España reciba anuncios personalizados. Google mantiene el TCF (ya ha pasado de v2.2 a v2.4) sin trabajo del sitio.
 2. Neutraliza el riesgo del «Maximize message coverage», que en la arquitectura 2 obliga a depender de un ajuste que Google activa por defecto.
@@ -238,13 +244,13 @@ Todas conservan el contrato de la SDD §9: `ctpv_consent` y `ctpv_vid` solo las 
 4. P3 se cumple por construcción si la región la decide la propia CMP. P10 se cumple no cargando nada con GPC.
 5. La SDD §9 cambia poco. El aviso propio y el endpoint siguen; se añade el puente TCF → `/api/consentimiento` y la regla de región. La SDD 1.1 debe añadir además que el aviso propio no aparece cuando `gdprApplies === true`.
 
-**Antes de cerrar la SDD 1.1, el propietario debe comprobar en su cuenta** (sin compartir credenciales):
+**Cuando haya veredicto, y no antes, el propietario comprueba en su cuenta** (sin compartir credenciales). Con la cuenta sin aprobar, es probable que estas opciones ni aparezcan, así que la SDD 1.1 puede escribirse con ellas como condición:
 
 - (a) si «Privacidad y mensajes» le deja crear el mensaje europeo antes de la aprobación;
 - (b) si «Maximize message coverage» está activo;
 - (c) si «uso propio de datos» ofrece las finalidades 1, 8 y 9.
 
-Si (a) es «no», la arquitectura 1 tendría que esperar a la aprobación. Mientras tanto se aplicaría la 2, con el respaldo desactivado y sin cargador para el EEE, como puente temporal.
+Si la revisión termina en aprobación, se configura el mensaje europeo y la fase 2 implanta la arquitectura 1. Si termina en rechazo, la fase 2 puede salir con el aviso propio solo fuera del EEE, sin cargar AdSense para el EEE, hasta la aprobación siguiente. El contador no depende de AdSense.
 
 ## Lo que queda sin verificar
 
