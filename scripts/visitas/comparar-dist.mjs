@@ -1,4 +1,4 @@
-// Fase 2, criterio 1 del relevo: «sin cambios públicos» con AVISO_MODO = null (SDD 1.1.3 §4),
+// Fase 2, criterio 1 del relevo: «sin cambios públicos» con AVISO_MODO = null (SDD 1.1.5 §4),
 // comparando el dist/client de esta rama con el de una compilación de main.
 //
 //   node scripts/visitas/comparar-dist.mjs <dist/client de main> <dist/client de la rama>
