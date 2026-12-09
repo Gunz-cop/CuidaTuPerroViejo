@@ -8,6 +8,8 @@ declare namespace Cloudflare {
     TURNSTILE_SITE_KEY?: string;
     TURNSTILE_SECRET_KEY?: string;
     CONTACT_IP_HASH_SALT?: string;
+    /** Clave HMAC de la marca `ctpv_dueno` del contador de visitas. Sin ella, la marca no funciona y el endpoint sigue contando. */
+    VISITAS_OWNER_SECRET?: string;
     CONTACT_DESTINATION_EMAIL?: string;
     /** Motor del asistente: "workers-ai" (por defecto) o "anthropic". */
     ASSISTANT_PROVIDER?: string;

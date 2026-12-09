@@ -1,0 +1,222 @@
+---
+// Exclusión de las visitas del propietario (SDD §8): marca de navegador e IPs propias.
+import { env } from 'cloudflare:workers';
+import { guardAdmin, privateHeaders } from '../../../lib/admin/access';
+import { cargarAjustes, nombreSugerido } from '../../../lib/visitas/ajustes';
+import { diaLocal } from '../../../lib/visitas/dia';
+import { renovarMarcaAdmin } from '../../../lib/visitas/dueno';
+
+export const prerender = false;
+const denied = await guardAdmin(Astro.request, env);
+if (denied) return denied;
+for (const [key, value] of Object.entries(privateHeaders)) Astro.response.headers.set(key, value);
+// Con `no-referrer`, Chrome envía `Origin: null` en los POST de formulario y Astro (checkOrigin)
+// e `isSameOrigin` los rechazan con 403. `same-origin` sigue sin enviar nada fuera del sitio.
+Astro.response.headers.set('Referrer-Policy', 'same-origin');
+await renovarMarcaAdmin(Astro.request, Astro.response.headers, env);
+
+const datos = await cargarAjustes(Astro.request, env.VISITAS_DB, env.VISITAS_OWNER_SECRET);
+const sinBase = !env.VISITAS_DB;
+const sugerido = nombreSugerido(Astro.request.headers.get('user-agent'));
+const fecha = (ts: number) => diaLocal(ts);
+const number = (n: number) => n.toLocaleString('es');
+
+const MENSAJES: Record<string, string> = {
+  marcado: 'Listo: este navegador ya no se cuenta.',
+  revocado: 'Marca revocada. Ese navegador vuelve a contarse en 5 minutos como mucho.',
+  ip_anadida: 'IP excluida. Se aplica en 5 minutos como mucho.',
+  ip_quitada: 'IP quitada de la lista. Vuelve a contarse en 5 minutos como mucho.',
+  sin_secreto: 'No se pudo marcar: la exclusión de dispositivos no está configurada.',
+  ip_invalida: 'No se reconoció una IP válida.',
+  no_encontrado: 'No se encontró ese elemento; puede que ya se hubiera quitado.',
+  peticion_invalida: 'La petición no era válida. Vuelve a intentarlo.',
+};
+const resultado = new URL(Astro.request.url).searchParams.get('resultado');
+const mensaje = resultado ? MENSAJES[resultado] : undefined;
+const esError = resultado ? ['sin_secreto', 'ip_invalida', 'no_encontrado', 'peticion_invalida'].includes(resultado) : false;
+
+const marcaActiva = datos.marca === 'activa';
+const contado = !marcaActiva && !datos.ipExcluida;
+const dispositivoActual = datos.dispositivos.ok ? datos.dispositivos.valor.find((d) => d.id === datos.idMarca) : undefined;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Visitas · Ajustes · CuidaTuPerroViejo</title>
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <main id="contenido">
+      <header>
+        <div><p class="eyebrow">CuidaTuPerroViejo · Administración</p><h1>Visitas · ajustes</h1></div>
+        <nav class="site-nav" aria-label="Panel">
+          <a class="site-link" href="/admin/visitas">Panel de visitas <span aria-hidden="true">←</span></a>
+          <a class="site-link" href="/admin">Escritorio</a>
+        </nav>
+      </header>
+      <p class="intro">Excluye tus propias visitas del contador: marca cada navegador que uses y, si quieres, la IP del wifi de casa.</p>
+
+      {mensaje && <p class:list={['notice', { 'notice-error': esError }]} role="status">{mensaje}</p>}
+      {!datos.secretoConfigurado && (
+        <p class="notice notice-error" role="alert"><strong>Exclusión de dispositivos no configurada.</strong> Falta el secreto <code>VISITAS_OWNER_SECRET</code>: las marcas de navegador no funcionan y tus visitas se cuentan, salvo las que lleguen desde una IP excluida.</p>
+      )}
+      {sinBase && <p class="notice notice-error" role="alert"><strong>No disponible.</strong> La base del contador no está conectada a este entorno.</p>}
+
+      <section class="status" aria-labelledby="este-navegador">
+        <p class="eyebrow">Este navegador</p>
+        <h2 id="este-navegador">{contado ? 'Contado' : 'No contado'}</h2>
+        {marcaActiva && <p>Marcado como «{dispositivoActual?.nombre ?? 'este navegador'}». Sus visitas se guardan como tuyas y no suman audiencia.</p>}
+        {!marcaActiva && datos.ipExcluida && <p>No tiene marca, pero llega desde una IP excluida. Fuera de esa red volverá a contarse.</p>}
+        {datos.marca === 'revocada' && <p>Tenía una marca que fue revocada.</p>}
+        {datos.marca === 'invalida' && <p>Tiene una marca que no es válida (caducada o de otra clave). Vuelve a marcarlo.</p>}
+        {contado && datos.marca !== 'revocada' && datos.marca !== 'invalida' && <p>Sus visitas cuentan como las de cualquier lector.</p>}
+        {!marcaActiva && datos.secretoConfigurado && !sinBase && (
+          <form method="post" action="/api/admin/visitas/dispositivos" class="inline-form">
+            <input type="hidden" name="accion" value="marcar" />
+            <label for="nombre">Nombre del navegador</label>
+            <div class="row">
+              <input id="nombre" name="nombre" type="text" maxlength="60" value={sugerido} autocomplete="off" />
+              <button type="submit">No contar este navegador</button>
+            </div>
+          </form>
+        )}
+        <p class="definition">La marca es una cookie propia de este navegador, válida 400 días y renovada cada vez que abres el panel. Los cambios tardan hasta 5 minutos en aplicarse al contador.</p>
+      </section>
+
+      <div class="grid">
+        <section aria-labelledby="dispositivos">
+          <h2 id="dispositivos">Navegadores marcados</h2>
+          {!datos.dispositivos.ok ? <p class="error">No disponible.</p> : datos.dispositivos.valor.length === 0 ? <p class="empty">Todavía no hay navegadores marcados.</p> : (
+            <ul class="list">
+              {datos.dispositivos.valor.map((d) => (
+                <li>
+                  <div>
+                    <strong>{d.nombre}</strong>{d.id === datos.idMarca && <span class="tag">este navegador</span>}
+                    <p class="meta">Marcado el <time datetime={fecha(d.creado_ts)}>{fecha(d.creado_ts)}</time>{d.revocado_ts !== null && <> · revocado el <time datetime={fecha(d.revocado_ts)}>{fecha(d.revocado_ts)}</time></>}</p>
+                  </div>
+                  {d.revocado_ts === null && (
+                    <form method="post" action="/api/admin/visitas/dispositivos">
+                      <input type="hidden" name="accion" value="revocar" />
+                      <input type="hidden" name="id" value={d.id} />
+                      <button type="submit" class="secondary" aria-label={`Revocar ${d.nombre}`}>Revocar</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="ip-actual">
+          <h2 id="ip-actual">Tu IP actual</h2>
+          {datos.ipActual ? (
+            <>
+              <p class="ip"><code>{datos.ipActual}</code> {datos.ipExcluida && <span class="tag">excluida</span>}</p>
+              {datos.ipActual.endsWith('/64') && <p class="meta">En IPv6 se excluye el prefijo /64 completo, que es el de tu red.</p>}
+              {!datos.ipExcluida && !sinBase && (
+                <form method="post" action="/api/admin/visitas/ips" class="inline-form">
+                  <input type="hidden" name="accion" value="anadir" />
+                  <label for="nota">Nota (opcional)</label>
+                  <div class="row">
+                    <input id="nota" name="nota" type="text" maxlength="80" placeholder="Wifi de casa" autocomplete="off" />
+                    <button type="submit">Excluir esta IP</button>
+                  </div>
+                </form>
+              )}
+            </>
+          ) : <p class="empty">No se pudo leer la IP de esta conexión.</p>}
+          <p class="warning"><strong>Ojo con los datos móviles:</strong> esa IP la comparten muchos clientes de tu operador. Excluirla dejaría de contar a lectores reales. Úsalo solo con una conexión fija, como el wifi de casa.</p>
+
+          <h3>IPs excluidas</h3>
+          {!datos.ips.ok ? <p class="error">No disponible.</p> : datos.ips.valor.length === 0 ? <p class="empty">No hay IPs excluidas.</p> : (
+            <ul class="list">
+              {datos.ips.valor.map((fila) => (
+                <li>
+                  <div>
+                    <code>{fila.ip}</code>{fila.ip === datos.ipActual && <span class="tag">la actual</span>}
+                    <p class="meta">{fila.nota ? `${fila.nota} · ` : ''}añadida el <time datetime={fecha(fila.creado_ts)}>{fecha(fila.creado_ts)}</time></p>
+                  </div>
+                  <form method="post" action="/api/admin/visitas/ips">
+                    <input type="hidden" name="accion" value="quitar" />
+                    <input type="hidden" name="ip" value={fila.ip} />
+                    <button type="submit" class="secondary" aria-label={`Quitar ${fila.ip}`}>Quitar</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <section class="excluded" aria-labelledby="excluidas">
+        <h2 id="excluidas">Vistas tuyas excluidas hoy</h2>
+        {datos.excluidasHoy.ok ? <p class="big">{number(datos.excluidasHoy.valor)}</p> : <p class="error">No disponible.</p>}
+        <p class="definition">Páginas vistas guardadas como tuyas el <time datetime={datos.hoy}>{datos.hoy}</time> (día de Costa Rica), por marca o por IP. No suman a la audiencia.</p>
+      </section>
+    </main>
+  </body>
+</html>
+<style>
+  :global(body) { margin: 0; background: #f6f5ef; color: #1f2933; font-family: system-ui, sans-serif; line-height: 1.55; }
+  * { box-sizing: border-box; }
+  main { max-width: 1140px; margin: auto; padding: 36px 24px 48px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 0; letter-spacing: -.035em; }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; } h3 { font-size: 1rem; margin: 24px 0 8px; }
+  p { margin: 10px 0; } a { color: #37533f; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2px; } a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #8b561a; outline-offset: 3px; border-radius: 3px; }
+  .site-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .site-link { padding: 10px 0; font-weight: 600; }
+  .eyebrow { color: #526154; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; margin: 0; }
+  .intro { color: #526154; margin: 12px 0 24px; }
+  .notice { background: #edf1e9; border: 1px solid #c9d3c4; border-left: 4px solid #45634f; border-radius: 8px; padding: 14px 18px; }
+  .notice-error { color: #862d22; background: #fff1ee; border-color: #efc7bf; border-left-color: #a33b2d; }
+  section { min-width: 0; background: #fff; border: 1px solid #dedfd5; border-radius: 12px; padding: 24px; overflow-wrap: anywhere; }
+  .status { margin: 0 0 20px; }
+  .status { border-left: 4px solid #45634f; }
+  .status h2 { font-size: 2rem; margin: 4px 0 0; letter-spacing: -.02em; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+  .inline-form { margin: 16px 0 8px; }
+  label { display: block; font-size: .85rem; font-weight: 600; color: #3b473d; margin-bottom: 6px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type="text"] { flex: 1 1 200px; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid #b8bfb2; border-radius: 8px; background: #fff; color: inherit; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 1px solid #37533f; background: #37533f; color: #fff; cursor: pointer; min-height: 44px; }
+  button:hover { background: #2b4232; }
+  button.secondary { background: transparent; color: #862d22; border-color: #c58b80; padding: 8px 14px; white-space: nowrap; flex-shrink: 0; }
+  button.secondary:hover { background: #fff1ee; }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #e7e8df; }
+  .list li > form { flex-shrink: 0; } .list li > div { min-width: 0; overflow-wrap: anywhere; }
+  .list li:first-child { border-top: 0; }
+  .meta, .definition, .empty { font-size: .85rem; color: #526154; margin: 4px 0 0; }
+  .tag { display: inline-block; margin-left: 8px; padding: 1px 8px; font-size: .75rem; font-weight: 700; border-radius: 999px; background: #edf1e9; color: #37533f; border: 1px solid #c9d3c4; }
+  .ip code { font-size: 1rem; }
+  .warning { font-size: .85rem; color: #6a4a12; background: #fbf3e2; border-radius: 6px; padding: 10px 12px; }
+  .error { color: #862d22; background: #fff1ee; padding: 14px; border-radius: 6px; }
+  .big { font-size: 2.25rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  code { font-size: .82rem; }
+  .skip { position: absolute; top: -100px; left: 16px; background: #fff; padding: 12px; } .skip:focus { top: 10px; }
+  @media (max-width: 650px) {
+    main { padding: 24px 16px; } .grid { grid-template-columns: minmax(0, 1fr); } section { padding: 20px; }
+    .row button { width: 100%; }
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(body) { background: #171e1a; color: #edf1e9; }
+    section, .skip { background: #222d26; border-color: #47594b; }
+    .list li { border-color: #3a4a3e; }
+    a { color: #bdd8b5; } a:focus-visible, button:focus-visible, input:focus-visible { outline-color: #edc380; }
+    .eyebrow, .intro, .meta, .definition, .empty { color: #bdc9bd; }
+    label { color: #d5ddd3; }
+    .notice { background: #26372b; border-color: #789873; color: #edf1e9; }
+    .notice-error, .error { background: #492b29; color: #ffcec5; border-color: #8a4b42; }
+    input[type="text"] { background: #1b231e; border-color: #5c6f5f; }
+    button { background: #bdd8b5; color: #14201a; border-color: #bdd8b5; } button:hover { background: #a9c9a0; }
+    button.secondary { background: transparent; color: #ffb4a6; border-color: #a3665b; } button.secondary:hover { background: #3a2624; }
+    .tag { background: #26372b; color: #cfe3c8; border-color: #5d7a5a; }
+    .warning { background: #3a3020; color: #f3d9a4; }
+  }
+</style>

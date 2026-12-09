@@ -15,7 +15,7 @@
 
 Mostrar el aviso de cookies, emitir `ctpv_vid` a quien acepte la medición y contar personas, visitas, personas nuevas y aceptación. Las políticas tienen que quedar alineadas con lo que hace el sitio.
 
-## Alcance estable (SDD 1.0.2)
+## Alcance estable (SDD 1.0.3)
 
 | Pieza | SDD |
 | --- | --- |

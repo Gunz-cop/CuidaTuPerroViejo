@@ -14,12 +14,12 @@ Panel de audiencia con datos propios. Sustituye a Cloudflare Web Analytics, que 
 
 | Fase | Qué | Estado |
 | --- | --- | --- |
-| 0a | SDD 1.0.2 | Escrita, auditada dos veces (APTO con observaciones, incorporadas) y verificada: APTO sin bloqueantes (2026-12-08) |
-| 0b | Investigación I1: AdSense y consentimiento | Lista para encargar |
-| 1 | Recolección anónima, filtros y exclusión del dueño | Lista para encargar |
-| 2 | Aviso de cookies y personas | Espera a la fase 1, a I1 y a la SDD 1.1 |
-| 3 | Panel | Lista para encargar (en paralelo con la fase 1; se fusiona después) |
-| 4 | Retirada de Cloudflare | Espera a las fases 1 a 3 en producción |
+| 0a | SDD 1.0.3 | Escrita, auditada dos veces (APTO con observaciones, incorporadas) y verificada: APTO sin bloqueantes (2026-12-08). 1.0.3 (2026-12-09): `CONTADOR_DESDE`, tras la auditoría del PR #204 |
+| 0b | Investigación I1: AdSense y consentimiento | PR #207: auditado (no apto), versión 2 verificada: **APTO con observaciones** (2026-12-09). Pendiente de que el propietario elija la arquitectura del aviso |
+| 1 | Recolección anónima, filtros y exclusión del dueño | **En producción desde el 2026-12-09** (PR #204, `3278607`). Auditado, corregido y verificado; `CONTADOR_DESDE = 2026-12-09` |
+| 2 | Aviso de cookies y personas | Espera a la elección del propietario sobre I1 y a la SDD 1.1 |
+| 3 | Panel | **En producción desde el 2026-12-09** (PR #206, `c29a5dc`). Auditado (APTO con observaciones) y correcciones verificadas |
+| 4 | Retirada de Cloudflare | Lista para encargar cuando el panel propio tenga unos días de datos |
 
 ## Roles
 
