@@ -1,7 +1,7 @@
 import { leerEleccion } from '../lib/visitas/consentimiento-cookie';
 
 /**
- * Puente del modo `'tcf'` (SDD 1.2.3 §9.6) entre la CMP de Google, el aviso propio, el cargador
+ * Puente del modo `'tcf'` (SDD 1.2.4 §9.6) entre la CMP de Google, el aviso propio, el cargador
  * de AdSense y `POST /api/consentimiento`. Solo llega al HTML con `AVISO_MODO = 'tcf'`.
  *
  * - **Región:** la decide la CMP de Google con `gdprApplies` (`ping` y `addEventListener`,
@@ -105,14 +105,15 @@ export function iniciarPuente(w: VentanaPuente): void {
       medicion: [1, 8, 9].every((n) => si(t.publisher, n)),
       publicidad: si(t.purpose, 1) && si(t.vendor, PROVEEDOR_GOOGLE),
     });
-    const enviar = () => {
+    const enviar = async () => {
       const control = new AbortController();
       const espera = setTimeout(() => control.abort(), PLAZO_POST_MS);
-      return w.fetch('/api/consentimiento', { method: 'POST', headers: { 'content-type': 'application/json' }, body, credentials: 'same-origin', signal: control.signal })
-        .then((r) => {
-          if (r.status !== 204) throw new Error();
-        })
-        .finally(() => clearTimeout(espera));
+      try {
+        const r = await w.fetch('/api/consentimiento', { method: 'POST', headers: { 'content-type': 'application/json' }, body, credentials: 'same-origin', signal: control.signal });
+        if (r.status !== 204) throw new Error();
+      } finally {
+        clearTimeout(espera);
+      }
     };
     enviar().catch(() => setTimeout(() => enviar().catch(() => {}), REINTENTO_MS));
   };

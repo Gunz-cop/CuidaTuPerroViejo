@@ -1,6 +1,7 @@
 // Piezas comunes del entorno de prueba de la fase 2b (docs/visitas/SDD.md §9.6, «Entorno de prueba
 // antes del merge»): qué se inserta en el HTML de producción, SOLO en el navegador de quien prueba.
-// Lo usan `entorno-prueba-2b.mjs` (Playwright) y `fragmentos-entorno-2b.mjs` (DevTools).
+// Lo usan `entorno-prueba-2b.mjs` (Playwright), `verificar-entorno-2b.mjs` (su prueba contra un servidor
+// local) y `fragmentos-entorno-2b.mjs` (DevTools).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -44,4 +45,93 @@ export function insertar(html, { piezas, estilos, scripts, etiquetaC1B = '' }) {
   const cookies = salida.match(/<a href="\/politica-de-cookies"[^>]*>Cookies<\/a>/)?.[0];
   salida = cookies ? salida.replace(cookies, `${cookies}${piezas.boton}`) : salida.replace('</footer>', `${piezas.boton}</footer>`);
   return salida.replace('</body>', `${piezas.aviso}${scripts}</body>`);
+}
+
+/** ¿Es una petición a `/api/*` del sitio (también con `www.`)? Se corta siempre, sea del tipo que sea. */
+export const esApiDelSitio = (u, host) => (u.hostname === host || u.hostname === `www.${host}`) && /^\/api(\/|$)/i.test(u.pathname);
+export const esCloudflareInsights = (u) => /(^|\.)cloudflareinsights\.com$/i.test(u.hostname);
+
+/**
+ * Configura el contexto de Playwright de la vía A con UNA sola ruta. Su primera comprobación corta
+ * toda petición a `/api/*` del sitio (navegación, formulario, `sendBeacon`, `fetch`…) y a
+ * Cloudflare Insights, antes que cualquier otra cosa. Así ninguna rama posterior (`route.fetch()`
+ * de los documentos) puede llegar a producción (verificación del PR #216, X-I1).
+ */
+export async function configurarEntorno(context, { host, dist, piezas, etiquetaC1B = '', anotar }) {
+  await context.route(() => true, async (route) => {
+    const r = route.request();
+    const u = new URL(r.url());
+    if (esApiDelSitio(u, host)) {
+      if (/^\/api\/consentimiento$/i.test(u.pathname) && r.method() === 'POST') {
+        let cuerpo = null;
+        try { cuerpo = JSON.parse(r.postData() ?? 'null'); } catch {}
+        anotar('consentimiento-cortado', { cuerpo });
+        if (cuerpo && typeof cuerpo.medicion === 'boolean' && typeof cuerpo.publicidad === 'boolean') {
+          const valor = `v${VERSION}.m${cuerpo.medicion ? 1 : 0}.p${cuerpo.publicidad ? 1 : 0}`;
+          await context.addCookies([{ name: 'ctpv_consent', value: valor, domain: host, path: '/', secure: true, sameSite: 'Lax', expires: Math.floor(Date.now() / 1000) + 34128000 }]);
+          anotar('cookie-creada-a-mano', { valor });
+        }
+      } else anotar('api-cortada', { ruta: u.pathname, metodo: r.method(), recurso: r.resourceType() });
+      return route.abort('blockedbyclient');
+    }
+    if (esCloudflareInsights(u)) {
+      anotar('cloudflareinsights-cortado');
+      return route.abort('blockedbyclient');
+    }
+    if (u.hostname !== host) return route.continue();
+
+    // /_astro/ del PR desde dist/.
+    const nombre = u.pathname.startsWith('/_astro/') ? u.pathname.slice('/_astro/'.length) : null;
+    if (nombre && piezas.astro.has(nombre)) {
+      const tipo = nombre.endsWith('.css') ? 'text/css' : 'text/javascript';
+      return route.fulfill({ status: 200, contentType: tipo, body: readFileSync(join(dist, '_astro', nombre)) });
+    }
+    if (r.resourceType() !== 'document') return route.continue();
+
+    // Documentos HTML con las piezas insertadas.
+    let respuesta;
+    try {
+      // Sin seguir redirecciones: si el documento redirige, el navegador pide el destino y vuelve a
+      // pasar por esta ruta (y por el corte de /api/*).
+      respuesta = await route.fetch({ maxRedirects: 0 });
+    } catch (error) {
+      anotar('documento-error', { pagina: u.pathname, error: String(error.message).slice(0, 200) });
+      return route.abort();
+    }
+    const tipo = respuesta.headers()['content-type'] ?? '';
+    if (respuesta.status() >= 300 && respuesta.status() < 400) {
+      // Playwright no intercepta la petición a la que lleva un 3xx servido con route.fulfill(): el
+      // navegador la haría directamente. Por eso no se sirve la redirección: si el destino es /api/*,
+      // se corta; si no, una página mínima navega al destino, y esa navegación nueva vuelve a pasar
+      // por esta ruta.
+      const destino = new URL(respuesta.headers().location ?? '/', u);
+      if (esApiDelSitio(destino, host)) {
+        anotar('api-cortada', { ruta: destino.pathname, metodo: 'GET', recurso: 'redireccion' });
+        return route.abort('blockedbyclient');
+      }
+      anotar('redireccion', { desde: u.pathname, hacia: destino.host === u.host ? destino.pathname : destino.host });
+      const segura = destino.href.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!doctype html><meta http-equiv="refresh" content="0;url=${segura}"><a href="${segura}">${segura}</a>` });
+    }
+    if (!tipo.includes('text/html')) {
+      anotar('documento-sin-html', { pagina: u.pathname, estado: respuesta.status() });
+      return route.fulfill({ response: respuesta });
+    }
+    const original = await respuesta.text();
+    let html;
+    try {
+      html = insertar(original, {
+        piezas,
+        estilos: `<link rel="stylesheet" href="${piezas.css}">`,
+        scripts: `<script type="module" src="/_astro/${piezas.avisoJs}"></script><script type="module" src="/_astro/${piezas.puenteJs}"></script>`,
+        etiquetaC1B,
+      });
+    } catch (error) {
+      anotar('DETENER', { motivo: String(error.message), pagina: u.pathname });
+      console.error('\nDETENER LA PRUEBA:', error.message);
+      return route.fulfill({ response: respuesta, body: original });
+    }
+    anotar('documento-modificado', { pagina: u.pathname });
+    return route.fulfill({ response: respuesta, body: html });
+  });
 }

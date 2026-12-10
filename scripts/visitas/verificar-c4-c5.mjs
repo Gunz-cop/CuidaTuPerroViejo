@@ -1,4 +1,4 @@
-// Condiciones C4 y C5 de la SDD 1.2.3 §9.6, como en V-F1: Chromium contra `astro preview` de la
+// Condiciones C4 y C5 de la SDD 1.2.4 §9.6, como en V-F1: Chromium contra `astro preview` de la
 // compilación de ESTA rama (la línea de pausa ya va en el HTML, sin inyectar nada), con el cargador
 // real de Google y TODO `/api/*` cortado (ni beacons ni consentimientos, tampoco en local). Nada
 // sale hacia cuidatuperroviejo.com. Solo se registran nombres, rutas y parámetros `npa`, `gdpr`,

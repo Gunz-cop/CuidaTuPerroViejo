@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { iniciarPuente, type TcData, type TcfApi, type VentanaPuente } from '../src/scripts/puente-tcf';
 
-// Fase 2b, criterio 2 del relevo: el puente (SDD 1.2.3 §9.6) con un `__tcfapi` y un `googlefc`
+// Fase 2b, criterio 2 del relevo: el puente (SDD 1.2.4 §9.6) con un `__tcfapi` y un `googlefc`
 // simulados. La CMP falsa imita lo que documenta fc-api-docs: procesa `googlefc.callbackQueue`
 // al cargar (funciones y `CONSENT_API_READY`), y después ejecuta al momento lo que se encole.
 // Sin red ni producción. Datos ficticios (I-7).

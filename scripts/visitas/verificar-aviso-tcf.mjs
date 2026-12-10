@@ -1,4 +1,4 @@
-// Fase 2b (SDD 1.2.3 §9.6), criterios 2 y 4 del relevo, en Chromium real contra `astro preview`
+// Fase 2b (SDD 1.2.4 §9.6), criterios 2 y 4 del relevo, en Chromium real contra `astro preview`
 // de la compilación de ESTA rama (AVISO_MODO = 'tcf' en el código, sin copias locales). Todo el
 // tráfico a terceros se corta (Google incluido): la CMP de Google se SIMULA con un `__tcfapi` y un
 // `googlefc` falsos inyectados antes de cargar la página, salvo en «sin región», donde no hay CMP.

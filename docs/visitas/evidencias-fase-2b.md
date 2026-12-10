@@ -129,6 +129,21 @@ Auditoría: `docs/visitas/auditorias/2026-12-10-auditoria-pr-216-fase-2b.md` (ra
 
 Tras las correcciones: `npx astro build` correcto; `npm run check` 0 errores; `npm test` **367 de 367**; pruebas sobre `dist/` 27 de 27; `npm run types:worker` sin diferencias. En el navegador, los 10 recorridos de `verificar-aviso-tcf.mjs` pasan otra vez; el puente pesa ahora **2462 bytes** con sus imports (≤ 3 KB). C4 y C5 repetidas con el puente nuevo (una repetición, dos páginas): 2 de 2 sin `/pagead/ads` con la pausa y 4 de 4 con una sola `/pagead/ads` con `npa=1`.
 
+## Correcciones de la verificación del PR #216
+
+Verificación: `docs/visitas/auditorias/2026-12-10-verificacion-pr-216-fase-2b.md` (rama `claude/jolly-davinci-rfb2fi`), **APTO con observaciones**.
+
+| Obs. | Corrección | Evidencia |
+| --- | --- | --- |
+| **X-I1** | La vía A tenía dos rutas de Playwright. La del host, registrada después, tenía prioridad y hacía `route.fetch()` con los **documentos** a `/api/*`: una navegación o un formulario (`/contacto`, `action="/api/contact"`) llegaba al servidor. Ahora hay **una sola ruta** (`configurarEntorno` en `scripts/visitas/entorno-2b-comun.mjs`) cuya primera comprobación corta toda petición a `/api/*` del sitio (también con `www.` y en mayúsculas) y a `cloudflareinsights.com`, de cualquier tipo. Además: Playwright no intercepta la petición a la que lleva un 3xx servido con `route.fulfill()`, así que los documentos se piden sin seguir redirecciones (`maxRedirects: 0`). Si el destino es `/api/*`, se corta; si no, una página mínima con `meta refresh` navega al destino, y esa navegación vuelve a pasar por la ruta | `scripts/visitas/entorno-2b-comun.mjs`, `scripts/visitas/entorno-prueba-2b.mjs` |
+| X-I1 · comprobación | `scripts/visitas/verificar-entorno-2b.mjs`: un servidor **local** imita producción y anota cada petición a `/api/*` que le llega. Con `configurarEntorno`, ninguna llega: navegación directa (también `/API/Visita`), redirección del servidor hacia `/api/visita`, envío del formulario real de `/contacto`, `sendBeacon`, `fetch` GET y POST, y el host con `www.`. Resultado: **0 llegadas, 19 cortadas**. `cloudflareinsights.com` cortado; el documento sigue llegando modificado, también tras una redirección normal. Con el fallo original simulado (documentos sin cortar), la comprobación **falla** porque la navegación llega al servidor. Primero se encontró así la fuga por redirección, que ya está corregida. Necesita Playwright, que no es dependencia del repo, así que no corre en el CI | ídem |
+| X-I1 · guía | «No envíes ningún formulario» al principio. En la vía B, todas las peticiones a `cuidatuperroviejo.com/api/*` deben salir bloqueadas en Network (filtro `api/`); si alguna no, se detiene la prueba. La vía A describe el corte de cualquier tipo y cita su comprobación automática | `docs/visitas/entorno-prueba-2b.md` |
+| **X-N1** | Referencias a «SDD 1.2.4» en la guía, el puente, el aviso y los scripts de verificación | — |
+| **X-N2** | Nota de PowerShell 5.1: `npm.cmd` y `npx.cmd`, o `Set-ExecutionPolicy -Scope Process Bypass` solo en esa ventana | guía, «Vía A» |
+| **X-N3** | El *hint* `ts(80006)` de `puente-tcf.ts` era mío: `enviar` pasa a `async` con `try/finally`. `astro check`: 0 errores y 80 *hints*, los mismos que en `main` | `src/scripts/puente-tcf.ts` |
+
+Tras las correcciones: build correcto; `npm run check` 0 errores; `npm test` **367 de 367**; pruebas sobre `dist/` 27 de 27; `types:worker` sin diferencias. Los 10 recorridos en navegador pasan, con el puente en **2455 bytes** con sus imports. El ensayo del script del propietario contra la copia local (`CTPV_ENSAYO=1`) sigue funcionando: documentos modificados, `/api/visita`, `/api/geo` y el consentimiento cortados, y la cookie `v2.m0.p0` creada a mano.
+
 ## Sin verificar hasta la aprobación
 
 - **C1, C2, C3, C6, C7, C8, C9 y C1-B**: necesitan la aprobación, el mensaje europeo publicado y conexiones reales del EEE, el Reino Unido y Suiza (o de Costa Rica para C2). Los hace el propietario con la guía.

@@ -2,12 +2,12 @@
 
 | | |
 | --- | --- |
-| SDD | 1.2.3, §9.6, «Entorno de prueba antes del merge» y «Requisitos para fusionar la 2b» (puntos 2 a 4) |
+| SDD | 1.2.4, §9.6, «Entorno de prueba antes del merge» y «Requisitos para fusionar la 2b» (puntos 2 a 4) |
 | Quién | El propietario. La sesión implementadora no puede: hace falta el mensaje publicado y conexiones reales del EEE, el Reino Unido y Suiza |
 | Cuándo | Solo **después** de la aprobación de AdSense y de hacer las cuatro opciones de «Configuración de la cuenta» (abajo) |
 | Qué toca | Nada en producción. El HTML de `cuidatuperroviejo.com` se modifica **solo en tu navegador**. Todo `cuidatuperroviejo.com/api/*` y `*cloudflareinsights.com*` se cortan |
 
-> **No pulses anuncios.** Ni en el ensayo ni en la prueba real. Pulsa solo lo que pide la lista.
+> **No pulses anuncios** y **no envíes ningún formulario** (contacto, valoraciones, asistente), ni en el ensayo ni en la prueba real. Pulsa solo lo que pide la lista.
 
 ## Antes de empezar
 
@@ -36,9 +36,13 @@
 
 ## Vía A · Playwright (recomendada)
 
-Hace todo solo: inserta las piezas, sirve los archivos `/_astro/` del PR desde `dist/`, corta `/api/*` y Cloudflare Insights, anota cada `POST /api/consentimiento` cortado y **crea a mano** la cookie `ctpv_consent` que habría emitido el endpoint. Registra, sin valores de cookies ni cadenas TC, los eventos de `__tcfapi` (con el `eventStatus` de la primera llamada de cada página), las `/pagead/ads` (`npa`, `gdpr` y si llevan `gdpr_consent`), las peticiones a `fundingchoicesmessages.google.com` y los nombres de las cookies.
+Hace todo solo: inserta las piezas, sirve los archivos `/_astro/` del PR desde `dist/`, corta **toda** petición a `cuidatuperroviejo.com/api/*` (de cualquier tipo: navegaciones, formularios, `sendBeacon` y `fetch`, también tras una redirección) y a Cloudflare Insights, anota cada `POST /api/consentimiento` cortado y **crea a mano** la cookie `ctpv_consent` que habría emitido el endpoint. Registra, sin valores de cookies ni cadenas TC, los eventos de `__tcfapi` (con el `eventStatus` de la primera llamada de cada página), las `/pagead/ads` (`npa`, `gdpr` y si llevan `gdpr_consent`), las peticiones a `fundingchoicesmessages.google.com` y los nombres de las cookies.
 
-Todos los comandos son de **PowerShell** (Windows), desde la raíz del repo, uno por línea. Playwright no es dependencia del repo: se instala sin tocar `package.json` ni `package-lock.json`.
+Todos los comandos son de **PowerShell** (Windows), desde la raíz del repo, uno por línea.
+
+> **PowerShell 5.1:** si `npm` o `npx` fallan con un error de directiva de ejecución («la ejecución de scripts está deshabilitada en este sistema»), usa `npm.cmd` y `npx.cmd` en su lugar, o permite los scripts **solo en esa ventana** con `Set-ExecutionPolicy -Scope Process Bypass` (se deshace al cerrarla).
+
+El corte de `/api/*` de la vía A tiene su propia comprobación automática, contra un servidor local y sin producción: `node scripts/visitas/verificar-entorno-2b.mjs` (con la rama compilada). Playwright no es dependencia del repo: se instala sin tocar `package.json` ni `package-lock.json`.
 
 ```powershell
 npm install --no-save playwright@1.63.0
@@ -72,7 +76,7 @@ Para volver al de Playwright en la misma ventana: `Remove-Item Env:CHROME`.
    - **Automático:** cierra el editor y ejecuta `node scripts/visitas/fragmentos-entorno-2b.mjs --parchear "<carpeta de overrides>/cuidatuperroviejo.com/index.html"` (añade `--c1b etiqueta.html` para C1-B). Si dice que no encuentra el cargador o que ya hay una línea de pausa, **detente**.
    - **A mano:** pega `cabeza.html` justo **antes** de `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>` (sin tocar esa etiqueta), `pie.html` justo **después** de `<a href="/politica-de-cookies" …>Cookies</a>` y `cuerpo.html` justo **antes** de `</body>`. Guarda (Ctrl+S).
 6. Repite el paso 4 y 5 en cada página que vayas a visitar en la prueba (por ejemplo, `/herramientas`): cada URL tiene su propio archivo.
-7. Recarga. En **Network**, confirma que `visita` (`/api/visita`, enviado con `sendBeacon`) aparece **bloqueado** (rojo, *blocked:devtools*). **Si no aparece bloqueado, detén la prueba.**
+7. Recarga. En **Network**, confirma que `visita` (`/api/visita`, enviado con `sendBeacon`) aparece **bloqueado** (rojo, *blocked:devtools*). Durante toda la prueba, **cualquier** petición a `cuidatuperroviejo.com/api/*` (por ejemplo `geo`, `visita`, `consentimiento` o `csp-report`) debe salir así, bloqueada; escribe `api/` en el filtro de Network para verlas juntas. **Si alguna no aparece bloqueada, detén la prueba.** No envíes ningún formulario.
 8. Cuando el aviso o el puente intenten `POST /api/consentimiento`, sale bloqueado. Ábrelo en Network → *Payload* y anota el cuerpo. Crea a mano la cookie que habría emitido el endpoint: en **Application → Cookies → https://cuidatuperroviejo.com**, añade `ctpv_consent` con el valor `v2.m<0|1>.p<0|1>` (`m` = `medicion`, `p` = `publicidad` del cuerpo), *Path* `/`, *Secure* marcado, *SameSite* `Lax`, caducidad dentro de 395 días. No crees `ctpv_vid`.
 9. La Report-Only de producción no bloquea: los scripts en línea pegados solo generan informes, y esos informes van a `/api/csp-report`, que también está cortado.
 10. Para los eventos de `__tcfapi` (C8), pega esto en la consola **después** de que cargue la página y antes de responder; anota lo que imprime:

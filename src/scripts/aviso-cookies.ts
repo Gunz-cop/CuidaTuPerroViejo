@@ -1,7 +1,7 @@
 import { leerEleccion } from '../lib/visitas/consentimiento-cookie';
 
 /**
- * Aviso de cookies propio (SDD 1.2.3 §9.2 y §9.6). Responde con `POST /api/consentimiento`:
+ * Aviso de cookies propio (SDD 1.2.4 §9.2 y §9.6). Responde con `POST /api/consentimiento`:
  * solo lee `ctpv_consent`, no escribe cookies desde JavaScript y no usa `localStorage` ni
  * `sessionStorage`. Si la llamada falla, el aviso sigue visible con un mensaje y los botones
  * activos; la navegación no se bloquea (I-5).

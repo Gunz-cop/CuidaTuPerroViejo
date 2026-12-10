@@ -24,9 +24,9 @@
 // Pulsa solo lo que pide la lista de comprobación. NO PULSES ANUNCIOS.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { insertar, piezasDelBuild, VERSION } from './entorno-2b-comun.mjs';
+import { configurarEntorno, esApiDelSitio, piezasDelBuild, VERSION } from './entorno-2b-comun.mjs';
 
 const { chromium } = process.env.PLAYWRIGHT_CORE
   ? await import(pathToFileURL(process.env.PLAYWRIGHT_CORE).href)
@@ -96,63 +96,9 @@ const context = await browser.newContext({ locale: 'es-ES' });
 await context.exposeBinding('__ctpvRegistro', (_fuente, tipo, datos) => anotar(tipo, datos));
 await context.addInitScript(vigilarCmp);
 
-// 1. Cortes: todo /api/* del sitio y Cloudflare Insights.
-await context.route((u) => u.hostname === HOST && u.pathname.startsWith('/api/'), async (route) => {
-  const r = route.request();
-  const { pathname } = new URL(r.url());
-  if (pathname === '/api/consentimiento' && r.method() === 'POST') {
-    let cuerpo = null;
-    try { cuerpo = JSON.parse(r.postData() ?? 'null'); } catch {}
-    anotar('consentimiento-cortado', { cuerpo });
-    if (cuerpo && typeof cuerpo.medicion === 'boolean' && typeof cuerpo.publicidad === 'boolean') {
-      const valor = `v${VERSION}.m${cuerpo.medicion ? 1 : 0}.p${cuerpo.publicidad ? 1 : 0}`;
-      await context.addCookies([{ name: 'ctpv_consent', value: valor, domain: HOST, path: '/', secure: true, sameSite: 'Lax', expires: Math.floor(Date.now() / 1000) + 34128000 }]);
-      anotar('cookie-creada-a-mano', { valor });
-    }
-  } else anotar('api-cortada', { ruta: pathname, metodo: r.method() });
-  return route.abort('blockedbyclient');
-});
-await context.route(/cloudflareinsights\.com/, (route) => { anotar('cloudflareinsights-cortado'); return route.abort('blockedbyclient'); });
-
-// 2. /_astro/ del PR desde dist/; 3. documentos HTML con las piezas insertadas.
-await context.route((u) => u.hostname === HOST, async (route) => {
-  const r = route.request();
-  const u = new URL(r.url());
-  const nombre = u.pathname.startsWith('/_astro/') ? u.pathname.slice('/_astro/'.length) : null;
-  if (nombre && piezas.astro.has(nombre)) {
-    const tipo = nombre.endsWith('.css') ? 'text/css' : 'text/javascript';
-    return route.fulfill({ status: 200, contentType: tipo, body: readFileSync(join(DIST, '_astro', nombre)) });
-  }
-  if (r.resourceType() !== 'document') return route.fallback();
-  let respuesta;
-  try {
-    respuesta = await route.fetch();
-  } catch (error) {
-    anotar('documento-error', { pagina: u.pathname, error: String(error.message).slice(0, 200) });
-    return route.abort();
-  }
-  const tipo = respuesta.headers()['content-type'] ?? '';
-  if (!tipo.includes('text/html')) {
-    anotar('documento-sin-html', { pagina: u.pathname, estado: respuesta.status() });
-    return route.fulfill({ response: respuesta });
-  }
-  const original = await respuesta.text();
-  let html;
-  try {
-    html = insertar(original, {
-      piezas,
-      estilos: `<link rel="stylesheet" href="${piezas.css}">`,
-      scripts: `<script type="module" src="/_astro/${piezas.avisoJs}"></script><script type="module" src="/_astro/${piezas.puenteJs}"></script>`,
-      etiquetaC1B,
-    });
-  } catch (error) {
-    anotar('DETENER', { motivo: String(error.message), pagina: u.pathname });
-    console.error('\nDETENER LA PRUEBA:', error.message);
-    return route.fulfill({ response: respuesta, body: original });
-  }
-  anotar('documento-modificado', { pagina: u.pathname });
-  return route.fulfill({ response: respuesta, body: html });
-});
+// Cortes y piezas del PR, con UNA sola ruta que corta /api/* (de cualquier tipo, también
+// navegaciones y formularios) y Cloudflare Insights antes de hacer nada más (verificación X-I1).
+await configurarEntorno(context, { host: HOST, dist: DIST, piezas, etiquetaC1B, anotar });
 
 // Registro de red: /pagead/ads, CMP, /api/visita bloqueado y Set-Cookie (solo nombres).
 context.on('request', (r) => {
@@ -166,7 +112,7 @@ context.on('requestfailed', (r) => {
 });
 context.on('requestfinished', (r) => {
   const u = new URL(r.url());
-  if (u.hostname === HOST && u.pathname.startsWith('/api/')) {
+  if (esApiDelSitio(u, HOST)) {
     anotar('DETENER', { motivo: `una petición a ${u.pathname} llegó a producción` });
     console.error('\nDETENER LA PRUEBA: una petición a /api/* no se cortó.');
   }
