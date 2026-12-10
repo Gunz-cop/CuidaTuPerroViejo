@@ -424,7 +424,7 @@ Vinculante desde la SDD 1.2. Aplica la decisión P13 del propietario y la verifi
 
 - En el EEE, el Reino Unido y Suiza responde el mensaje europeo de Google. Quien lo rechaza recibe los anuncios limitados que Google sirve sin consentimiento, si Google los sirve: los condiciona a la transparencia de los fines especiales y de Google como proveedor, y quien además se opone al interés legítimo puede no recibir ninguno (<https://support.google.com/admanager/answer/9882911>).
 - En el resto, responde el aviso propio. Quien lo rechaza recibe anuncios no personalizados (`requestNonPersonalizedAds=1`).
-- Con GPC, o mientras el lector no responde, el cargador está en el HTML con las peticiones de anuncio pausadas. Una respuesta explícita prevalece sobre GPC, también para los anuncios (§6, paso 1; interpretación de P13 en `decisiones.md`).
+- Con GPC, o mientras el lector no responde, el cargador está en el HTML con las peticiones de anuncio pausadas. Una respuesta explícita prevalece sobre GPC, también para los anuncios (§6, paso 1; interpretación de P13 ratificada el 2026-12-10, `decisiones.md`).
 
 **Piezas.**
 
@@ -566,7 +566,7 @@ No se publica ningún otro tipo de mensaje (estados de EE. UU., IDFA ni bloqueo 
 - `AVISO_COOKIES_DESDE` vuelve a `null`: el panel oculta las personas medidas durante la 2b hasta el siguiente intento.
 - «Preferencias» y el endpoint desaparecen (404). Quien tenga `ctpv_vid` no puede retirarla desde el sitio, pero el endpoint de visitas la ignora (§7, paso 8) y caduca sola. Las políticas revertidas lo declaran.
 
-Estas tres reglas son una interpretación de P12 pendiente de ratificar (`decisiones.md`).
+Estas tres reglas son una interpretación de P12, ratificada por el propietario el 2026-12-10 (`decisiones.md`).
 
 **Entorno de prueba antes del merge.** La 2b sin fusionar no está publicada en ningún dominio, y el mensaje de Google se configura por sitio. Por eso las condiciones que necesitan la CMP se prueban sobre **producción, modificada solo en el navegador de quien prueba**. Es una variante de la técnica de V-F1, que se hizo sobre `localhost`:
 
@@ -602,7 +602,7 @@ Quién y cómo:
    - **C4:** `requestNonPersonalizedAds=1` y `pauseAdRequests=0`, asignados después de que cargue el cargador, producen una sola `/pagead/ads` con `npa=1`. La sesión implementadora, sobre una compilación local, como en V-F1;
    - **C5:** la pausa sigue deteniendo `/pagead/ads` con la versión del cargador del día (V-F1, escenario 1). Igual que C4.
 5. Las políticas de §9.5 en el mismo PR.
-6. Las interpretaciones de P12 y P13 ratificadas por el propietario (`decisiones.md`).
+6. Las interpretaciones de P12 y P13 ratificadas por el propietario (`decisiones.md`). Hecho el 2026-12-10.
 7. Auditoría independiente del PR y autorización del propietario.
 
 Si el plazo de 30 días de P12 vence antes de cumplirlos, el propietario vuelve a decidir (§9.1).

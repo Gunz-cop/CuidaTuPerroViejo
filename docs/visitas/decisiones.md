@@ -34,9 +34,9 @@ Todas se aceptaron tal como se recomendaron en el plan v2.
 - **Sobre P2, con P13.** Quien rechaza la publicidad fuera del EEE puede recibir cookies técnicas de Google con los anuncios no personalizados. Las cookies del contador siguen la regla de P2 sin cambios. No necesita ratificación aparte: lo dice el propio texto de P13 («esos anuncios usan cookies técnicas de Google»).
 - **Sobre P3.** En el modo de rechazo, el aviso único pide solo la medición, porque no hay código de anuncios. Cuando el cargador vuelva, se volverá a preguntar incluyendo la publicidad (SDD §9.7).
 
-### Interpretaciones del dueño de la SDD pendientes de ratificar (SDD 1.2.2)
+### Interpretaciones del dueño de la SDD sobre P12 y P13, ratificadas por el propietario (2026-12-10)
 
-Hasta que el propietario las ratifique, la fase 2b no se encarga ni se fusiona (SDD §9.6, requisito 6): cambian filas de la tabla de estados y el retroceso.
+Requisito 6 de la SDD §9.6. El propietario respondió «Sí» a las dos.
 
 - **Sobre P13 y GPC.** P13 dice que con GPC las peticiones de anuncio quedan pausadas. La SDD entiende que una respuesta explícita del lector prevalece sobre GPC también para los anuncios, como ya hacía con la medición (§6, paso 1). En el EEE, una cadena TC guardada cuenta como respuesta explícita: con GPC y sin `ctpv_consent`, los anuncios se reanudan según esa cadena y no se vuelve a preguntar de forma automática. Para la medición no cuenta: esa vista se registra como `'g'` hasta que el lector pulse «Preferencias» (asimetría aceptada).
 - **Sobre P12 y el retroceso.** Si la 2b se revierte, el sitio vuelve al modo `null`: fuera del EEE, quien rechazó o envía GPC vuelve a recibir anuncios personalizados. El plazo de 30 días de P12 sigue contando desde la aprobación y no se reinicia. Si ya venció, el propietario decide entre volver a intentar la 2b o retirar el cargador (PR B).
