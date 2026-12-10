@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.2.3** (2026-12-10) |
+| Versión | **1.2.4** (2026-12-10) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P14 del propietario y T1–T12 técnicas) |
@@ -458,7 +458,7 @@ Vinculante desde la SDD 1.2. Aplica la decisión P13 del propietario y la verifi
 - **Plazo de 5 s** desde que arranca el puente. Si no hay región, la página sigue «sin región» y se muestra el aviso propio (tabla). Es el caso de un bloqueador que corta `fundingchoicesmessages.google.com`.
 - **La región manda aunque llegue tarde.** Si llega después del plazo, el puente aplica su fila como si hubiera llegado a tiempo:
   - con `false`, el aviso propio, visible o ya respondido, es el que toca;
-  - con `true` y el aviso propio sin responder, lo oculta;
+  - con `true` y el aviso propio sin responder, lo oculta. Puede hacerlo directamente sobre `#aviso-cookies` (atributo `hidden`), fuera de los dos eventos del DOM, porque ocultar no cambia ninguna elección;
   - con `true` y el aviso propio ya respondido, el lector puede ver también el mensaje de Google. Es un caso límite, aceptado y declarado en las políticas.
 
 **Estados.** «Cookie vigente» es una `ctpv_consent` válida con la versión actual (§6, paso 1). «Reanudar» es asignar `pauseAdRequests=0`. «No personalizados» es asignar `requestNonPersonalizedAds=1` y, en la misma tarea, `pauseAdRequests=0` (**condición C4**).
@@ -495,7 +495,7 @@ Vinculante desde la SDD 1.2. Aplica la decisión P13 del propietario y la verifi
 - **Cuerpo en el EEE:** `{v:1, medicion, publicidad}`, con:
   - `medicion` = consentimiento a las finalidades 1, 8 y 9 en `publisher.consents` («uso propio de datos», con la base jurídica «consentimiento», **condición C3**);
   - `publicidad` = `purpose.consents[1]` y `vendor.consents[755]` (Google).
-- **Si el `POST` falla en el EEE,** el puente lo reintenta una vez a los 3 s. Si vuelve a fallar, no muestra nada: el mensaje de Google ya se cerró. En la página siguiente, la CMP repite `useractioncomplete` (y se guarda, por la regla de arriba) o da `tcloaded` sin cookie (y se vuelve a preguntar, o se reanuda con GPC). Las dos salidas se aceptan.
+- **Si el `POST` falla en el EEE** (red, error o tiempo de espera de 10 s, como en §9.2), el puente lo reintenta una vez a los 3 s. Si vuelve a fallar, no muestra nada: el mensaje de Google ya se cerró. En la página siguiente, la CMP repite `useractioncomplete` (y se guarda, por la regla de arriba) o da `tcloaded` sin cookie (y se vuelve a preguntar, o se reanuda con GPC). Las dos salidas se aceptan.
 
 **Otras reglas.**
 
@@ -578,7 +578,7 @@ Estas reglas aplican la interpretación de P12 ratificada por el propietario el 
 
 **Entorno de prueba antes del merge.** La 2b sin fusionar no está publicada en ningún dominio, y el mensaje de Google se configura por sitio. Por eso las condiciones que necesitan la CMP se prueban sobre **producción, modificada solo en el navegador de quien prueba**. Es una variante de la técnica de V-F1, que se hizo sobre `localhost`:
 
-- se intercepta el documento HTML de `cuidatuperroviejo.com` y se insertan, antes de la etiqueta del cargador, la línea de pausa, el HTML del aviso, el botón «Preferencias de cookies» del pie y los scripts compilados del PR (puente y aviso). Para C1-B, también la etiqueta de la cuenta;
+- se intercepta el documento HTML de `cuidatuperroviejo.com` y se inserta la línea de pausa **justo antes** de la etiqueta del cargador. El HTML del aviso, el botón «Preferencias de cookies» y la hoja de estilos del PR van donde los pone la compilación del PR (el aviso y el botón, en `<body>`), con los scripts compilados del PR (puente y aviso). Para C1-B, también la etiqueta de la cuenta;
 - los archivos `/_astro/` del PR no existen en producción (404). Por eso:
   - Playwright los sirve desde el `dist/` del PR con `route.fulfill`;
   - con las DevTools, su contenido compilado se pega **en línea** en el HTML sustituido. La Report-Only no bloquea; solo informa, y esos informes también se cortan;
@@ -779,3 +779,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.2.1 | 2026-12-09 | Auditoría de la 1.2 (`auditorias/2026-12-09-auditoria-sdd-v1.2.md`, NO APTO con tres bloqueantes acotados). B1: región con `CONSENT_API_READY`, `ping` y `addEventListener`, no con `CONSENT_DATA_READY`. B2/C1: con `tcloaded` sin cookie y sin GPC, pausa hasta el `useractioncomplete` que provoca `showRevocationMessage()`. B3: entorno de prueba sobre producción modificada solo en el navegador, con conexión del EEE. F1: región tardía, reglas del `POST` y reintento. F2: retroceso y plazo de P12. F3: variante C1-B (`CMP_ETIQUETA_PROPIA`). F4: coste, cookies de la CMP y anuncio ancla, declarados. C2 y F2 como interpretaciones de P13 y P12 pendientes de ratificar. I1: base jurídica «consentimiento» y cuatro opciones de la cuenta. I2: condiciones C6–C8. I3: el puente atiende «Preferencias» y eventos del DOM. I4: siguiente número de versión no usado. I5: cuatro valores por versión. N1, N2, N3, N4 y N8 |
 | 1.2.2 | 2026-12-09 | Verificación de la 1.2.1 (`auditorias/2026-12-09-verificacion-sdd-v1.2.1.md`, APTO con observaciones y un bloqueante para la fusión). X-B1, X-C1, X-I3 y X-I4: entorno de prueba con todo `/api/*` y `cloudflareinsights.com` bloqueados, cookie creada a mano y puente en C6. X-F1: nueva escucha tras `showRevocationMessage()` y condición C9. X-F2 y X-N7: C1-B es la etiqueta de recuperación de bloqueo de anuncios, con su efecto declarado y sin URL fija. X-C2: con C1-B se repiten todas las condiciones de la CMP. X-C3: §9.1 remite a las cuatro opciones. X-C4: `3` en un segundo intento. X-I2: asimetría con GPC declarada. X-N1: versión `2.2`. X-N2: vista previa `?fc=alwaysshow`. X-N3, X-N4, X-N5 y X-N6 |
 | 1.2.3 | 2026-12-10 | Interpretaciones de P12 y P13 ratificadas por el propietario. Verificación de la 1.2.2 (`auditorias/2026-12-10-verificacion-sdd-v1.2.2.md`, APTO con observaciones). Y-F1: nueva escucha cuando cambia `window.__tcfapi`, sin `POST` repetido por `tcString` y una sola revocación automática por página. Y-F2: la vista previa `?fc=alwaysshow` solo para ensayar. Y-C1: el entorno inserta «Preferencias» y sirve los scripts compilados. Y-C2: reintento visible en C8. Y-C3: frase de las políticas en el PR de retroceso. Y-N1 a Y-N5 |
+| 1.2.4 | 2026-12-10 | Auditoría del PR #216 (`auditorias/2026-12-10-auditoria-pr-216-fase-2b.md`, APTO con observaciones). I2: con la región tardía `true`, el puente puede ocultar `#aviso-cookies` directamente. I3: en el entorno de prueba, solo la línea de pausa va justo antes del cargador; el aviso y el botón, donde los pone la compilación. N1: el `POST` del puente tiene el mismo plazo de 10 s que el aviso |
