@@ -66,7 +66,7 @@ const puerto = servidor.address().port;
 const SITIO = `http://localhost:${puerto}`;
 
 const registro = [];
-const browser = await chromium.launch({ args: ['--disable-blink-features=AutomationControlled', `--host-resolver-rules=MAP www.localhost 127.0.0.1`] });
+const browser = await chromium.launch({ args: ['--disable-blink-features=AutomationControlled'] });
 const context = await browser.newContext();
 await configurarEntorno(context, { host: 'localhost', dist: DIST, piezas, anotar: (tipo, datos = {}) => registro.push({ tipo, ...datos }) });
 const page = await context.newPage();
@@ -102,14 +102,27 @@ await intentar(() => Promise.all([
 // la página de error del envío cortado.
 const page2 = await context.newPage();
 await page2.goto(`${SITIO}/`);
-await page2.evaluate(async (www) => {
+await page2.evaluate(async () => {
   navigator.sendBeacon('/api/visita', JSON.stringify({ v: 1, r: '/', ref: '', c: 'n' }));
-  for (const [url, init] of [['/api/geo', {}], ['/api/consentimiento', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"v":1,"medicion":true,"publicidad":true}' }], ['/api/assistant', { method: 'POST', body: '{}' }], [`${www}/api/visita`, { method: 'POST', body: '{}', mode: 'no-cors' }]]) {
+  for (const [url, init] of [['/api/geo', {}], ['/api/consentimiento', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"v":1,"medicion":true,"publicidad":true}' }], ['/api/assistant', { method: 'POST', body: '{}' }]]) {
     try { await fetch(url, init); } catch {}
   }
   try { await fetch('https://static.cloudflareinsights.com/beacon.min.js', { mode: 'no-cors' }); } catch {}
-}, `http://www.localhost:${puerto}`);
+});
 await page2.waitForTimeout(1500);
+
+// 5. El host con www.: una página servida en www.localhost (que sin el corte de www. llegaría al
+// servidor) navega a /api/* y lanza sendBeacon y fetch del mismo origen.
+const WWW = `http://www.localhost:${puerto}`;
+const paginaWww = await context.newPage();
+await paginaWww.goto(`${WWW}/politica-de-cookies`);
+await paginaWww.evaluate(async () => {
+  navigator.sendBeacon('/api/visita', '{}');
+  try { await fetch('/api/consentimiento', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); } catch {}
+});
+await paginaWww.waitForTimeout(1500);
+await intentar(() => paginaWww.goto(`${WWW}/api/visita`));
+await paginaWww.waitForTimeout(500);
 
 assert.deepEqual(llegadas, [], `peticiones que llegaron al servidor: ${JSON.stringify(llegadas)}`);
 const cortadas = registro.filter((e) => e.tipo === 'api-cortada' || e.tipo === 'consentimiento-cortado');
@@ -119,6 +132,7 @@ assert.ok(registro.some((e) => e.tipo === 'api-cortada' && e.ruta === '/api/visi
 assert.ok(registro.some((e) => e.tipo === 'api-cortada' && e.ruta === '/api/contact' && e.metodo === 'POST'), 'formulario POST /api/contact cortado');
 assert.ok(registro.some((e) => e.tipo === 'consentimiento-cortado'), 'POST /api/consentimiento cortado y anotado');
 assert.ok(registro.some((e) => e.tipo === 'cloudflareinsights-cortado'), 'cloudflareinsights cortado');
+assert.ok(llegadas.length === 0 && registro.filter((e) => e.tipo === 'api-cortada' && e.ruta === '/api/visita').length >= 4, 'los cortes de www. también se anotan');
 ok(`ninguna petición a /api/* llegó al servidor local (0 llegadas; ${cortadas.length} cortadas): navegación (también en mayúsculas), redirección del servidor, formulario de /contacto, sendBeacon, fetch GET y POST y host con www.; cloudflareinsights.com cortado`);
 
 await browser.close();

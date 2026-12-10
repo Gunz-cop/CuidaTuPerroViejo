@@ -144,6 +144,13 @@ Verificación: `docs/visitas/auditorias/2026-12-10-verificacion-pr-216-fase-2b.m
 
 Tras las correcciones: build correcto; `npm run check` 0 errores; `npm test` **367 de 367**; pruebas sobre `dist/` 27 de 27; `types:worker` sin diferencias. Los 10 recorridos en navegador pasan, con el puente en **2455 bytes** con sus imports. El ensayo del script del propietario contra la copia local (`CTPV_ENSAYO=1`) sigue funcionando: documentos modificados, `/api/visita`, `/api/geo` y el consentimiento cortados, y la cookie `v2.m0.p0` creada a mano.
 
+## Retoques de la segunda verificación del PR #216
+
+Verificación: `docs/visitas/auditorias/2026-12-10-verificacion-2-pr-216-fase-2b.md`, **APTO con observaciones**. X-I1 y X-N1 a X-N3, resueltos.
+
+- **Y-N1.** La guía y el cuerpo del PR matizan que el corte tras una redirección solo vale para **documentos**. Si el servidor redirigiera un `fetch`, un `sendBeacon` o una imagen hacia `/api/*`, el destino no se cortaría: Playwright no intercepta la petición a la que lleva ese 3xx. Producción no tiene ninguna redirección así.
+- **Y-N2.** En `verificar-entorno-2b.mjs`, el caso `www.` ya no usa un `fetch` entre orígenes, que fallaba en el navegador antes de salir y por eso no detectaba nada. Ahora una página servida en `www.localhost` (que se resuelve al mismo servidor local) lanza `sendBeacon`, `fetch` y una navegación a `/api/*`. Resultado: 0 llegadas (22 cortadas). **Mutación:** sin el corte de `www.` en `esApiDelSitio`, la comprobación falla porque llegan 4 peticiones (`POST /api/visita` ×2, `POST /api/consentimiento` y `GET /api/visita`).
+
 ## Sin verificar hasta la aprobación
 
 - **C1, C2, C3, C6, C7, C8, C9 y C1-B**: necesitan la aprobación, el mensaje europeo publicado y conexiones reales del EEE, el Reino Unido y Suiza (o de Costa Rica para C2). Los hace el propietario con la guía.
