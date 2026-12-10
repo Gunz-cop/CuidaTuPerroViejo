@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.2.2** (2026-12-09) |
+| Versión | **1.2.3** (2026-12-10) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P14 del propietario y T1–T12 técnicas) |
@@ -482,7 +482,15 @@ Vinculante desde la SDD 1.2. Aplica la decisión P13 del propietario y la verifi
 
 - **Aviso propio:** al pulsar un botón, como en §9.2.
 - **EEE:** con un `useractioncomplete`, solo si en esa página el puente vio antes un `cmpuishown`, si llamó a `showRevocationMessage()` o si no hay cookie vigente. Así, un `useractioncomplete` que la CMP repita al registrarse no renueva una cookie vigente (P4, «No se renueva sola»). En cambio, la respuesta dada en una página cuyo `POST` falló se guarda en la siguiente.
-- **Tras `showRevocationMessage()`** (automático o desde «Preferencias»): Google recarga su script (fc-api-docs) y no consta que la escucha anterior sobreviva. El puente encola en `googlefc.callbackQueue`, con `CONSENT_API_READY`, un nuevo `addEventListener`. No registra dos escuchas activas a la vez: retira la anterior con `removeEventListener` si sigue viva. El siguiente `useractioncomplete` se guarda aunque haya cookie vigente, para que una retirada desde «Preferencias» llegue al endpoint (P2, §9.2) (**condición C9**).
+- **Tras `showRevocationMessage()`** (automático o desde «Preferencias»), Google recarga su script (fc-api-docs). No consta que la escucha anterior sobreviva. Encolar con `CONSENT_API_READY` no basta, porque con la API ya lista la función se ejecuta al momento, antes de la recarga. Por eso:
+  - el puente guarda la función `window.__tcfapi` vigente al llamar;
+  - comprueba cada 250 ms, durante 10 s como máximo, si `window.__tcfapi` es otra función, y entonces registra un `addEventListener` nuevo;
+  - mientras tanto conserva la escucha anterior: si sigue viva, sus eventos valen igual;
+  - una misma respuesta solo produce un `POST` por página, aunque llegue por las dos escuchas: no repite el `POST` si el `tcString` coincide con el del último `POST` de esa página;
+  - el siguiente `useractioncomplete` se guarda aunque haya cookie vigente, para que una retirada desde «Preferencias» llegue al endpoint (P2, §9.2);
+  - la llamada **automática** a `showRevocationMessage()` se hace como mucho una vez por página.
+
+  Todo ello es **condición C9**.
 - **Nunca** con `tcloaded` ni con `cmpuishown`.
 - **Cuerpo en el EEE:** `{v:1, medicion, publicidad}`, con:
   - `medicion` = consentimiento a las finalidades 1, 8 y 9 en `publisher.consents` («uso propio de datos», con la base jurídica «consentimiento», **condición C3**);
@@ -555,7 +563,7 @@ No se publica ningún otro tipo de mensaje (estados de EE. UU., IDFA ni bloqueo 
 **H9.** La 2b cambia H9, su prueba y el registro de seguridad en el mismo PR. La prueba, sobre `dist/`, comprueba:
 
 - que cada HTML contiene exactamente una etiqueta del cargador, idéntica a la de `main`, precedida exactamente por la línea de pausa;
-- con `CMP_ETIQUETA_PROPIA`, la etiqueta de la CMP en su sitio;
+- con `CMP_ETIQUETA_PROPIA`, la etiqueta de recuperación de bloqueo de anuncios en su sitio;
 - que la cabecera Report-Only **está** en el build (si se omite por superar los 2000 caracteres, la prueba falla) y lleva el hash de la línea de pausa.
 
 **Retroceso.** Si tras el despliegue falla el mensaje en el EEE o desaparecen los anuncios fuera, se revierte el PR de la 2b con autorización del propietario, y se vuelve al modo `null`. Efectos:
@@ -563,17 +571,20 @@ No se publica ningún otro tipo de mensaje (estados de EE. UU., IDFA ni bloqueo 
 - **Fuera del EEE**, quien rechazó o envía GPC vuelve a recibir anuncios personalizados. Es la situación de P12.
 - **El plazo de 30 días de P12** sigue contando desde el día de la aprobación; el retroceso no lo reinicia.
 - Si al revertir ya han pasado los 30 días, se revierte igual, pero el propietario decide en ese momento entre volver a intentar la 2b o retirar el cargador (PR B, modo `'propio'`).
-- `AVISO_COOKIES_DESDE` vuelve a `null`: el panel oculta las personas medidas durante la 2b hasta el siguiente intento.
-- «Preferencias» y el endpoint desaparecen (404). Quien tenga `ctpv_vid` no puede retirarla desde el sitio, pero el endpoint de visitas la ignora (§7, paso 8) y caduca sola. Las políticas revertidas lo declaran.
+- `AVISO_COOKIES_DESDE` vuelve a `null`: el panel oculta las personas medidas durante la 2b. Un segundo intento fija una fecha nueva, así que esas personas siguen ocultas en el panel; se acepta.
+- «Preferencias» y el endpoint desaparecen (404). Quien tenga `ctpv_vid` no puede retirarla desde el sitio, pero el endpoint de visitas la ignora (§7, paso 8) y caduca sola. El PR de retroceso, además de revertir la 2b, añade una frase a las políticas que lo declara. El modo sigue siendo `null`.
 
-Estas tres reglas son una interpretación de P12, ratificada por el propietario el 2026-12-10 (`decisiones.md`).
+Estas reglas aplican la interpretación de P12 ratificada por el propietario el 2026-12-10 (`decisiones.md`).
 
 **Entorno de prueba antes del merge.** La 2b sin fusionar no está publicada en ningún dominio, y el mensaje de Google se configura por sitio. Por eso las condiciones que necesitan la CMP se prueban sobre **producción, modificada solo en el navegador de quien prueba**. Es una variante de la técnica de V-F1, que se hizo sobre `localhost`:
 
-- se intercepta el documento HTML de `cuidatuperroviejo.com` y se insertan la línea de pausa, el puente compilado del PR y el HTML del aviso, antes de la etiqueta del cargador. Para C1-B, también la etiqueta de la cuenta;
+- se intercepta el documento HTML de `cuidatuperroviejo.com` y se insertan, antes de la etiqueta del cargador, la línea de pausa, el HTML del aviso, el botón «Preferencias de cookies» del pie y los scripts compilados del PR (puente y aviso). Para C1-B, también la etiqueta de la cuenta;
+- los archivos `/_astro/` del PR no existen en producción (404). Por eso:
+  - Playwright los sirve desde el `dist/` del PR con `route.fulfill`;
+  - con las DevTools, su contenido compilado se pega **en línea** en el HTML sustituido. La Report-Only no bloquea; solo informa, y esos informes también se cortan;
 - no se despliega nada;
-- se bloquean **todas** las peticiones a `cuidatuperroviejo.com/api/*` (contador, consentimiento, informes CSP y asistente) y las de `cloudflareinsights.com`. En las DevTools de Chrome, con «Network request blocking»;
-- cuando el puente o el aviso intentan `POST /api/consentimiento`, quien prueba anota el cuerpo bloqueado y crea a mano la cookie que habría emitido el endpoint: `ctpv_consent=v2.m<0|1>.p<0|1>`, con los atributos de §9.3. Es posible porque no es `HttpOnly`. Así C8 y las filas con cookie vigente se pueden comprobar sin escribir en producción.
+- se bloquean **todas** las peticiones que encajan con `cuidatuperroviejo.com/api/*` (contador, consentimiento, informes CSP y asistente) y con `*cloudflareinsights.com*`. En las DevTools de Chrome, con «Network request blocking» y esos dos patrones. La lista de comprobación pide confirmar en el panel «Network» que `/api/visita`, enviado con `sendBeacon`, aparece como bloqueado. Si no lo está, se detiene la prueba;
+- cuando el puente o el aviso intentan `POST /api/consentimiento`, quien prueba anota el cuerpo bloqueado y crea a mano la cookie que habría emitido el endpoint: `ctpv_consent=v<CONSENTIMIENTO_VERSION del PR>.m<0|1>.p<0|1>`, con los atributos de §9.3. Es posible porque no es `HttpOnly`. Así C8 y las filas con cookie vigente se pueden comprobar sin escribir en producción.
 
 La sesión implementadora entrega en el PR:
 
@@ -583,8 +594,8 @@ La sesión implementadora entrega en el PR:
 Quién y cómo:
 
 - El propietario la ejecuta sin pulsar anuncios. Requiere el mensaje publicado, es decir, la aprobación y el punto 2 de los requisitos.
-- Para C1, C3, C8 y C9 puede usar la vista previa de Google, añadiendo `?fc=alwaysshow&fctype=gdpr` a la URL, que muestra el mensaje europeo sin VPN (<https://support.google.com/adsense/answer/10924669>).
-- C6 y C7 necesitan una conexión real del EEE, del Reino Unido y de Suiza (VPN).
+- La vista previa de Google (`?fc=alwaysshow&fctype=gdpr`, <https://support.google.com/adsense/answer/10924669>) muestra el mensaje sin tener en cuenta la región. Sirve **solo para ensayar** la lista y revisar el diseño del mensaje, nunca para dar por cumplida una condición: podría aprobar C1 en falso.
+- C1, C3, C6, C7, C8 y C9 necesitan una conexión real del EEE, y C7 también del Reino Unido y de Suiza (VPN).
 
 **Requisitos para fusionar la 2b:**
 
@@ -595,8 +606,8 @@ Quién y cómo:
    - **C3:** `showRevocationMessage()` se abre encolado tras `tcloaded`, y `useractioncomplete` trae `publisher.consents` con 1, 8 y 9 cuando se acepta;
    - **C6:** con el puente insertado, tras un rechazo en el mensaje de Google, las peticiones se reanudan y `/pagead/ads` lleva `gdpr=1` y `gdpr_consent`;
    - **C7:** `gdprApplies: true` en el EEE, el Reino Unido y Suiza;
-   - **C8:** el recorrido completo. Primera visita → mensaje → respuesta → un solo `POST` → la página siguiente da `tcloaded`, sin `POST` y sin volver a preguntar. Se anota qué `eventStatus` trae la primera llamada de `addEventListener` en cada página. Si alguna vez es `useractioncomplete` sin cookie vigente, el puente renovaría una cookie caducada sin preguntar (P4): se informa al dueño de la SDD antes del merge;
-   - **C9:** los dos recorridos de `showRevocationMessage()`. (a) Automático: con `tcloaded` sin cookie, el mensaje vuelve, se responde y sale un `POST`. (b) «Preferencias» con cookie vigente `m1`: se retira la medición y sale un `POST` con `medicion:false`.
+   - **C8:** el recorrido completo. Primera visita → mensaje → respuesta → un solo `POST` por respuesta (en el entorno de prueba, el endpoint está bloqueado: se ven el intento y su reintento a los 3 s, con el mismo cuerpo) → la página siguiente da `tcloaded`, sin `POST` y sin volver a preguntar. Se anota qué `eventStatus` trae la primera llamada de `addEventListener` en cada página. Si alguna vez es `useractioncomplete` sin cookie vigente, el puente renovaría una cookie caducada sin preguntar (P4): se informa al dueño de la SDD antes del merge;
+   - **C9:** los dos recorridos de `showRevocationMessage()`. (a) Automático: con `tcloaded` sin cookie, el mensaje vuelve una sola vez, se responde y sale un `POST`, también tras la recarga del script de Google. (b) «Preferencias» con cookie vigente `m1`: se retira la medición y sale un `POST` con `medicion:false`.
 4. Condiciones fuera del EEE:
    - **C2:** la CMP carga con la línea de pausa y responde `gdprApplies: false` antes del plazo. Se registran sus cookies y su almacenamiento. Necesita el mensaje publicado: la hace el propietario con su conexión de Costa Rica sobre el mismo entorno de prueba, o una sesión con navegador;
    - **C4:** `requestNonPersonalizedAds=1` y `pauseAdRequests=0`, asignados después de que cargue el cargador, producen una sola `/pagead/ads` con `npa=1`. La sesión implementadora, sobre una compilación local, como en V-F1;
@@ -767,3 +778,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.2 | 2026-12-09 | Decisión P13 del propietario (sin muro de cookies, anuncios limitados en el EEE, no personalizados fuera para quien rechaza, cargador pausado con GPC o sin respuesta) y verificación V-F1 (`investigacion-adsense-vf1.md`). §9.6 pasa a ser vinculante: línea de pausa, región por `gdprApplies` con plazo de 5 s, tabla de estados, puente `puente-tcf.ts`, aviso con dos categorías, cookies de Google por situación, configuración de la cuenta, `CONSENTIMIENTO_VERSION = 2`, H9, retroceso y requisitos de fusión con las condiciones C1–C5. §9.1 (P12: mensaje publicado ya con la configuración definitiva), §9.3, §9.4, §9.5, §9.7, §4 y §13 ajustados |
 | 1.2.1 | 2026-12-09 | Auditoría de la 1.2 (`auditorias/2026-12-09-auditoria-sdd-v1.2.md`, NO APTO con tres bloqueantes acotados). B1: región con `CONSENT_API_READY`, `ping` y `addEventListener`, no con `CONSENT_DATA_READY`. B2/C1: con `tcloaded` sin cookie y sin GPC, pausa hasta el `useractioncomplete` que provoca `showRevocationMessage()`. B3: entorno de prueba sobre producción modificada solo en el navegador, con conexión del EEE. F1: región tardía, reglas del `POST` y reintento. F2: retroceso y plazo de P12. F3: variante C1-B (`CMP_ETIQUETA_PROPIA`). F4: coste, cookies de la CMP y anuncio ancla, declarados. C2 y F2 como interpretaciones de P13 y P12 pendientes de ratificar. I1: base jurídica «consentimiento» y cuatro opciones de la cuenta. I2: condiciones C6–C8. I3: el puente atiende «Preferencias» y eventos del DOM. I4: siguiente número de versión no usado. I5: cuatro valores por versión. N1, N2, N3, N4 y N8 |
 | 1.2.2 | 2026-12-09 | Verificación de la 1.2.1 (`auditorias/2026-12-09-verificacion-sdd-v1.2.1.md`, APTO con observaciones y un bloqueante para la fusión). X-B1, X-C1, X-I3 y X-I4: entorno de prueba con todo `/api/*` y `cloudflareinsights.com` bloqueados, cookie creada a mano y puente en C6. X-F1: nueva escucha tras `showRevocationMessage()` y condición C9. X-F2 y X-N7: C1-B es la etiqueta de recuperación de bloqueo de anuncios, con su efecto declarado y sin URL fija. X-C2: con C1-B se repiten todas las condiciones de la CMP. X-C3: §9.1 remite a las cuatro opciones. X-C4: `3` en un segundo intento. X-I2: asimetría con GPC declarada. X-N1: versión `2.2`. X-N2: vista previa `?fc=alwaysshow`. X-N3, X-N4, X-N5 y X-N6 |
+| 1.2.3 | 2026-12-10 | Interpretaciones de P12 y P13 ratificadas por el propietario. Verificación de la 1.2.2 (`auditorias/2026-12-10-verificacion-sdd-v1.2.2.md`, APTO con observaciones). Y-F1: nueva escucha cuando cambia `window.__tcfapi`, sin `POST` repetido por `tcString` y una sola revocación automática por página. Y-F2: la vista previa `?fc=alwaysshow` solo para ensayar. Y-C1: el entorno inserta «Preferencias» y sirve los scripts compilados. Y-C2: reintento visible en C8. Y-C3: frase de las políticas en el PR de retroceso. Y-N1 a Y-N5 |
