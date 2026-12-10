@@ -16,6 +16,10 @@ El propietario dio carta blanca para la skin el 2026-12-03. El rediseño con scr
 - [ ] **Rediseño con animaciones ligadas al scroll, estilo Apple (enero 2027).** Secuencias de fotogramas que avanzan y retroceden con el scroll, en lugar de vídeo, porque el vídeo se traba al retroceder. Evaluar alternativas más ligeras que cientos de imágenes sueltas: secuencia en `<canvas>` con AVIF/WebP precargados por tramos, vídeo codificado solo con fotogramas clave, o capas con `animation-timeline: scroll()` de CSS. Fotogramas generados con fal.ai o Higgsfield (generar un vídeo y extraer los fotogramas da más coherencia que imágenes sueltas). Medir peso en móvil y Core Web Vitals antes de decidir.
 - [ ] **Avisos emergentes que lleven a contenido.** Generar las piezas visuales con fal.ai. Que no sean intersticiales a pantalla completa en móvil: Google los penaliza y pesan en la revisión de AdSense. Preferir una tarjeta lateral o inferior que se cierra fácil.
 
+## Mascotas de la casa en 3D (anotado: 2026-12-10)
+
+- [ ] **Rookie como piloto de modelo 3D trabajable.** Rookie Popi Buena Onda Dinamita, gato atigrado joven. Si el piloto sale bien, repetir con Luna y Dakota (beagles senior, 2015 y 2014) y con Jaspe (gata, 2019) para que aparezcan en el sitio: vídeos hablando, chat de IA y apps de `/herramientas`. Flujo previsto: hoja de referencia limpia a partir de fotos reales → imagen a 3D (GLB con texturas) → rig de cuadrúpedo → uso web ligero (GLB comprimido) y vídeo. Las ilustraciones se generan con herramientas (fal.ai o Higgsfield), nunca dibujadas a mano en SVG/CSS.
+
 ## Escritorio administrativo (2026-11-11)
 
 - [ ] **Contador propio de visitas (anotado: 2026-12-08).** El propietario da por fracasado el panel con Cloudflare RUM: datos muestreados, bots sin filtrar de verdad, sin visitantes únicos, cuenta sus propias visitas y no muestra hoy ni ayer. Quiere un contador propio: sin bots, visitantes únicos, excluir sus dispositivos (iPhone, laptop) y su IP, ver hoy/ayer/semana/mes, histórico y gráficas para saber si el sitio crece. Plan de ejecución en `docs/admin/contador-propio-plan.md`.
