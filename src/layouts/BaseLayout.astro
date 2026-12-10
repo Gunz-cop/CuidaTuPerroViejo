@@ -9,9 +9,13 @@ import CanineAiAssistant from '../components/CanineAiAssistant.astro';
 import AgentToolsScript from '../components/AgentToolsScript.astro';
 import SiteSearch from '../components/SiteSearch.astro';
 import AvisoCookies from '../components/AvisoCookies.astro';
-import { AVISO_MODO } from '../lib/visitas/config';
+import PuenteTcf from '../components/PuenteTcf.astro';
+import { AVISO_MODO, etiquetaCmpPropia } from '../lib/visitas/config';
 import { mobileImageFor } from '../utils/image';
 import { ASYNC_STYLES_SCRIPT } from '../lib/inline-scripts.mjs';
+
+// Variante C1-B (docs/visitas/SDD.md §9.6): con CMP_ETIQUETA_PROPIA = true y sin etiqueta, el build falla aquí.
+const etiquetaCmp = etiquetaCmpPropia();
 
 interface Props {
   title: string;
@@ -426,6 +430,8 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
       }
     </style>
     <slot name="head" />
+    {AVISO_MODO === 'tcf' && etiquetaCmp && <Fragment set:html={etiquetaCmp} />}
+    {AVISO_MODO === 'tcf' && <script is:inline>(adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;</script>}
     <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>
   </head>
   <body class={`bg-brand-bg text-brand-text transition-colors duration-200 antialiased min-h-screen relative flex flex-col justify-between overflow-x-hidden selection:bg-brand-accent selection:text-white ${isAsistenteIaPage ? 'path-asistente-ia' : ''}`}>
@@ -576,6 +582,8 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
     </script>
     {/* Aviso de cookies (docs/visitas/SDD.md §9.2): con AVISO_MODO = null no llega nada al HTML. */}
     {AVISO_MODO !== null && <AvisoCookies />}
+    {/* Puente del modo 'tcf' (§9.6), después del aviso para que este escuche ya sus eventos. */}
+    {AVISO_MODO === 'tcf' && <PuenteTcf />}
     {shouldShowAiAssistant && <CanineAiAssistant />}
     <template id="agent-tools-webmcp"><AgentToolsScript /></template>
     <script is:inline>

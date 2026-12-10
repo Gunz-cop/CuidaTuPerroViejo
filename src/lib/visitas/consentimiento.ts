@@ -6,7 +6,7 @@ import { leerCookie } from './dueno';
 import { COOKIE_VID, VID_RE } from './visita';
 
 /**
- * `POST /api/consentimiento` (SDD 1.1.5 §9.3). Guarda la respuesta del lector al aviso en
+ * `POST /api/consentimiento` (SDD 1.2.3 §9.3 y §9.6). Guarda la respuesta del lector al aviso en
  * `ctpv_consent` y, si acepta la medición, emite `ctpv_vid`. Al retirar la medición borra
  * `ctpv_vid` y, con `waitUntil`, anonimiza sus eventos y borra su fila de `personas`.
  * Aceptar no escribe en D1: la persona nace con su primera página vista (§7.1).
@@ -73,8 +73,11 @@ export async function manejarConsentimiento(request: Request, deps: Dependencias
   }
   if (!cuerpo) return responder(400);
 
-  // En el modo 'propio' no hay publicidad: `publicidad` se ignora y se guarda siempre p0.
-  const cookies = [`${COOKIE_CONSENT}=${valorConsentimiento({ m: cuerpo.medicion ? 1 : 0, p: 0 })}; ${ATRIBUTOS}`];
+  // En el modo 'propio' no hay publicidad: `publicidad` se ignora y se guarda siempre p0. En el
+  // modo 'tcf' se guarda tal como llega (SDD §9.3 y §9.6, «Endpoint»).
+  const modo = deps.modo === undefined ? AVISO_MODO : deps.modo;
+  const p = modo === 'tcf' && cuerpo.publicidad ? 1 : 0;
+  const cookies = [`${COOKIE_CONSENT}=${valorConsentimiento({ m: cuerpo.medicion ? 1 : 0, p })}; ${ATRIBUTOS}`];
   const recibida = leerCookie(request.headers.get('cookie'), COOKIE_VID);
   const valida = recibida !== null && VID_RE.test(recibida) ? recibida : null;
 

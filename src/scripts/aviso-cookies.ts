@@ -1,16 +1,23 @@
 import { leerEleccion } from '../lib/visitas/consentimiento-cookie';
 
 /**
- * Aviso de cookies propio (SDD 1.1.5 §9.2). Muestra `#aviso-cookies` si no hay una
- * `ctpv_consent` válida y vigente y no hay Global Privacy Control; el botón
- * «Preferencias de cookies» del pie lo vuelve a mostrar con la elección actual. Responde
- * con `POST /api/consentimiento`: solo lee `ctpv_consent`, no escribe cookies desde
- * JavaScript y no usa `localStorage` ni `sessionStorage`. Si la llamada falla, el aviso
- * sigue visible con un mensaje y los botones activos; la navegación no se bloquea (I-5).
+ * Aviso de cookies propio (SDD 1.2.4 §9.2 y §9.6). Responde con `POST /api/consentimiento`:
+ * solo lee `ctpv_consent`, no escribe cookies desde JavaScript y no usa `localStorage` ni
+ * `sessionStorage`. Si la llamada falla, el aviso sigue visible con un mensaje y los botones
+ * activos; la navegación no se bloquea (I-5).
+ *
+ * - Modo `'propio'` (§9.2): una categoría. Se muestra si no hay una `ctpv_consent` válida y
+ *   vigente ni Global Privacy Control, y el botón «Preferencias de cookies» del pie lo vuelve
+ *   a mostrar con la elección actual.
+ * - Modo `'tcf'` (§9.6, `data-modo="tcf"`): dos categorías, medición y anuncios personalizados.
+ *   No se muestra solo ni enlaza «Preferencias»: lo muestra el puente (`puente-tcf.ts`) con el
+ *   evento `ctpv:mostrar-aviso`, y tras un 204 emite `ctpv:consentimiento` con
+ *   `{medicion, publicidad}`. No importa el puente.
  */
 const aviso = document.getElementById('aviso-cookies');
 
 if (aviso) {
+  const tcf = aviso.dataset.modo === 'tcf';
   const actual = aviso.querySelector<HTMLElement>('[data-aviso-actual]')!;
   const error = aviso.querySelector<HTMLElement>('[data-aviso-error]')!;
   let previo: HTMLElement | null = null;
@@ -53,7 +60,7 @@ if (aviso) {
       const r = await fetch('/api/consentimiento', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ v: 1, medicion, publicidad: false }),
+        body: JSON.stringify({ v: 1, medicion, publicidad: tcf && medicion }),
         credentials: 'same-origin',
         signal: control.signal,
       });
@@ -71,15 +78,22 @@ if (aviso) {
     aviso.hidden = true;
     if (conFoco && previo?.isConnected) previo.focus();
     previo = null;
+    if (tcf) document.dispatchEvent(new CustomEvent('ctpv:consentimiento', { detail: { medicion, publicidad: medicion } }));
   };
 
   aviso.querySelectorAll<HTMLElement>('[data-aviso-respuesta]').forEach((boton) => {
     boton.addEventListener('click', () => responder(boton.dataset.avisoRespuesta === '1'));
   });
-  document.querySelectorAll<HTMLElement>('[data-preferencias-cookies]').forEach((boton) => {
-    boton.addEventListener('click', () => mostrar(boton));
-  });
-
-  const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
-  if (!eleccion() && !gpc) mostrar();
+  if (tcf) {
+    document.addEventListener('ctpv:mostrar-aviso', (ev) => {
+      const desde = (ev as CustomEvent).detail;
+      mostrar(desde instanceof HTMLElement ? desde : undefined);
+    });
+  } else {
+    document.querySelectorAll<HTMLElement>('[data-preferencias-cookies]').forEach((boton) => {
+      boton.addEventListener('click', () => mostrar(boton));
+    });
+    const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+    if (!eleccion() && !gpc) mostrar();
+  }
 }

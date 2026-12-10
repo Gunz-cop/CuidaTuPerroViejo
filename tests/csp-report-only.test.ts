@@ -12,7 +12,9 @@ import {
 } from '../src/lib/csp-report-only.mjs';
 import { readFileSync as readSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { scriptsOf } from '../scripts/csp-report-only.mjs';
+import { collectScriptHashes, scriptsOf } from '../scripts/csp-report-only.mjs';
+import { AVISO_MODO, CMP_ETIQUETA_PROPIA, CMP_ETIQUETA_PROPIA_HTML, etiquetaCmpPropia } from '../src/lib/visitas/config';
+import { CARGADOR_DIST, PAUSA_DIST, PAUSA_HASH, problemasH9 } from './helpers/h9';
 
 const envModule = 'data:text/javascript,export const env = { CONTACT_IP_HASH_SALT: "test-salt" }';
 const hooks = registerHooks({
@@ -85,9 +87,19 @@ test('public/_headers y el middleware solo envían la CSP que no bloquea scripts
 
 // ── Cargador de AdSense ─────────────────────────────────────────────────────
 
-test('la etiqueta de AdSense del layout es idéntica, byte a byte, a la de main', () => {
+// H9 del modo 'tcf' (docs/visitas/SDD.md §9.4 y §9.6): la etiqueta del cargador sigue idéntica,
+// byte a byte, a la de main, y con 'tcf' la precede la línea de pausa, y solo ella.
+const LINEA_PAUSA = "{AVISO_MODO === 'tcf' && <script is:inline>(adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;</script>}";
+const LINEA_C1B = "{AVISO_MODO === 'tcf' && etiquetaCmp && <Fragment set:html={etiquetaCmp} />}";
+
+test('la etiqueta de AdSense del layout es idéntica, byte a byte, a la de main, precedida por la línea de pausa y la de C1-B', () => {
+  const layout = readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
+  const lineas = layout.split('\n').map((l) => l.trim());
+  const i = lineas.findIndex((l) => l.includes('pagead2.googlesyndication.com'));
+  assert.deepEqual([lineas[i - 2], lineas[i - 1]], [LINEA_C1B, LINEA_PAUSA]);
+  assert.equal(lineas.filter((l) => l.includes('pauseAdRequests')).length, 1);
   const tag = (text: string) => text.split('\n').filter((l) => l.includes('pagead2.googlesyndication.com'));
-  const current = tag(readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8'));
+  const current = tag(layout);
   assert.equal(current.length, 1);
   assert.equal(current[0].trim(), '<script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>');
   // Comparación con main solo si el repositorio lo tiene a mano (en CI con clon superficial puede faltar).
@@ -284,4 +296,117 @@ test('endpoint: no usa D1, KV ni cookies y wrangler declara el límite y observa
   const wrangler = read('wrangler.jsonc');
   assert.match(wrangler, /"observability":\s*\{\s*"enabled":\s*true/);
   assert.match(wrangler, /"name":\s*"CSP_REPORT_LIMIT"/);
+});
+
+// ── H9 del modo 'tcf' sobre dist/ (SDD 1.2.3 §9.6) ──────────────────────────
+// El CI la ejecuta después de compilar con CTPV_REQUIERE_DIST=1 (.github/workflows/ci.yml): entonces
+// falla, en vez de omitirse, si no hay dist/.
+const requiereDist = process.env.CTPV_REQUIERE_DIST === '1';
+const sinDist = !built && !requiereDist && 'sin dist/client (ejecuta astro build)';
+const paginasDist = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? (e.name === 'pagefind' || e.name === 'agent-content' ? [] : paginasDist(join(dir, e.name))) : e.name.endsWith('.html') ? [join(dir, e.name)] : []));
+
+/** Etiqueta de recuperación de bloqueo de anuncios FICTICIA, con la forma que Google documenta: un script externo y otro en línea. */
+const ETIQUETA_FICTICIA = '<script async src="https://fundingchoicesmessages.google.com/i/pub-0000000000000000?ers=1"></script><script>(function(){function signalGooglefcPresent(){/* ficticio */}signalGooglefcPresent();})();</script>';
+const htmlSintetico = (cabeza: string) => `<!DOCTYPE html><html><head><title>x</title>${cabeza}</head><body><p>x</p></body></html>`;
+
+test('H9 (función): los dos valores de CMP_ETIQUETA_PROPIA, con HTML sintético', () => {
+  const tcf = { modo: 'tcf' as const };
+  assert.deepEqual(problemasH9(htmlSintetico(PAUSA_DIST + CARGADOR_DIST), { ...tcf, etiqueta: null }), []);
+  assert.deepEqual(problemasH9(htmlSintetico(ETIQUETA_FICTICIA + PAUSA_DIST + CARGADOR_DIST), { ...tcf, etiqueta: ETIQUETA_FICTICIA }), []);
+  // Fallos que debe detectar.
+  assert.ok(problemasH9(htmlSintetico(CARGADOR_DIST), { ...tcf, etiqueta: null }).length > 0, 'sin pausa');
+  assert.ok(problemasH9(htmlSintetico(PAUSA_DIST + '<meta x>' + CARGADOR_DIST), { ...tcf, etiqueta: null }).length > 0, 'pausa no contigua');
+  assert.ok(problemasH9(htmlSintetico(CARGADOR_DIST + PAUSA_DIST), { ...tcf, etiqueta: null }).length > 0, 'pausa después');
+  assert.ok(problemasH9(htmlSintetico(PAUSA_DIST + PAUSA_DIST + CARGADOR_DIST), { ...tcf, etiqueta: null }).length > 0, 'dos pausas');
+  assert.ok(problemasH9(htmlSintetico(PAUSA_DIST + CARGADOR_DIST.replace('anonymous', 'use-credentials')), { ...tcf, etiqueta: null }).length > 0, 'cargador cambiado');
+  assert.ok(problemasH9(htmlSintetico(PAUSA_DIST + CARGADOR_DIST), { ...tcf, etiqueta: ETIQUETA_FICTICIA }).length > 0, 'C1-B sin etiqueta');
+  assert.ok(problemasH9(htmlSintetico(PAUSA_DIST + ETIQUETA_FICTICIA + CARGADOR_DIST), { ...tcf, etiqueta: ETIQUETA_FICTICIA }).length > 0, 'C1-B en mal sitio');
+  assert.ok(problemasH9(htmlSintetico(ETIQUETA_FICTICIA + PAUSA_DIST + CARGADOR_DIST), { ...tcf, etiqueta: null }).length > 0, 'etiqueta sin la constante');
+  // Fuera del modo 'tcf', la línea de pausa no está.
+  assert.deepEqual(problemasH9(htmlSintetico(CARGADOR_DIST), { modo: null, etiqueta: null }), []);
+  assert.ok(problemasH9(htmlSintetico(PAUSA_DIST + CARGADOR_DIST), { modo: null, etiqueta: null }).length > 0);
+});
+
+test('C1-B: el marcador hace fallar el build con CMP_ETIQUETA_PROPIA = true y sin etiqueta', () => {
+  assert.equal(CMP_ETIQUETA_PROPIA, false);
+  assert.equal(CMP_ETIQUETA_PROPIA_HTML, null);
+  assert.equal(etiquetaCmpPropia(), null);
+  assert.equal(etiquetaCmpPropia(false, null), null);
+  assert.throws(() => etiquetaCmpPropia(true, null), /CMP_ETIQUETA_PROPIA/);
+  assert.throws(() => etiquetaCmpPropia(true, '  '), /CMP_ETIQUETA_PROPIA/);
+  assert.equal(etiquetaCmpPropia(true, ETIQUETA_FICTICIA), ETIQUETA_FICTICIA);
+  // El layout la llama en su frontmatter: el build falla ahí.
+  assert.match(readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8'), /const etiquetaCmp = etiquetaCmpPropia\(\);/);
+});
+
+test('Report-Only (los dos valores de CMP_ETIQUETA_PROPIA): la política lleva el hash de la línea de pausa y, con C1-B, el del script en línea de la etiqueta', () => {
+  const sinC1B = scriptsOf(htmlSintetico(PAUSA_DIST + CARGADOR_DIST)).inline;
+  assert.deepEqual(sinC1B, [PAUSA_HASH]);
+  assert.match(directive(buildReportOnlyPolicy(sinC1B), 'script-src'), new RegExp(`'${PAUSA_HASH.replace(/[+/]/g, '\\$&')}'`));
+  const conC1B = scriptsOf(htmlSintetico(ETIQUETA_FICTICIA + PAUSA_DIST + CARGADOR_DIST));
+  assert.equal(conC1B.inline.length, 2);
+  assert.ok(conC1B.external.some((src) => src.startsWith('https://fundingchoicesmessages.google.com/')));
+  const politica = buildReportOnlyPolicy(conC1B.inline);
+  for (const h of conC1B.inline) assert.ok(politica.includes(`'${h}'`), h);
+});
+
+test('H9 sobre dist/: cada HTML lleva una sola etiqueta del cargador, idéntica a la de main, precedida exactamente por la línea de pausa', { skip: sinDist }, () => {
+  assert.ok(built, 'CTPV_REQUIERE_DIST=1 y no hay dist/client: compila antes de este paso');
+  assert.equal(AVISO_MODO, 'tcf');
+  const htmls = paginasDist(dist);
+  assert.ok(htmls.length > 40, `${htmls.length} páginas`);
+  const etiqueta = etiquetaCmpPropia();
+  const fallos = htmls.flatMap((archivo) => problemasH9(readFileSync(archivo, 'utf8'), { modo: AVISO_MODO, etiqueta }).map((p) => `${archivo}: ${p}`));
+  assert.deepEqual(fallos, []);
+});
+
+test('H9 sobre dist/: la cabecera Report-Only está (no se omitió por superar 2000 caracteres) y lleva el hash de la línea de pausa', { skip: sinDist }, async () => {
+  assert.ok(built, 'CTPV_REQUIERE_DIST=1 y no hay dist/client: compila antes de este paso');
+  const linea = readFileSync(join(dist, '_headers'), 'utf8').split('\n').find((l) => l.trim().startsWith('Content-Security-Policy-Report-Only:'));
+  assert.ok(linea, 'cabecera Report-Only presente');
+  assert.ok(linea.includes(`'${PAUSA_HASH}'`), 'hash de la línea de pausa');
+  // Con C1-B (un script en línea más), la cabecera seguiría cabiendo en una línea de _headers.
+  const { hashes } = await collectScriptHashes(dist);
+  const conC1B = reportOnlyHeadersBlock([...hashes, ...scriptsOf(ETIQUETA_FICTICIA).inline]);
+  assert.equal(conC1B.tooLong, false, `${conC1B.length} caracteres`);
+});
+
+test('fase 2b sobre dist/: el puente sale como archivo, nunca en línea, en cada página, y pesa 3 KB o menos con lo que importa', { skip: sinDist }, () => {
+  assert.ok(built, 'CTPV_REQUIERE_DIST=1 y no hay dist/client: compila antes de este paso');
+  const astro = join(dist, '_astro');
+  const conImports = (nombre: string, vistos = new Set<string>()): string => {
+    if (vistos.has(nombre)) return '';
+    vistos.add(nombre);
+    const codigo = readFileSync(join(astro, nombre), 'utf8');
+    return codigo + [...codigo.matchAll(/from"\.\/([^"]+\.js)"/g)].map((m) => conImports(m[1], vistos)).join('');
+  };
+  let puente: string | undefined;
+  for (const archivo of paginasDist(dist)) {
+    const html = readFileSync(archivo, 'utf8');
+    for (const m of html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+      assert.doesNotMatch(m[1], /__tcfapi|CONSENT_API_READY|showRevocationMessage|ctpv:mostrar-aviso/, `${archivo}: el puente quedó en línea`);
+    }
+    const propios = [...html.matchAll(/<script\b[^>]*\bsrc="\/_astro\/([^"]+)"/g)].map((m) => m[1]);
+    const delPuente = propios.filter((n) => readFileSync(join(astro, n), 'utf8').includes('__tcfapi'));
+    assert.equal(delPuente.length, 1, `${archivo}: un script del puente`);
+    puente ??= delPuente[0];
+    assert.equal(delPuente[0], puente);
+  }
+  const codigo = conImports(puente!);
+  assert.ok(Buffer.byteLength(codigo) <= 3072, `${Buffer.byteLength(codigo)} bytes`);
+  assert.doesNotMatch(codigo, /document\.cookie\s*=[^=]|localStorage|sessionStorage|indexedDB|CONSENT_DATA_READY/);
+});
+
+test('fase 2b sobre dist/: el aviso de dos categorías está en cada página, oculto, con data-modo="tcf" y z-index máximo; «Preferencias» en el pie', { skip: sinDist }, () => {
+  assert.ok(built, 'CTPV_REQUIERE_DIST=1 y no hay dist/client: compila antes de este paso');
+  for (const archivo of paginasDist(dist)) {
+    const html = readFileSync(archivo, 'utf8');
+    const seccion = html.match(/<section[^>]*id="aviso-cookies"[^>]*>/)?.[0];
+    assert.ok(seccion, `${archivo}: aviso`);
+    assert.match(seccion, /\shidden[\s>]/);
+    assert.match(seccion, /data-modo="tcf"/);
+    assert.match(seccion, /z-\[2147483647\]/);
+    assert.equal(html.split('data-preferencias-cookies').length - 1, 1, `${archivo}: un botón «Preferencias»`);
+  }
 });

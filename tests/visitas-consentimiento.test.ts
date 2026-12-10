@@ -14,7 +14,7 @@ type Fila = Record<string, unknown>;
 const VID = 'VVVVVVVVVVVVVVVVVVVVVV';
 const OTRO = 'OOOOOOOOOOOOOOOOOOOOOO';
 const MAX_AGE = 'Max-Age=34128000';
-const CONSENT = (m: 0 | 1) => `ctpv_consent=v1.m${m}.p0; Path=/; Secure; SameSite=Lax; ${MAX_AGE}`;
+const CONSENT = (m: 0 | 1, p: 0 | 1 = 0) => `ctpv_consent=v${CONSENTIMIENTO_VERSION}.m${m}.p${p}; Path=/; Secure; SameSite=Lax; ${MAX_AGE}`;
 const VID_COOKIE = (vid: string) => `ctpv_vid=${vid}; Path=/; HttpOnly; Secure; SameSite=Lax; ${MAX_AGE}`;
 const VID_BORRADA = 'ctpv_vid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 
@@ -67,9 +67,10 @@ function crear(extra: Partial<DependenciasConsentimiento> = {}) {
 
 const cookies = (r: Response) => r.headers.getSetCookie();
 
-test('criterio 1: con AVISO_MODO = null (config.ts real) responde 404 sin cookies ni escritura', async () => {
-  assert.equal(AVISO_MODO, null);
-  const e = crear({ modo: undefined });
+test('criterio 1: con AVISO_MODO = null responde 404 sin cookies ni escritura', async () => {
+  // Fase 2b: config.ts vale 'tcf'; el caso null se prueba de forma explícita.
+  assert.equal(AVISO_MODO, 'tcf');
+  const e = crear({ modo: null });
   const antes = e.vids();
   for (const medicion of [true, false]) {
     const r = await e.enviar({ cuerpo: { v: 1, medicion, publicidad: false }, cookie: `ctpv_vid=${VID}` });
@@ -106,7 +107,7 @@ test('criterio 3: 403 sin mismo origen, 413 por bytes, 400 por forma; ninguno em
   assert.equal(leerCuerpoConsentimiento({ v: 1, medicion: false, publicidad: true })?.medicion, false);
 });
 
-test('criterio 3: aceptar emite ctpv_consent v1.m1.p0 y un ctpv_vid nuevo, con no-store y sin escribir en D1', async () => {
+test('criterio 3: aceptar emite ctpv_consent v2.m1.p0 y un ctpv_vid nuevo, con no-store y sin escribir en D1', async () => {
   const e = crear();
   const antes = e.filas('personas');
   const r = await e.enviar({});
@@ -122,7 +123,7 @@ test('criterio 3: aceptar emite ctpv_consent v1.m1.p0 y un ctpv_vid nuevo, con n
   assert.notEqual(cookies(await e.enviar({}))[1], vid);
 });
 
-test('criterio 3: publicidad se ignora (siempre p0) y un ctpv_vid válido se reemite con el mismo valor', async () => {
+test('criterio 3: en el modo propio publicidad se ignora (siempre p0) y un ctpv_vid válido se reemite con el mismo valor', async () => {
   const e = crear();
   const r = await e.enviar({ cuerpo: { v: 1, medicion: true, publicidad: true }, cookie: `otra=1; ctpv_vid=${VID}` });
   assert.deepEqual(cookies(r), [CONSENT(1), VID_COOKIE(VID)]);
@@ -191,12 +192,13 @@ test('criterio 3: si el batch falla, nada se aplica (transacción), 204 igual y 
 });
 
 test('ctpv_consent: formato, versión y lectura entre otras cookies', () => {
-  assert.equal(CONSENTIMIENTO_VERSION, 1);
-  assert.equal(valorConsentimiento({ m: 1, p: 0 }), 'v1.m1.p0');
-  assert.deepEqual(leerEleccion('a=1; ctpv_consent=v1.m1.p0; b=2'), { m: 1, p: 0 });
-  assert.deepEqual(leerEleccion('ctpv_consent=v1.m0.p0'), { m: 0, p: 0 });
-  assert.deepEqual(leerEleccion('ctpv_consent=v2.m1.p1'), { m: 1, p: 1 }, 'una versión mayor vale');
-  for (const mala of ['ctpv_consent=v0.m1.p0', 'ctpv_consent=v1.m2.p0', 'ctpv_consent=v1.m1', 'ctpv_consent=1.m1.p0', 'ctpv_consent=v1.m1.p0.123', 'ctpv_consent=', 'xctpv_consent=v1.m1.p0', '', null]) {
+  // Fase 2b (SDD §9.6, «Versión y fecha»): 2 viniendo del modo null. Ninguna cookie v1 cuenta.
+  assert.equal(CONSENTIMIENTO_VERSION, 2);
+  assert.equal(valorConsentimiento({ m: 1, p: 0 }), 'v2.m1.p0');
+  assert.deepEqual(leerEleccion('a=1; ctpv_consent=v2.m1.p0; b=2'), { m: 1, p: 0 });
+  assert.deepEqual(leerEleccion('ctpv_consent=v2.m0.p0'), { m: 0, p: 0 });
+  assert.deepEqual(leerEleccion('ctpv_consent=v3.m1.p1'), { m: 1, p: 1 }, 'una versión mayor vale');
+  for (const mala of ['ctpv_consent=v1.m1.p0', 'ctpv_consent=v1.m1.p1', 'ctpv_consent=v0.m1.p0', 'ctpv_consent=v2.m2.p0', 'ctpv_consent=v2.m1', 'ctpv_consent=2.m1.p0', 'ctpv_consent=v2.m1.p0.123', 'ctpv_consent=', 'xctpv_consent=v2.m1.p0', '', null]) {
     assert.equal(leerEleccion(mala), null, String(mala));
   }
 });
@@ -208,6 +210,7 @@ test('I1 (auditoría del PR #211): la copia del lector en visitas.ts da lo mismo
   assert.equal(VERSION, CONSENTIMIENTO_VERSION);
   const casos = [
     'ctpv_consent=v1.m1.p0', 'ctpv_consent=v1.m0.p0', 'a=1; ctpv_consent=v1.m1.p1; b=2', ' ctpv_consent = v2.m0.p0 ',
+    'ctpv_consent=v2.m1.p0', 'a=1; ctpv_consent=v2.m1.p1; b=2', 'ctpv_consent=v3.m0.p1',
     'ctpv_consent=v0.m1.p0', 'ctpv_consent=v1.m2.p0', 'ctpv_consent=v1.m1', 'ctpv_consent=basura', 'ctpv_consent=',
     'ctpv_consent=v1.m1.p0.9', 'xctpv_consent=v1.m1.p0', 'ctpv_vid=AAAAAAAAAAAAAAAAAAAAAA', 'sin-igual', '',
   ];
@@ -224,4 +227,26 @@ test('C1 (auditoría del PR #211): con otro host, la retirada borra la cookie pe
     assert.deepEqual([e.vids(), e.filas('personas')], antes, url);
     assert.deepEqual(e.limite.claves, [], url);
   }
+});
+
+test('fase 2b: en el modo tcf, publicidad se guarda tal como llega (p0 o p1), con la versión 2', async () => {
+  const e = crear({ modo: 'tcf' });
+  for (const [medicion, publicidad] of [[true, true], [true, false], [false, true], [false, false]] as const) {
+    const r = await e.enviar({ cuerpo: { v: 1, medicion, publicidad } });
+    assert.equal(r.status, 204);
+    assert.equal(cookies(r)[0], CONSENT(medicion ? 1 : 0, publicidad ? 1 : 0), `${medicion}/${publicidad}`);
+    assert.match(cookies(r)[0], /^ctpv_consent=v2\./);
+    assert.equal(cookies(r).length, medicion ? 2 : 1);
+  }
+  // Lo demás sigue §9.3: retirada con ctpv_vid válida, batch y forma del cuerpo.
+  const r = await e.enviar({ cuerpo: { v: 1, medicion: false, publicidad: true }, cookie: `ctpv_vid=${VID}` });
+  assert.deepEqual(cookies(r), [CONSENT(0, 1), VID_BORRADA]);
+  assert.deepEqual(e.filas<Fila>('personas').map((f) => f.vid), [OTRO]);
+  assert.equal((await e.enviar({ texto: '{"v":1,"medicion":true,"publicidad":1}' })).status, 400);
+});
+
+test('fase 2b: el endpoint real (config.ts) está en el modo tcf y guarda p1', async () => {
+  const e = crear({ modo: undefined });
+  const r = await e.enviar({ cuerpo: { v: 1, medicion: true, publicidad: true } });
+  assert.equal(cookies(r)[0], CONSENT(1, 1));
 });

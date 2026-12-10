@@ -7,16 +7,45 @@
  * Vale `null` hasta que la fase 2 lo fije con el día de su despliegue. Mientras sea
  * `null`, el panel no muestra personas, visitas, personas nuevas ni aceptación.
  */
-export const AVISO_COOKIES_DESDE: string | null = null;
+// Fase 2b (modo 'tcf'): día local PREVISTO del merge, que solo llega tras la aprobación de
+// AdSense y los requisitos de la SDD §9.6. **Si el merge se hace otro día, se actualiza en este PR
+// antes de fusionar; ante la duda, un día posterior** (SDD §11 y §9.6, «Versión y fecha»).
+export const AVISO_COOKIES_DESDE: string | null = '2026-12-11';
 
 /**
  * Modo del aviso de cookies (SDD §9.1). `null` mientras dure la revisión de AdSense: sin
  * aviso, sin enlace en el pie, sin cookies nuevas y `POST /api/consentimiento` responde 404.
- * `'propio'` solo tras un rechazo, en el PR de activación. El modo `'tcf'` no existe hasta
- * la SDD 1.2 (§13). Cambiarlo exige un PR.
+ * `'propio'` solo tras un rechazo, en el PR B. `'tcf'` solo tras una aprobación, en la fase 2b
+ * (§9.6): mensaje de Google en el EEE, el Reino Unido y Suiza, y aviso propio con dos categorías
+ * en el resto. Cambiarlo exige un PR.
  */
-export type AvisoModo = null | 'propio';
-export const AVISO_MODO = null as AvisoModo;
+export type AvisoModo = null | 'propio' | 'tcf';
+export const AVISO_MODO = 'tcf' as AvisoModo;
+
+/**
+ * Variante C1-B (SDD §9.6, «Cargador»). Con `true`, `BaseLayout.astro` añade antes de la línea
+ * de pausa la etiqueta de **recuperación de bloqueo de anuncios** de la cuenta («Ad blocking
+ * recovery → Tagging»), copiada sin cambios en `CMP_ETIQUETA_PROPIA_HTML`. Activarla es un PR
+ * pequeño, con auditoría, que incluye las políticas (§9.5) y la tabla «Cookies de Google».
+ */
+export const CMP_ETIQUETA_PROPIA = false as boolean;
+
+/**
+ * Marcador de la etiqueta de C1-B. El propietario no la ha entregado: vale `null`. La SDD no fija
+ * su URL; vale la que entregue la cuenta. Con `CMP_ETIQUETA_PROPIA = true` y sin etiqueta, el
+ * build falla (`etiquetaCmpPropia`).
+ */
+export const CMP_ETIQUETA_PROPIA_HTML = null as string | null;
+
+/**
+ * La etiqueta de C1-B que va en `<head>`, o `null` si la variante está apagada. Lanza un error,
+ * que hace fallar el build, si la variante está activa sin etiqueta (SDD §9.6).
+ */
+export function etiquetaCmpPropia(activa: boolean = CMP_ETIQUETA_PROPIA, html: string | null = CMP_ETIQUETA_PROPIA_HTML): string | null {
+  if (!activa) return null;
+  if (!html || !html.trim()) throw new Error('CMP_ETIQUETA_PROPIA = true sin CMP_ETIQUETA_PROPIA_HTML: pega la etiqueta de recuperación de bloqueo de anuncios de la cuenta (SDD §9.6, C1-B)');
+  return html;
+}
 
 /** Versión del aviso (SDD §9.3). Una `ctpv_consent` de versión anterior cuenta como ausente. */
 export { CONSENTIMIENTO_VERSION } from './version-consentimiento';

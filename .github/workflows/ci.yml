@@ -98,6 +98,13 @@ jobs:
       - name: Build
         run: npx --no-install astro build
 
+      # H9 del modo 'tcf' (docs/visitas/SDD.md §9.6): las pruebas sobre dist/ se omiten en `npm test`,
+      # que corre antes de compilar. Aquí se repiten con dist/ y fallan si no lo encuentran.
+      - name: H9 y puente sobre dist/
+        env:
+          CTPV_REQUIERE_DIST: '1'
+        run: node --import tsx --test tests/csp-report-only.test.ts tests/visitas-script.test.ts
+
       - name: Inventory offline del build
         run: node scripts/agent-readiness/index.mjs inventory --build-dir dist --out-dir "${RUNNER_TEMP}/agent-readiness-inventory"
 

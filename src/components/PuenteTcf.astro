@@ -1,0 +1,10 @@
+---
+/**
+ * Puente del modo `'tcf'` (docs/visitas/SDD.md §9.6). Solo lo renderiza `BaseLayout.astro` con
+ * `AVISO_MODO = 'tcf'`. El script lo procesa Astro y sale como archivo, nunca en línea
+ * (`assetsInlineLimit` de `astro.config.mjs`).
+ */
+---
+<script>
+  import '../scripts/puente-tcf';
+</script>
