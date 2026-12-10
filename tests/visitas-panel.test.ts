@@ -278,7 +278,7 @@ test('criterio 3: «Antes del contador», «parcial: contador activo desde …»
   evento(b, local('2026-12-10', 9));
   resumen(b, 'dia', '2026-12-10', { vistas: 1, estado: 'provisional' });
   // Primer día después del contador: hoy completo, su base (el día de inicio) es parcial.
-  const t = await cargarTarjetas(b.db, { ahora: local('2026-12-11', 12), contadorDesde: CONTADOR });
+  const t = await cargarTarjetas(b.db, { ahora: local('2026-12-11', 12), contadorDesde: CONTADOR, avisoCookiesDesde: null });
   const hoy = tarjeta(t, 'hoy');
   assert.equal(num(hoy.vistas), 1);
   assert.deepEqual(hoy.notas, []);
@@ -290,14 +290,14 @@ test('criterio 3: «Antes del contador», «parcial: contador activo desde …»
   assert.deepEqual(tarjeta(t, 'semana').notas, ['parcial: contador activo desde 10 dic 2026']);
 
   // Antes del contador: hoy es el día anterior al inicio.
-  const antes = await cargarTarjetas(b.db, { ahora: local('2026-12-09', 12), contadorDesde: CONTADOR });
+  const antes = await cargarTarjetas(b.db, { ahora: local('2026-12-09', 12), contadorDesde: CONTADOR, avisoCookiesDesde: null });
   for (const id of ['hoy', 'ayer'] as const) {
     assert.deepEqual(tarjeta(antes, id).vistas, { tipo: 'texto', texto: TEXTO.antesContador });
     assert.equal(textoVariacion(tarjeta(antes, id).variacion.vistas), TEXTO.antesContador);
   }
 
   // El gráfico diario no dibuja días anteriores al contador.
-  const p = await cargarPanel(b.db, { ventana: '90' }, { ahora: local('2026-12-20'), contadorDesde: CONTADOR });
+  const p = await cargarPanel(b.db, { ventana: '90' }, { ahora: local('2026-12-20'), contadorDesde: CONTADOR, avisoCookiesDesde: null });
   assert.equal(p.dias[0].dia, CONTADOR);
   assert.equal(p.meses[0].inicio, '2026-12-01');
   assert.equal(p.meses[0].parcial, true);

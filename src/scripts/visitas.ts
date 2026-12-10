@@ -11,7 +11,7 @@
  * `CONSENTIMIENTO_VERSION`.
  */
 const ENDPOINT = '/api/visita';
-export const VERSION = 1;
+export const VERSION = 2;
 
 /** `m` de una `ctpv_consent` válida y de versión ≥ `VERSION`; `null` si falta o no vale. */
 export const medicionGuardada = (cookies: string): 0 | 1 | null => {

@@ -142,8 +142,9 @@ test('la respuesta no espera a D1: el trabajo va por waitUntil', async () => {
 });
 
 test('F2 (SDD 1.0.3): sin aviso de cookies (AVISO_COOKIES_DESDE = null), ctpv_vid se ignora también con c = a', async () => {
-  assert.equal(AVISO_COOKIES_DESDE, null);
-  const e = crearEntorno(); // sin avisoCookiesDesde: el valor real de config.ts
+  // Fase 2b: config.ts ya fija AVISO_COOKIES_DESDE; el caso null se prueba de forma explícita.
+  assert.match(String(AVISO_COOKIES_DESDE), /^\d{4}-\d{2}-\d{2}$/);
+  const e = crearEntorno({ avisoCookiesDesde: null });
   const cookie = 'ctpv_vid=AAAAAAAAAAAAAAAAAAAAAA';
   await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
   await e.enviar({ cookie, cuerpo: { v: 1, r: '/', ref: '', c: 'a' } });
