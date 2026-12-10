@@ -41,6 +41,8 @@ export interface VentanaPuente {
 
 export const PLAZO_REGION_MS = 5000;
 export const REINTENTO_MS = 3000;
+/** Plazo de cada `POST`, como el del aviso (SDD 1.2.4 §9.6 y §9.2). Agotado, cuenta como fallo. */
+export const PLAZO_POST_MS = 10000;
 export const SONDEO_MS = 250;
 export const SONDEO_MAX_MS = 10000;
 /** Google, en la Global Vendor List de la IAB. */
@@ -103,11 +105,15 @@ export function iniciarPuente(w: VentanaPuente): void {
       medicion: [1, 8, 9].every((n) => si(t.publisher, n)),
       publicidad: si(t.purpose, 1) && si(t.vendor, PROVEEDOR_GOOGLE),
     });
-    const enviar = () =>
-      w.fetch('/api/consentimiento', { method: 'POST', headers: { 'content-type': 'application/json' }, body, credentials: 'same-origin' })
+    const enviar = () => {
+      const control = new AbortController();
+      const espera = setTimeout(() => control.abort(), PLAZO_POST_MS);
+      return w.fetch('/api/consentimiento', { method: 'POST', headers: { 'content-type': 'application/json' }, body, credentials: 'same-origin', signal: control.signal })
         .then((r) => {
           if (r.status !== 204) throw new Error();
-        });
+        })
+        .finally(() => clearTimeout(espera));
+    };
     enviar().catch(() => setTimeout(() => enviar().catch(() => {}), REINTENTO_MS));
   };
 
@@ -161,8 +167,13 @@ export function iniciarPuente(w: VentanaPuente): void {
     CONSENT_API_READY: () => {
       const api = w.__tcfapi;
       if (typeof api !== 'function') return;
-      api('ping', 2.2, (p) => fijarRegion(p?.gdprApplies));
-      escuchar(api);
+      // Por separado: si una llamada falla, la otra sigue (I-5).
+      try {
+        api('ping', 2.2, (p) => fijarRegion(p?.gdprApplies));
+      } catch {}
+      try {
+        escuchar(api);
+      } catch {}
     },
   });
 

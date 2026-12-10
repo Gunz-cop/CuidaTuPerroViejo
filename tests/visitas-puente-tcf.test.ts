@@ -569,3 +569,89 @@ test('el código del puente no usa almacenamiento ni escribe cookies, y visitas.
   const visitas = sinComentarios(readFileSync(new URL('../src/scripts/visitas.ts', import.meta.url), 'utf8'));
   assert.doesNotMatch(visitas, /__tcfapi|googlefc/);
 });
+
+// ── Correcciones de la auditoría del PR #216 ────────────────────────────────
+
+test('I1: EEE con cookie vigente, cmpuishown y useractioncomplete con un tcString nuevo → un POST (Google volvió a preguntar)', async () => {
+  const e = entorno({ cookie: cookie(1, 1) });
+  e.cmp.cargar(true);
+  e.cmp.emitir('cmpuishown', {}, 'TC-viejo');
+  e.cmp.emitir('useractioncomplete', RECHAZA, 'TC-nuevo');
+  await vaciar();
+  assert.equal(e.anunciosEstado(), 'reanudadas');
+  assert.deepEqual(e.posts.map((p) => p.cuerpo), [{ v: 1, medicion: false, publicidad: false }]);
+});
+
+test('N1 (SDD 1.2.4): un POST sin respuesta en 10 s cuenta como fallo y activa el único reintento a los 3 s', async () => {
+  const e = entorno();
+  const senales: AbortSignal[] = [];
+  e.w.fetch = ((_url: string, init: RequestInit) => {
+    senales.push(init.signal!);
+    e.posts.push({ cuerpo: JSON.parse(String(init.body)), ok: false });
+    // Nunca responde: solo termina si se aborta.
+    return new Promise((_ok, falla) => init.signal!.addEventListener('abort', () => falla(new DOMException('abortado', 'AbortError'))));
+  }) as typeof fetch;
+  e.cmp.cargar(true);
+  e.cmp.emitir('cmpuishown');
+  e.cmp.emitir('useractioncomplete', ACEPTA);
+  await vaciar();
+  assert.equal(e.posts.length, 1);
+  mock.timers.tick(9999);
+  await vaciar();
+  assert.equal(senales[0].aborted, false);
+  assert.equal(e.posts.length, 1);
+  mock.timers.tick(1);
+  await vaciar();
+  assert.equal(senales[0].aborted, true, 'abortado a los 10 s');
+  mock.timers.tick(3000);
+  await vaciar();
+  assert.equal(e.posts.length, 2, 'reintento a los 3 s del fallo');
+  assert.deepEqual(e.posts[0].cuerpo, e.posts[1].cuerpo);
+  mock.timers.tick(10_000);
+  await vaciar();
+  mock.timers.tick(60_000);
+  await vaciar();
+  assert.equal(e.posts.length, 2, 'un solo reintento, también tras otro plazo agotado');
+});
+
+test('N1: un 204 a tiempo cancela el plazo (no aborta después)', async () => {
+  const e = entorno();
+  const senales: AbortSignal[] = [];
+  e.w.fetch = (async (_url: string, init: RequestInit) => { senales.push(init.signal!); return new Response(null, { status: 204 }); }) as typeof fetch;
+  e.cmp.cargar(true);
+  e.cmp.emitir('cmpuishown');
+  e.cmp.emitir('useractioncomplete', ACEPTA);
+  await vaciar();
+  mock.timers.tick(20_000);
+  await vaciar();
+  assert.equal(senales.length, 1);
+  assert.equal(senales[0].aborted, false);
+});
+
+test('N2: si __tcfapi("ping") lanza, addEventListener se registra igual (y al revés)', () => {
+  const sinPing = entorno();
+  sinPing.cmp.cargar(true);
+  // Sustituimos la API por una cuyo ping lanza; se vuelve a ejecutar CONSENT_API_READY a mano.
+  const escuchas: ((d: TcData, ok: boolean) => void)[] = [];
+  const conFallo = (lanza: string) => ((cmd: string, _v: number, cb: (d: TcData, ok: boolean) => void) => {
+    if (cmd === lanza) throw new Error('CMP rota');
+    if (cmd === 'ping') cb({ gdprApplies: false } as TcData, true);
+    if (cmd === 'addEventListener') escuchas.push(cb);
+  }) as TcfApi;
+
+  const a = entorno();
+  a.w.__tcfapi = conFallo('ping');
+  const colaA = a.w.googlefc!.callbackQueue as { CONSENT_API_READY: () => void }[];
+  assert.doesNotThrow(() => colaA[0].CONSENT_API_READY());
+  assert.equal(escuchas.length, 1, 'la escucha se registró aunque ping falló');
+  escuchas[0]({ gdprApplies: true, eventStatus: 'tcloaded' }, true);
+  mock.timers.tick(5000);
+  assert.deepEqual(a.mostrados, [], 'la región llegó por addEventListener');
+
+  const b = entorno();
+  b.w.__tcfapi = conFallo('addEventListener');
+  const colaB = b.w.googlefc!.callbackQueue as { CONSENT_API_READY: () => void }[];
+  assert.doesNotThrow(() => colaB[0].CONSENT_API_READY());
+  assert.equal(b.mostrados.length, 1, 'la región llegó por ping (fuera): aviso propio');
+  assert.equal(sinPing.cmp.escuchas.length, 1);
+});

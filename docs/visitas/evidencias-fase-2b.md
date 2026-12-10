@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| SDD | 1.2.3 (§9.6, con §4, §6, §9.2, §9.3, §9.5, §11, §13 y §14) |
+| SDD | 1.2.3 (§9.6, con §4, §6, §9.2, §9.3, §9.5, §11, §13 y §14); las correcciones aplican la 1.2.4 (N1) |
 | Relevo | `relevos/fase-2b-tcf.md` |
 | Rama | `feature/visitas-fase-2b`, desde `main` en `60c93b7` |
 | Autor | Sesión implementadora (Claude Code). Audita otra sesión; quien implementa no audita |
@@ -106,9 +106,28 @@ Como en V-F1, sobre la compilación local de esta rama, **con el cargador real d
 3. **Vía DevTools: los scripts en línea se compilan con esbuild** desde las mismas fuentes, en un solo bloque cada uno (el `/_astro/` del PR importa un trozo compartido que en producción da 404). Su código no es byte a byte el de `dist/`, aunque hace lo mismo. La vía A sí sirve los archivos de `dist/` tal cual.
 4. **`AVISO_COOKIES_DESDE = '2026-12-11'` y la fecha «11 de diciembre de 2026» de las políticas** son el día **previsto**. El merge solo llega tras la aprobación de AdSense: hay que actualizar las dos cosas en el PR, con un día igual o **posterior** al del merge (§11).
 5. **`ctpv_consent` pasa a `v2`.** Producción está en el modo `null`: ningún lector tiene una cookie `v1` emitida por el sitio, así que nadie pierde una respuesta.
-6. **El puente no pone tiempo de espera al `fetch`** (el aviso sí, 10 s, §9.2). La SDD no lo pide para el puente; un `POST` colgado no bloquea nada.
+6. ~~El puente no pone tiempo de espera al `fetch`.~~ Corregido: la SDD 1.2.4 fija 10 s (N1 de la auditoría, abajo).
 7. **`PuenteTcf.astro`**, un componente de una línea para que el script del puente solo llegue al HTML con `'tcf'`, igual que `AvisoCookies.astro`.
 8. **CI:** paso nuevo «H9 y puente sobre `dist/`», con `CTPV_REQUIERE_DIST=1`, como hacía el PR B.
+
+## Correcciones de la auditoría del PR #216
+
+Auditoría: `docs/visitas/auditorias/2026-12-10-auditoria-pr-216-fase-2b.md` (rama `claude/jolly-davinci-rfb2fi`), **APTO con observaciones**. La SDD 1.2.4 de esa rama resuelve I2 e I3 tal como se implementaron y fija N1. B1 y B2 (fechas) quedan para el día del merge, como pide la auditoría.
+
+| Obs. | Corrección | Evidencia |
+| --- | --- | --- |
+| **C1** | La guía de C2 dice ahora que, con el endpoint cortado, «Rechazar» muestra el error del aviso y ninguna `/pagead/ads` en esa página, y que `npa=1` se comprueba en la página siguiente con la cookie creada a mano. Un aviso general al principio de la lista explica lo mismo para cualquier respuesta al aviso propio | `docs/visitas/entorno-prueba-2b.md`, «Lista de comprobación» y C2 |
+| **I1** | Prueba nueva: EEE, cookie vigente, `cmpuishown` y `useractioncomplete` con un `tcString` nuevo → un `POST`. Con la mutación M19 (`if (revoco \|\| !eleccion())`) falla 1 prueba | `tests/visitas-puente-tcf.test.ts` |
+| **N1** | `POST` del puente con `AbortController` y 10 s (`PLAZO_POST_MS`); agotado, cuenta como fallo y activa el único reintento a los 3 s. Dos pruebas: plazo agotado (aborta a 10 000 ms y no a 9 999, reintenta a los 3 s, un solo reintento) y 204 a tiempo (el plazo no aborta después). Sin el plazo, o con 20 s, falla 1 prueba | `src/scripts/puente-tcf.ts`, `tests/visitas-puente-tcf.test.ts` |
+| **N2** | `ping` y `addEventListener` en `try` separados. Prueba: con `ping` que lanza, la escucha se registra y fija la región; con `addEventListener` que lanza, `ping` fija la región. Sin el `try` de `ping`, falla 1 prueba | ídem |
+| **N3** | La guía pide dar las condiciones por cumplidas preferiblemente con la vía A y anotar la vía usada | guía, «Lista de comprobación» |
+| **N4** | Comandos en PowerShell, uno por línea, sin `&&`; `$env:CHROME = "C:\…\chrome.exe"` | guía, «Antes de empezar» y «Vía A»; comentario de `entorno-prueba-2b.mjs` |
+| **N5** | Política de cookies: se repone el marco de Google contra el tráfico no válido, que puede guardar datos en su almacenamiento, y se aclara que solo se carga cuando se piden anuncios | `src/pages/politica-de-cookies.astro` |
+| **N6** | Política de cookies: si no se puede determinar la región, no se piden anuncios en esa página aunque se responda al aviso propio | ídem |
+| **N7** | `tests/visitas-aviso-tcf.test.ts` (7 pruebas, en `npm test`): importa `aviso-cookies.ts` sobre un DOM mínimo simulado. Con `'tcf'`: no se muestra solo, no enlaza «Preferencias», `ctpv:mostrar-aviso` lo muestra con la elección actual y el foco, envía `publicidad = medicion` con los dos botones, emite `ctpv:consentimiento` solo tras un 204 y, sin 204, deja el error visible. Control con `'propio'`. Mutaciones: `publicidad` sin el modo (1 fallo), evento sin 204 (1), `'tcf'` tratado como `'propio'` (3) | `tests/visitas-aviso-tcf.test.ts` |
+| **N8** | Nota en la guía: la cookie creada a mano es de dominio y la del endpoint no lleva `Domain`; no afecta a la lectura | guía, «Vía A» |
+
+Tras las correcciones: `npx astro build` correcto; `npm run check` 0 errores; `npm test` **367 de 367**; pruebas sobre `dist/` 27 de 27; `npm run types:worker` sin diferencias. En el navegador, los 10 recorridos de `verificar-aviso-tcf.mjs` pasan otra vez; el puente pesa ahora **2462 bytes** con sus imports (≤ 3 KB). C4 y C5 repetidas con el puente nuevo (una repetición, dos páginas): 2 de 2 sin `/pagead/ads` con la pausa y 4 de 4 con una sola `/pagead/ads` con `npa=1`.
 
 ## Sin verificar hasta la aprobación
 

@@ -19,7 +19,7 @@
 //   node scripts/visitas/entorno-prueba-2b.mjs [--c1b archivo-con-la-etiqueta.html] [--vista-previa] [--salida registro.json] [ruta]
 //   ruta: por defecto «/». --vista-previa añade ?fc=alwaysshow&fctype=gdpr: SOLO PARA ENSAYAR, nunca
 //   para dar por cumplida una condición. Cierra la ventana para terminar y guardar el registro.
-//   CHROME=<ruta a chrome.exe> usa ese navegador en vez del de Playwright.
+//   $env:CHROME = "C:\ruta\a\chrome.exe" (PowerShell) usa ese navegador en vez del de Playwright.
 //
 // Pulsa solo lo que pide la lista de comprobación. NO PULSES ANUNCIOS.
 import { readFileSync, writeFileSync } from 'node:fs';

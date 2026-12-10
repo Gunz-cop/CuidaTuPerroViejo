@@ -19,7 +19,16 @@
    4. **«Maximize message coverage»** desactivado (salvo que aceptes por escrito el caso límite del respaldo).
 
    No publiques ningún otro tipo de mensaje (estados de EE. UU., IDFA ni bloqueo de anuncios).
-3. La rama del PR, compilada: `git switch feature/visitas-fase-2b && npm ci && npx astro build`. Si el PR cambia tras la auditoría, vuelve a compilar.
+3. La rama del PR, compilada. En PowerShell, desde la raíz del repo, un comando por línea:
+
+   ```powershell
+   git switch feature/visitas-fase-2b
+   git pull
+   npm ci
+   npx astro build
+   ```
+
+   Si el PR cambia tras la auditoría, vuelve a compilar.
 4. Una **VPN** con salida en un país del EEE (por ejemplo, España o Alemania), en el **Reino Unido** y en **Suiza**. Tu conexión de Costa Rica sirve para C2.
 5. Cada condición empieza con el navegador **limpio**: la vía A ya abre un perfil nuevo cada vez; con la vía B, usa una ventana de invitado o borra los datos del sitio y de Google antes.
 
@@ -29,16 +38,26 @@
 
 Hace todo solo: inserta las piezas, sirve los archivos `/_astro/` del PR desde `dist/`, corta `/api/*` y Cloudflare Insights, anota cada `POST /api/consentimiento` cortado y **crea a mano** la cookie `ctpv_consent` que habría emitido el endpoint. Registra, sin valores de cookies ni cadenas TC, los eventos de `__tcfapi` (con el `eventStatus` de la primera llamada de cada página), las `/pagead/ads` (`npa`, `gdpr` y si llevan `gdpr_consent`), las peticiones a `fundingchoicesmessages.google.com` y los nombres de las cookies.
 
-```bash
-# Desde la raíz del repo, con la rama compilada. Playwright no es dependencia del repo: se instala
-# sin tocar package.json ni package-lock.json.
-npm install --no-save playwright@1.63.0 && npx playwright install chromium
-# (o, con tu Chrome: CHROME="C:\ruta\a\chrome.exe" node scripts/visitas/entorno-prueba-2b.mjs …)
+Todos los comandos son de **PowerShell** (Windows), desde la raíz del repo, uno por línea. Playwright no es dependencia del repo: se instala sin tocar `package.json` ni `package-lock.json`.
+
+```powershell
+npm install --no-save playwright@1.63.0
+npx playwright install chromium
 node scripts/visitas/entorno-prueba-2b.mjs --salida c1-espana.json /
 ```
 
+Para usar tu Chrome en vez del de Playwright (no hace falta `npx playwright install chromium`):
+
+```powershell
+$env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+node scripts/visitas/entorno-prueba-2b.mjs --salida c1-espana.json /
+```
+
+Para volver al de Playwright en la misma ventana: `Remove-Item Env:CHROME`.
+
 - Se abre una ventana. Navega con normalidad y sigue la lista. **Cierra la ventana** para terminar: el registro se guarda en el archivo de `--salida`.
 - En la consola sale cada evento. Si aparece **`DETENER`**, la prueba no vale: una petición a `/api/*` no se cortó o el HTML de producción no es el esperado.
+- **La cookie creada a mano es «de dominio»** (en el registro `final` sale con el dominio `cuidatuperroviejo.com`), mientras que la del endpoint real no lleva `Domain`. No afecta: los scripts la leen igual con `document.cookie`. Es solo para que no te extrañe al revisar el registro.
 - Para C1-B: `--c1b etiqueta.html`, con la etiqueta de «Ad blocking recovery → Tagging» pegada **sin cambios** en ese archivo.
 
 ## Vía B · Chrome DevTools, sin instalar nada
@@ -66,7 +85,11 @@ node scripts/visitas/entorno-prueba-2b.mjs --salida c1-espana.json /
 
 ## Lista de comprobación
 
-Anota para cada condición: fecha, vía (A o B), país de salida, navegador, resultado y, si falla, qué viste. Adjunta el registro de la vía A. **Sin valores de cookies, cadenas TC ni identificadores** y sin cifras de audiencia.
+**Da las condiciones por cumplidas preferiblemente con la vía A.** La vía A sirve los archivos de `dist/` tal cual, que son los auditados. La vía B compila los mismos fuentes con esbuild: hace lo mismo, pero no es byte a byte el artefacto auditado. Úsala para ensayar o si la A no funciona, y entonces anótalo.
+
+**Al responder al aviso propio**, el endpoint está cortado: el aviso muestra «No se pudo guardar tu elección. Inténtalo de nuevo» y se queda abierto, y en **esa** página no se piden anuncios (sin un 204, el aviso no avisa al puente). Es lo esperado en el entorno, no un fallo. La vía A crea la cookie a mano en ese momento (en la vía B, créala tú, paso 8); los anuncios se comprueban en la **página siguiente**.
+
+Anota para cada condición: fecha, **vía usada (A o B)**, país de salida, navegador, resultado y, si falla, qué viste. Adjunta el registro de la vía A. **Sin valores de cookies, cadenas TC ni identificadores** y sin cifras de audiencia.
 
 Comprobación previa, en **todas** las condiciones: `/api/visita` sale **bloqueado** (vía A: entrada `api-visita-bloqueada` y ninguna `DETENER`).
 
@@ -110,7 +133,8 @@ Comprobación previa, en **todas** las condiciones: `/api/visita` sale **bloquea
 - Navegador limpio, conexión de **Costa Rica** (sin VPN).
 - **Cumple si:** antes de 5 s el registro trae `gdprApplies: false` (`ping` o `addEventListener`) y aparece el **aviso propio** del sitio enseguida, sin esperar al plazo.
 - **Registra** las cookies y el almacenamiento que aparezcan antes de responder (vía A: entradas `set-cookie` y `final`). Solo nombres y dominios.
-- Responde **«Rechazar»**: deben salir `/pagead/ads` con `npa: "1"`. Responde en otra sesión limpia **«Aceptar»**: `/pagead/ads` sin `npa`.
+- Responde **«Rechazar»**. En **esa** página verás el error del aviso («No se pudo guardar tu elección», porque el endpoint está cortado) y **ninguna** `/pagead/ads`: es lo esperado. Comprueba que el cuerpo cortado es `{"v":1,"medicion":false,"publicidad":false}` y que existe la cookie `v2.m0.p0` (vía A: entrada `cookie-creada-a-mano`; vía B: créala tú). Ve a **otra página**: deben salir `/pagead/ads` con `npa: "1"` y ningún aviso.
+- En otra sesión limpia, responde **«Aceptar»** (cookie `v2.m1.p1`) y ve a otra página: `/pagead/ads` **sin** `npa`.
 - **Si no llega `gdprApplies` en 5 s**, el aviso propio sale igual (sin región) y los anuncios quedan pausados: C2 falla. Avisa al dueño de la SDD.
 
 ### C1-B · Solo si C1 falla
