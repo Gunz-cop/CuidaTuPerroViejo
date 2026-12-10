@@ -5,7 +5,7 @@
 - **Implementa:** otra sesión. **Audita:** Claude Code. Quien implementa no audita.
 - **Requisitos:** fases 1 y 3 fusionadas (hecho el 2026-12-09); SDD 1.1.2 auditada y verificada; 1.1.3 solo añade las decisiones P12 y las ratificaciones.
 
-La fase 2 son tres PR. Este relevo encarga los dos primeros. El tercero (2b, modo `'tcf'`) necesita la SDD 1.2 (§9.6). **El PR A no implementa nada del modo `'tcf'`**, y el tipo de `AVISO_MODO` no lo admite (§13).
+La fase 2 son tres PR. Este relevo encarga los dos primeros. El tercero (2b, modo `'tcf'`) tiene su propio relevo: `fase-2b-tcf.md`. **El PR A no implementa nada del modo `'tcf'`**, y el tipo de `AVISO_MODO` no lo admite (§13).
 
 | PR | Rama | Base | Se fusiona |
 | --- | --- | --- | --- |
