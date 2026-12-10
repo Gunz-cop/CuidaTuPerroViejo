@@ -19,9 +19,9 @@ El propietario dio carta blanca para la skin el 2026-12-03. El rediseño con scr
 ## Mascotas de la casa en 3D (anotado: 2026-12-10)
 
 - [ ] **Rookie como piloto de modelo 3D trabajable.** Rookie Popi Buena Onda Dinamita, gato atigrado joven. Si el piloto sale bien, repetir con Luna y Dakota (beagles senior, 2015 y 2014) y con Jaspe (gata, 2019) para que aparezcan en el sitio: vídeos hablando, chat de IA y apps de `/herramientas`. Flujo previsto: hoja de referencia limpia a partir de fotos reales → imagen a 3D (GLB con texturas) → rig de cuadrúpedo → uso web ligero (GLB comprimido) y vídeo. Las ilustraciones se generan con herramientas (fal.ai o Higgsfield), nunca dibujadas a mano en SVG/CSS.
-  - Rasgos que la hoja debe respetar (corrección del dueño del 2026-12-10): gris **oscuro** carbón con rayas casi negras, cola **muy larga** (como el cuerpo), levantada y con la punta en gancho, anillada y con la punta negra.
-  - Estilo: primero **estilizado** (personaje 3D de animación). Hoja v3 presentada el 2026-12-10 y pendiente de aprobación; ninguna conversión a 3D sin que el dueño vea la hoja.
-  - [ ] Pruebas pendientes de estilo: **realista suave** (ya hay una hoja v2) y **animada/caricatura** (más plana, tipo dibujo animado).
+  - Rasgos que la hoja debe respetar (corrección del dueño del 2026-12-10): gris **oscuro** carbón con rayas casi negras, cola **muy larga** (más que cabeza y cuerpo juntos), levantada y con la punta en gancho, anillada y con la punta negra.
+  - Estilo elegido: **semirrealista** (2026-12-10). El estilizado de animación quedó «muy animado» y el dueño pidió «más realista pero no tanto». Al dueño le gustó la cara; la hoja completa (con la vista de atrás retocada para cubrir la anatomía) espera su visto bueno. Ninguna conversión a 3D sin que el dueño vea la hoja.
+  - [ ] Pruebas pendientes de estilo: **estilizado de animación** (hojas v3/v4 hechas) y **animada/caricatura** (más plana, tipo dibujo animado).
   - [ ] El chaleco de muñeco de jengibre va como pieza aparte y opcional, no forma parte del modelo base.
   - Fotos de referencia: hay una selección curada sin EXIF (frente, caras, tres cuartos, perfiles, atrás, desde arriba y el chaleco) fuera del repo, porque el repo es público y son fotos de la casa. No se suben fotos donde se vea al dueño. Un vídeo de la cocina con una beagle y otra gata sirve después de referencia para las niñas y Jaspe.
 
