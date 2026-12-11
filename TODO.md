@@ -32,6 +32,21 @@ El propietario dio carta blanca para la skin el 2026-12-03. El rediseño con scr
     Hay que soldar las costuras de UV antes de cerrar huecos, porque si no se rompe la malla. Los scripts reutilizables para las niñas son `fix_bigotes.py` y `paso2.py`; los tiene esta sesión, no están en el repo. Quedan restos menores: un punto claro junto al ojo en el perfil izquierdo y unos pelitos sueltos en las mejillas.
   - Versión 2 (2026-12-10), por lo que vio el dueño (malla rota en la cabeza y las patas): se quitaron las uñas, se corrigió la orientación de las caras de los bigotes nuevos (estaban al revés y en algunos visores se veían rotos) y se alisó también la cabeza, protegiendo los ojos, la nariz, la boca y las orejas. La versión web pesa 1,7 MB. Quedan surcos leves en la frente y unos pocitos en las mejillas: es el límite de limpiar a mano la malla HD de Tripo, que talla el pelaje en la geometría. Alternativa propuesta: probar Smart Mesh P2 (malla limpia de cuadriláteros; unos 140 créditos estimados con textura, esqueleto y caminata).
   - Blender: hay un conector oficial de Blender Lab (Blender 5.1+ y su complemento) para usar desde Claude Desktop en la laptop del dueño. La carpeta de esa laptop en Remote Control (AORUS-17G) no está disponible para sesiones en la nube.
+  - Prueba Smart Mesh P2 desde cero (2026-12-11), con las mismas cuatro vistas y desde la cuenta del dueño. Tareas y créditos estimados según las tablas de Tripo (falta verificar el cobro real en el historial de Tripo Studio):
+    | Paso | Tarea (task_id) | Estimado |
+    | --- | --- | --- |
+    | Modelo Smart Mesh P2, textura 4K, PBR, sin luz horneada, 25.000 quads | `01a26268-ce53-7b1e-b05a-9435de321c28` | ~125 |
+    | Segmentación en partes (detailed) | `01a2626e-2467-7ab3-94c8-cd5ed5d2caef` | ~40 |
+    | Esqueleto de cuadrúpedo | `01a2626f-ac5c-794e-acb0-6f0b220edfed` | ~20 |
+    | Caminata (retarget) | `01a26273-995a-7904-af89-ef50bc1ed7ab` | ~10 |
+    | 4 exportaciones GLB | — | sin precio publicado |
+    | **Total** | | **~195** (HD: ~70 + limpieza gratis en Blender) |
+    Resultado:
+    - Malla estática más limpia que HD: unos 40.000 triángulos, sin surcos, sin uñas, con almohadillas en las patas, bigotes finos (láminas) y tres texturas 4K (color, normal y rugosidad).
+    - En contra: **no tiene testículos**, la punta de la cola tiene un fleco dentado y hay mechones sueltos (pelo en láminas).
+    - **El esqueleto salió mal etiquetado**: 91 huesos, los llamados «tripoTail» quedaron en el hocico y la cola real quedó con huesos genéricos. La caminata prediseñada se rompe: las patas traseras se retuercen y la piel de la cadera se desgarra. Se comprobó en el GLB original de Tripo, no es del visor.
+    - La segmentación dio 255 piezas: parches del cuerpo sin sentido anatómico, pero separa bien los ojos, la nariz, las orejas, las patas, los bigotes y la punta de la cola. El catálogo de partes no está disponible por MCP (`parts_known=false`).
+    - Conclusión provisional: para animar, hoy gana HD + Blender.
   - Pendiente: decidir las animaciones que pide el sitio (hablar en videos, gestos para el chat y las herramientas) y dónde guardar los modelos, porque el repo es público.
   - [ ] El chaleco de muñeco de jengibre va como pieza aparte y opcional, no forma parte del modelo base.
   - Fotos de referencia: hay una selección curada de 23 fotos sin EXIF (frente, caras, tres cuartos, perfiles de pie y sentado, atrás, desde arriba y el chaleco; la mejor medida de perfil es IMG_0105) fuera del repo, porque el repo es público y son fotos de la casa. No se suben fotos donde se vea al dueño. Un vídeo de la cocina con una beagle y otra gata sirve después de referencia para las niñas y Jaspe.
