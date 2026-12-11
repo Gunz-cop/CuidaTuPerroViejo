@@ -189,3 +189,16 @@ El dueño está rediseñando estas piezas; van **en cola** y se retoman cuando �
 
 - [x] Apoyos visuales del artículo de perros sin dientes cómodos en móvil y regla responsive en las skills — PR #124 (2026-10-21).
 - [x] Guía de voz y tono + script `tono.py` enlazados a redacción y auditorías — PR #126 (2026-10-21).
+
+- [x] **Artículo «¿Los perros pueden comer huevo?», con la experiencia de Luna** (2026-12-10). Brief: `briefings/briefing-los-perros-pueden-comer-huevo.md`; relato: `docs/experiencias/luna-huevo-croquetas-2026-12-10/README.md`.
+  - [x] Brief generado (2026-12-10).
+  - [x] Brief auditado (R1 y R2, apto con reservas aplicadas) y artículo redactado en local (2026-12-10).
+  - [x] Artículo auditado: R2 publicable con reservas, ya aplicadas (2026-12-10).
+  - [x] Portada, sartén y platos separados generados con fal.ai y puestos: 0,65 USD (2026-12-10).
+  - [x] «Cómo sigue Luna» y la fecha actualizados; video real montado y aprobado por el dueño (2026-12-11).
+  - [x] Auditoría R3: publicable con reservas, aplicadas. Publicación autorizada por el dueño (2026-12-11).
+  - [x] Decidido: absorbe la reserva «Yema o clara de huevo» (2026-12-10).
+  - [x] Brief ampliado con video tutorial, yema y clara y hoja imprimible, y corregido tras la auditoría R1 (2026-12-10). El selector se quitó y el segundo video quedó aplazado.
+  - [x] Fotos reales del huevo cocido recibidas por Drive y puestas en el artículo (2026-12-11).
+  - [ ] Del dueño: peso actual de las dos. Opcional: fotos del huevo crudo.
+  - [ ] Opcional: foto de yema y clara con fal.ai, si el dueño no las graba. Anotar cada gasto en `docs/contenido/los-perros-pueden-comer-huevo/uso-fal-ai.md`.
