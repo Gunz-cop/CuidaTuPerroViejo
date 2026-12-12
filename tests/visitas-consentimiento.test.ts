@@ -67,9 +67,8 @@ function crear(extra: Partial<DependenciasConsentimiento> = {}) {
 
 const cookies = (r: Response) => r.headers.getSetCookie();
 
-test('criterio 1: con AVISO_MODO = null (config.ts real) responde 404 sin cookies ni escritura', async () => {
-  assert.equal(AVISO_MODO, null);
-  const e = crear({ modo: undefined });
+test('con AVISO_MODO = null responde 404 sin cookies ni escritura', async () => {
+  const e = crear({ modo: null });
   const antes = e.vids();
   for (const medicion of [true, false]) {
     const r = await e.enviar({ cuerpo: { v: 1, medicion, publicidad: false }, cookie: `ctpv_vid=${VID}` });
@@ -188,6 +187,14 @@ test('criterio 3: si el batch falla, nada se aplica (transacción), 204 igual y 
   const sinDb = crear({ db: undefined });
   assert.equal((await sinDb.enviar({ cuerpo: { v: 1, medicion: false, publicidad: false }, cookie: `ctpv_vid=${VID}` })).status, 204);
   assert.deepEqual(sinDb.logs, [JSON.stringify({ event: 'consentimiento_retirada_failed' })]);
+});
+
+test('PR B: config.ts real en el modo propio; el endpoint responde con cookies sin forzar el modo', async () => {
+  assert.equal(AVISO_MODO, 'propio');
+  const e = crear({ modo: undefined });
+  const r = await e.enviar({});
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.getSetCookie()[0], CONSENT(1));
 });
 
 test('ctpv_consent: formato, versión y lectura entre otras cookies', () => {
