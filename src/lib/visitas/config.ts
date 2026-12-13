@@ -7,9 +7,10 @@
  * Vale `null` hasta que la fase 2 lo fije con el día de su despliegue. Mientras sea
  * `null`, el panel no muestra personas, visitas, personas nuevas ni aceptación.
  */
-// PR B (activación propia): día local PREVISTO del merge. Si el merge se hace otro día, se
-// actualiza en este PR antes de fusionar; ante la duda, un día posterior (SDD §11).
-export const AVISO_COOKIES_DESDE: string | null = '2026-12-10';
+// PR B (activación propia tras el rechazo de AdSense del 2026-12-13): día local previsto
+// del merge. Si el merge se hace otro día, se actualiza en este PR antes de fusionar; ante
+// la duda, un día posterior (SDD §11).
+export const AVISO_COOKIES_DESDE: string | null = '2026-12-14';
 
 /**
  * Modo del aviso de cookies (SDD §9.1). `null` mientras dure la revisión de AdSense: sin
