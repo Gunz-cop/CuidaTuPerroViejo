@@ -13,6 +13,7 @@ import {
 import { readFileSync as readSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { scriptsOf } from '../scripts/csp-report-only.mjs';
+import { AVISO_MODO } from '../src/lib/visitas/config';
 
 const envModule = 'data:text/javascript,export const env = { CONTACT_IP_HASH_SALT: "test-salt" }';
 const hooks = registerHooks({
@@ -85,15 +86,39 @@ test('public/_headers y el middleware solo envían la CSP que no bloquea scripts
 
 // ── Cargador de AdSense ─────────────────────────────────────────────────────
 
-test('la etiqueta de AdSense del layout es idéntica, byte a byte, a la de main', () => {
+// H9 según el modo (SDD 1.1.5 §9.4). En el modo 'propio' (PR B de la fase 2) la línea del
+// cargador se borra, no se condiciona, y queda la metaetiqueta de la cuenta. Con AVISO_MODO = null
+// rige la condición anterior: la etiqueta, idéntica byte a byte a la de main. ads.txt no cambia.
+const META_ADSENSE = '<meta name="google-adsense-account" content="ca-pub-5094917394495886" />';
+const ETIQUETA_ADSENSE = '<script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>';
+
+test('H9: en el modo propio el layout no carga AdSense y lleva una sola metaetiqueta en <head>; con null, la etiqueta de main', () => {
+  const layout = readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
+  if (AVISO_MODO === 'propio') {
+    assert.doesNotMatch(layout, /googlesyndication|adsbygoogle/);
+    assert.equal(layout.split('\n').filter((l) => l.trim() === META_ADSENSE).length, 1);
+    const cabeza = layout.slice(layout.indexOf('<head>'), layout.indexOf('</head>'));
+    assert.ok(cabeza.includes(META_ADSENSE), 'la metaetiqueta va en <head>');
+    return;
+  }
   const tag = (text: string) => text.split('\n').filter((l) => l.includes('pagead2.googlesyndication.com'));
-  const current = tag(readSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8'));
-  assert.equal(current.length, 1);
-  assert.equal(current[0].trim(), '<script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>');
-  // Comparación con main solo si el repositorio lo tiene a mano (en CI con clon superficial puede faltar).
+  const current = tag(layout);
+  assert.deepEqual(current.map((l) => l.trim()), [ETIQUETA_ADSENSE]);
+  assert.doesNotMatch(layout, /google-adsense-account/);
   try {
     const onMain = tag(execFileSync('git', ['show', 'origin/main:src/layouts/BaseLayout.astro'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
     assert.deepEqual(current, onMain);
+  } catch (error) {
+    if (error instanceof assert.AssertionError) throw error;
+  }
+});
+
+test('H9: public/ads.txt idéntico al de main', () => {
+  const actual = readSync(new URL('../public/ads.txt', import.meta.url), 'utf8');
+  assert.equal(actual.trim(), 'google.com, pub-5094917394495886, DIRECT, f08c47fec0942fa0');
+  try {
+    const enMain = execFileSync('git', ['show', 'origin/main:public/ads.txt'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    assert.equal(actual, enMain);
   } catch (error) {
     if (error instanceof assert.AssertionError) throw error;
   }
@@ -284,4 +309,30 @@ test('endpoint: no usa D1, KV ni cookies y wrangler declara el límite y observa
   const wrangler = read('wrangler.jsonc');
   assert.match(wrangler, /"observability":\s*\{\s*"enabled":\s*true/);
   assert.match(wrangler, /"name":\s*"CSP_REPORT_LIMIT"/);
+});
+
+// H9 sobre dist/ según el modo (SDD 1.1.5 §9.4). El CI la ejecuta después de compilar con
+// CTPV_REQUIERE_DIST=1 (.github/workflows/ci.yml): entonces falla, en vez de omitirse, si no hay dist/.
+const requiereDist = process.env.CTPV_REQUIERE_DIST === '1';
+test('H9 sobre dist/: con AVISO_MODO = propio ningún HTML carga AdSense y todos llevan la metaetiqueta; con null, el cargador de siempre; ads.txt no cambia', { skip: !built && !requiereDist && 'sin dist/client (ejecuta astro build)' }, () => {
+  assert.ok(built, 'CTPV_REQUIERE_DIST=1 y no hay dist/client: compila antes de este paso');
+  const paginas = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
+    .flatMap((e) => (e.isDirectory() ? paginas(join(dir, e.name)) : e.name.endsWith('.html') ? [join(dir, e.name)] : []));
+  const htmls = paginas(dist);
+  assert.ok(htmls.length > 40, `${htmls.length} páginas`);
+  const CARGADOR = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5094917394495886" crossorigin="anonymous"></script>';
+  const META = '<meta name="google-adsense-account" content="ca-pub-5094917394495886">';
+  const cuenta = (html: string, trozo: string) => html.split(trozo).length - 1;
+  for (const archivo of htmls) {
+    const html = readFileSync(archivo, 'utf8');
+    if (AVISO_MODO === 'propio') {
+      assert.doesNotMatch(html, /adsbygoogle\.js|googlesyndication/, archivo);
+      assert.equal(cuenta(html, META), 1, archivo);
+      assert.ok(html.indexOf(META) < html.indexOf('</head>'), `${archivo}: la metaetiqueta va en <head>`);
+    } else {
+      assert.equal(cuenta(html, CARGADOR), 1, archivo);
+      assert.equal(cuenta(html, META), 0, archivo);
+    }
+  }
+  assert.equal(readFileSync(join(dist, 'ads.txt'), 'utf8'), readSync(new URL('../public/ads.txt', import.meta.url), 'utf8'));
 });
