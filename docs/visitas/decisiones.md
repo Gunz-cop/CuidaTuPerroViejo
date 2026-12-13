@@ -27,6 +27,10 @@ Todas se aceptaron tal como se recomendaron en el plan v2.
 | P13 | Para el modo `'tcf'` (SDD 1.2), con la recomendación del dueño de la SDD: **sin muro de cookies**: el contenido siempre se lee, se acepte o se rechace. En el EEE, el Reino Unido y Suiza, quien rechaza recibe los anuncios limitados de Google, sin cookies. Fuera, quien rechaza la publicidad recibe anuncios no personalizados (`requestNonPersonalizedAds=1`), y el aviso y las políticas dicen que esos anuncios usan cookies técnicas de Google contra el fraude y para limitar la repetición. Con GPC, o mientras el lector no responde, el cargador está en el HTML con las peticiones de anuncios pausadas (no la variante estricta). |
 | P14 | Si AdSense vuelve a rechazar, el propietario quiere monetizar mientras tanto con Adsterra, que el sitio ya tuvo (`docs/publicidad/2026-10-18/restauracion-adsterra.md`), y preparar más contenido antes de la siguiente solicitud. Exige su propia investigación y una versión de la SDD (consentimiento, P2 y P10, CSP y formatos), antes de implementarlo. |
 
+### Veredictos de AdSense
+
+- **2026-12-13: rechazo** de la cuarta solicitud, por «Contenido de bajo valor». La siguiente se puede enviar desde el 2026-12-20. Se aplica la rama de rechazo de P11: PR B (modo `'propio'`, cargador retirado) y, mientras se prepara más contenido, Adsterra según P14. La fase 2b (#216) queda aparcada; P12 no llega a aplicarse.
+
 ### Interpretaciones del dueño de la SDD, ratificadas por el propietario (2026-12-09)
 
 - **Sobre P2.** Quien rechaza recibe una única cookie, `ctpv_consent` con `m0`, que recuerda su respuesta para no volver a preguntarle. No lleva marca de tiempo ni identificador (SDD I-1 y §9.3).
