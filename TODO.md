@@ -30,7 +30,9 @@ El propietario dio carta blanca para la skin el 2026-12-03. El rediseño con scr
   - [x] SDD 1.1.3 (2026-12-09, [PR #210](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/210)): §9 según I1 y P11, decisión P12 y ratificaciones; incorpora lo previsto para la 1.0.4 (C1 ratificadas, F2 aceptado sin `batch`). Auditada (APTO con observaciones, tres bloqueantes) y verificada (APTO con observaciones).
   - [x] Fase 2, PR A (núcleo, `AVISO_MODO = null`): **en producción el 2026-12-09**, [PR #211](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/211), merge `de38ce3`. Auditado (APTO con observaciones) y verificado dos veces; sin cambios públicos.
   - [ ] Fase 2, PR B (activación propia), [PR #212](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/212) en borrador: **solo se fusiona si AdSense rechaza**, con autorización y con `AVISO_COOKIES_DESDE` y las fechas de las políticas fijadas el día del merge.
-  - [ ] SDD 1.2 y fase 2b (mensaje de Google en el EEE), preparadas antes del veredicto de AdSense (P12). Para redactar la 1.2: comprobar en el navegador que `pauseAdRequests=1` detiene los anuncios automáticos (V-F1) y decisiones del propietario sobre GPC en el EEE, la variante estricta y el rechazo de la publicidad (SDD §9.6).
+  - [x] SDD 1.2 (modo `'tcf'`): V-F1 verificada, decisión P13, interpretaciones de P12 y P13 ratificadas; auditada y verificada hasta la 1.2.3 APTO con observaciones (2026-12-10, rama `claude/jolly-davinci-rfb2fi`).
+  - [ ] Fase 2b (mensaje de Google en el EEE), implementada antes del veredicto de AdSense (P12) con el relevo `docs/visitas/relevos/fase-2b-tcf.md`. Se fusiona solo tras una aprobación y con los requisitos de la SDD §9.6.
+  - [ ] **Si AdSense vuelve a rechazar: Adsterra mientras tanto** (P14, 2026-12-09). El propietario quiere ver ingresos aunque sean pequeños mientras prepara más contenido. Antes: investigación y versión de la SDD (consentimiento, GPC, CSP y formatos). Antecedente: `docs/publicidad/2026-10-18/restauracion-adsterra.md`.
   - [ ] Día de la aprobación de AdSense, si llega: publicar el mensaje europeo, comprobarlo desde el EEE y actualizar las políticas por la vía exprés; plazo máximo de 30 días hasta la 2b (P12).
   - [ ] Fase 4 (retirada de Cloudflare), cuando el panel propio tenga unos días de datos.
   - [ ] **Rentabilidad (fuera de la SDD 1.x):** cruzar los ingresos (comisiones afiliadas, AdSense y patrocinios) con la audiencia del contador para responder si el sitio es rentable o sigue siendo un hobby. Partir de los resúmenes diarios y mensuales de `docs/visitas/SDD.md` y del panel de monetización (`docs/seo/panel-monetizacion.md`). (Anotado: 2026-12-08)
@@ -64,7 +66,10 @@ Diagnóstico con el export de Search Console del 18-jul al 17-oct (2.269 clics, 
 - [ ] **«Always Use HTTPS» en Cloudflare.** `http://cuidatuperroviejo.com/…` responde 200 sin redirigir a https (lo detecta `audit:seo`). Es un ajuste del panel de Cloudflare, no del repo.
 - [ ] **Enviar a Search Console capturas de Indexación → Páginas y de Acciones manuales** para descartar otros problemas.
 - [x] **Poner cara al sitio.** Firma «Por Gonzalo» en artículos y pilares (también `author` Person en el schema); nota de autor al final (`AuthorNote`) con el aviso de ilustraciones con IA; retiradas las 21 firmas `**Autoría:**` duplicadas y los 9 avisos genéricos «sin caso clínico» del principio (se conservan los de procedencia de casos y experiencias); portada sin «sin revisión veterinaria individual acreditada». 2026-10-28, PR de autoría y PDF.
-  - [ ] **Foto de Gonzalo** para la nota de autor (hoy muestra la inicial «G»). Requiere material del dueño.
+  - [x] ~~**Foto de Gonzalo** para la nota de autor~~. Descartado por el dueño (2026-12-12): sin foto de autor, ni suya ni de las perras; se queda la inicial «G». Solo el nombre, sin apellido.
+  - [x] **País y correo del dominio** (decisión del dueño, 2026-12-12): «Gonzalo · Costa Rica» en la nota de autor, Costa Rica en Acerca de, portada, privacidad y `homeLocation` del schema; `contacto@cuidatuperroviejo.com` sustituye al Gmail anterior en Acerca de, nota de autor y políticas. Commit directo a `main` autorizado por el dueño.
+    - [ ] **Activar el enrutamiento de correo de Cloudflare** para `contacto@cuidatuperroviejo.com` hacia el correo personal del dueño. Ajuste del panel, no del repo; hasta entonces lo que llegue a esa dirección no se entrega.
+  - [ ] **Fechas de publicación aproximadas.** Siete artículos venidos de Blogger tienen el día 1 del mes de su URL antigua como `datePublished` (salud dental: 2025-10-01; chequeo y vacunas ya corregidos al 12 y 13 de octubre de 2025, fechas de sus firmas de Blogger, por decisión del dueño el 2026-12-12; medicación y úlceras: 2025-11-01; comida casera y disfunción cognitiva: 2026-05-01). El mes es real; el día no. Aparte, prevención de caídas dice 2026-06-01 y git la añade el 2026-05-31. Git no sirve: el repo empieza con la migración del 2026-05-22. Las fechas exactas están en el panel de Blogger del dueño. (Anotado: 2026-12-12)
 - [ ] **Fotos reales de Luna y Dakota** en portada, Acerca de y artículos donde encajen (cama ortopédica, comida casera, poliquezia). Requiere material del dueño.
 - [x] **Historia entretejida en los artículos** (preferencia del dueño, 2026-11-12, tras la picadura de Dakota): la experiencia acompaña cada H2 práctico (lo que pasó → por qué → qué hicimos → qué hacer), sin H2 dedicado a la historia, y con más fotos reales repartidas. Regla en la guía de voz y tono; aplicada en las skills de brief, redacción y auditoría. El artículo de la picadura se deja como está para medir su recepción.
 - [~] **Línea personal de Luna y Dakota** (autorizado por el dueño, 2026-11-12). Campo opcional `perros: ["luna" | "dakota"]` en el frontmatter del blog (`src/content.config.ts`), solo cuando aparece la experiencia documentada de las beagles reales. Etiquetados: cama ortopédica, poliquezia, petardos y pólvora (las dos), comida casera (Luna) y picadura de abeja (Dakota). Falta: las páginas o fichas de Luna y de Dakota que listen sus artículos.
@@ -187,3 +192,16 @@ El dueño está rediseñando estas piezas; van **en cola** y se retoman cuando �
 
 - [x] Apoyos visuales del artículo de perros sin dientes cómodos en móvil y regla responsive en las skills — PR #124 (2026-10-21).
 - [x] Guía de voz y tono + script `tono.py` enlazados a redacción y auditorías — PR #126 (2026-10-21).
+
+- [x] **Artículo «¿Los perros pueden comer huevo?», con la experiencia de Luna** (2026-12-10). Brief: `briefings/briefing-los-perros-pueden-comer-huevo.md`; relato: `docs/experiencias/luna-huevo-croquetas-2026-12-10/README.md`.
+  - [x] Brief generado (2026-12-10).
+  - [x] Brief auditado (R1 y R2, apto con reservas aplicadas) y artículo redactado en local (2026-12-10).
+  - [x] Artículo auditado: R2 publicable con reservas, ya aplicadas (2026-12-10).
+  - [x] Portada, sartén y platos separados generados con fal.ai y puestos: 0,65 USD (2026-12-10).
+  - [x] «Cómo sigue Luna» y la fecha actualizados; video real montado y aprobado por el dueño (2026-12-11).
+  - [x] Auditoría R3: publicable con reservas, aplicadas. Publicación autorizada por el dueño (2026-12-11).
+  - [x] Decidido: absorbe la reserva «Yema o clara de huevo» (2026-12-10).
+  - [x] Brief ampliado con video tutorial, yema y clara y hoja imprimible, y corregido tras la auditoría R1 (2026-12-10). El selector se quitó y el segundo video quedó aplazado.
+  - [x] Fotos reales del huevo cocido recibidas por Drive y puestas en el artículo (2026-12-11).
+  - [ ] Del dueño: peso actual de las dos. Opcional: fotos del huevo crudo.
+  - [ ] Opcional: foto de yema y clara con fal.ai, si el dueño no las graba. Anotar cada gasto en `docs/contenido/los-perros-pueden-comer-huevo/uso-fal-ai.md`.
