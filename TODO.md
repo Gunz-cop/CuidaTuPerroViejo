@@ -206,3 +206,10 @@ El dueño está rediseñando estas piezas; van **en cola** y se retoman cuando �
   - [x] Fotos reales del huevo cocido recibidas por Drive y puestas en el artículo (2026-12-11).
   - [ ] Del dueño: peso actual de las dos. Opcional: fotos del huevo crudo.
   - [ ] Opcional: foto de yema y clara con fal.ai, si el dueño no las graba. Anotar cada gasto en `docs/contenido/los-perros-pueden-comer-huevo/uso-fal-ai.md`.
+
+## Calor en casa para Latinoamérica (anotado: 2026-12-14)
+
+- [~] **Artículo «Perro mayor con calor en casa» (`refrescar-perro-mayor-calor`).** Redactado con Luna y Dakota, auditado y aprobado por el propietario el 2026-12-14; en PR, pendiente de su revisión y merge. Incluye hoja PDF (noindex), tablas `CalorCasaRecursos` y tarjetas cruzadas con la guía de España.
+- [ ] **Fase 2: calculadora de riesgo de calor.** Idea del propietario: raza o mestizo, peso, tipo y cantidad de pelo, paseo, patio o adentro, y temperatura local (permiso de ubicación opcional o entrada manual). Resultado orientativo con consejos y aviso claro de ir al veterinario, nunca un diagnóstico. Empezar pequeña dentro del artículo, medir uso y hacer app solo si se usa.
+- [ ] **Panel de uso de herramientas.** Panel pequeño, aparte del de visitas, que cuente usos por herramienta (calidad de vida, peso, chat y luego calor).
+- [ ] **Enlace desde vet24cr.com.** El propietario prefiere que sus dos sitios no se enlacen mutuamente: este artículo no enlaza a vet24cr, y más adelante se hará en vet24cr un artículo que enlace hacia aquí.
