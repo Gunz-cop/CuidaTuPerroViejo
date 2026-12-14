@@ -24,6 +24,7 @@ const DOCUMENT_ONLY_ROUTES = new Map([
 const DISCOVERY_ONLY_ROUTES = new Map([
   ['/asistente-ia', 'Interactive assistant page; no widgets or prompts are projected.'],
   ['/contacto', 'Contact page; no form or submitted data is projected.'],
+  ['/luna-y-dakota', 'Profile page of the owner\'s dogs with a generated list of articles; the articles themselves are projected.'],
   ['/politica-de-cookies', 'Utility/legal page is discoverable but not an editorial document.'],
   ['/politica-de-privacidad', 'Utility/legal page is discoverable but not an editorial document.'],
 ]);
