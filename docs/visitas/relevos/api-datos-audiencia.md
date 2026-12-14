@@ -21,6 +21,12 @@
    - Va separado del MCP público.
    - Sus herramientas son solo de lectura y devuelven lo mismo que la API.
 
+## Tiempo en página y rebote (anotado: 2026-12-13)
+
+- **Pedido del propietario:** además de visitas por página, saber cuánto tiempo pasa la gente en cada página y cuánto rebote hay de verdad (visitas de un segundo que se van), para medir la retención. En sus palabras: «son datos reales. Ni Search Console, ni Ubersuggest, ni otra herramienta nos está dando lo que tenemos aquí».
+- **Hoy el contador no lo mide:** registra una vista por carga (`eventos`), sin duración ni señal de interacción.
+- **A estudiar en la SDD (no es compromiso de implementar):** si es posible y con qué coste, por ejemplo un latido o un evento al salir de la página (`visibilitychange`/`pagehide` con `sendBeacon`), tiempo activo frente a pestaña abierta, umbral de «rebote» (p. ej. menos de 10 s sin scroll), profundidad de scroll, y cómo encaja con el consentimiento (I-2, I-6) y con los agregados sin eventos sueltos. Si sale, la API y el MCP lo exponen igual que el resto.
+
 ## Reglas que la SDD debe resolver
 
 - **I-7.** Hoy no se publican cifras absolutas de audiencia en el repositorio, los PR, las capturas ni los documentos. Las sesiones podrán leerlas y usarlas en el chat para decidir, pero **no versionarlas**. La SDD fija cómo se citan en briefs, informes o PR (por ejemplo, solo variaciones relativas o rangos).
