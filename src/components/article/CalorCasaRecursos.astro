@@ -56,7 +56,7 @@ const rows = [
                 {step.icon === 'llamar' && <><rect x="12" y="5" width="16" height="30" rx="3" fill="currentColor" /><rect x="15" y="9" width="10" height="18" rx="1" fill="#fffdf6" /></>}
               </svg>
             </span>
-            <p class="cc-step-title"><span class="cc-step-num">{i + 1}.</span> {step.title}</p>
+            <p class="cc-step-title">{step.title}</p>
             <p class="cc-step-text">{step.text}</p>
           </li>
         ))}
@@ -199,8 +199,10 @@ const rows = [
     color: #3f6e57;
   }
   .cc-step-icon svg { width: 1.6rem; height: 1.6rem; }
+  .cc-steps { counter-reset: cc-step; }
+  .cc-step { counter-increment: cc-step; }
   .cc-step-title { font-weight: 700; }
-  .cc-step-num { color: var(--cc-muted); }
+  .cc-step-title::before { content: counter(cc-step) ". "; color: var(--cc-muted); }
 
   @media (prefers-reduced-motion: no-preference) {
     .cc-step {
