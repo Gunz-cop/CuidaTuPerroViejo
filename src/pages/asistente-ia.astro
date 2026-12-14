@@ -50,6 +50,67 @@ const description = 'Cuéntanos qué le ocurre a tu perro senior y recibe orient
       <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
       <p><strong>Esto no es un diagnóstico ni sustituye una consulta veterinaria.</strong> El asistente usa inteligencia artificial y puede equivocarse. Si hay dificultad para respirar, colapso, convulsiones, sangrado abundante o dolor intenso, contacta a un veterinario de urgencia.</p>
     </aside>
+
+    <section class="assistant-guide mt-12" aria-labelledby="que-es">
+      <h2 id="que-es" class="font-display text-2xl font-bold tracking-tight text-brand-text">Qué es este asistente</h2>
+      <p class="mt-3 text-base leading-7 text-brand-muted">
+        Es un asistente con inteligencia artificial que responde preguntas sobre perros mayores. Antes de contestar lee las guías publicadas en este sitio, así que te responde con lo que ya explicamos en ellas y te enlaza las que conviene leer completas.
+      </p>
+
+      <h2 id="para-que" class="mt-10 font-display text-2xl font-bold tracking-tight text-brand-text">Para qué te sirve</h2>
+      <ul class="mt-4 grid gap-3 sm:grid-cols-2 list-none pl-0">
+        <li class="rounded-2xl border border-brand-border bg-brand-card/50 p-4">
+          <strong class="block text-brand-text">Ordenar lo que has notado</strong>
+          <span class="text-sm leading-6 text-brand-muted">Te ayuda a ver qué observar y qué anotar para llevarlo a la consulta.</span>
+        </li>
+        <li class="rounded-2xl border border-brand-border bg-brand-card/50 p-4">
+          <strong class="block text-brand-text">Encontrar la guía que buscas</strong>
+          <span class="text-sm leading-6 text-brand-muted">Bajo cada respuesta aparecen las guías recomendadas, listas para abrir.</span>
+        </li>
+        <li class="rounded-2xl border border-brand-border bg-brand-card/50 p-4">
+          <strong class="block text-brand-text">Resolver dudas del día a día</strong>
+          <span class="text-sm leading-6 text-brand-muted">Comida, movilidad, descanso, higiene o cambios de conducta en casa.</span>
+        </li>
+        <li class="rounded-2xl border border-brand-border bg-brand-card/50 p-4">
+          <strong class="block text-brand-text">Saber cuándo no esperar</strong>
+          <span class="text-sm leading-6 text-brand-muted">Si lo que describes puede ser una urgencia, te avisa en rojo que contactes ya con un veterinario.</span>
+        </li>
+      </ul>
+
+      <h2 id="como-usarlo" class="mt-10 font-display text-2xl font-bold tracking-tight text-brand-text">Cómo usarlo en tres pasos</h2>
+      <ol class="mt-4 grid gap-3 list-none pl-0">
+        <li class="flex gap-3 rounded-2xl border border-brand-border bg-brand-card/50 p-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 font-bold text-brand-primary" aria-hidden="true">1</span>
+          <span class="text-sm leading-6 text-brand-muted"><strong class="text-brand-text">Describe qué notaste, desde cuándo y qué edad tiene.</strong> Cuanto más concreto, mejor responde. Caben hasta 500 caracteres por mensaje.</span>
+        </li>
+        <li class="flex gap-3 rounded-2xl border border-brand-border bg-brand-card/50 p-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 font-bold text-brand-primary" aria-hidden="true">2</span>
+          <span class="text-sm leading-6 text-brand-muted"><strong class="text-brand-text">Lee la respuesta y abre las guías recomendadas.</strong> Ahí está el detalle, con sus fuentes veterinarias.</span>
+        </li>
+        <li class="flex gap-3 rounded-2xl border border-brand-border bg-brand-card/50 p-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 font-bold text-brand-primary" aria-hidden="true">3</span>
+          <span class="text-sm leading-6 text-brand-muted"><strong class="text-brand-text">Sigue preguntando en la misma conversación.</strong> Recuerda lo que ya le contaste. Para cambiar de tema, pulsa «Conversación nueva».</span>
+        </li>
+      </ol>
+
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        <p class="rounded-2xl border border-brand-border p-4 text-sm leading-6 text-brand-muted">
+          <span class="block text-xs font-bold uppercase tracking-[0.12em] text-brand-muted">Pregunta poco clara</span>
+          «Mi perro está raro.»
+        </p>
+        <p class="rounded-2xl border border-brand-primary/40 bg-brand-primary/5 p-4 text-sm leading-6 text-brand-text">
+          <span class="block text-xs font-bold uppercase tracking-[0.12em] text-brand-primary">Pregunta que ayuda</span>
+          «Mi perra de 12 años bebe mucha más agua desde hace dos semanas y ahora orina dentro de casa.»
+        </p>
+      </div>
+
+      <h2 id="ten-en-cuenta" class="mt-10 font-display text-2xl font-bold tracking-tight text-brand-text">Ten en cuenta</h2>
+      <ul class="mt-3 grid gap-2 text-sm leading-6 text-brand-muted">
+        <li><strong class="text-brand-text">No diagnostica ni receta.</strong> Te orienta para que llegues a la consulta con mejores preguntas.</li>
+        <li><strong class="text-brand-text">Tu conversación se queda en tu navegador</strong> hasta que cierras la pestaña. Para mejorar el sitio guardamos el texto de las consultas durante 180 días, así que evita escribir datos personales. Los detalles están en la <a href="/politica-de-privacidad" class="text-brand-primary underline underline-offset-2">política de privacidad</a>.</li>
+        <li><strong class="text-brand-text">Tu valoración cuenta.</strong> Marca si la respuesta te sirvió: así vemos qué temas faltan en el sitio.</li>
+      </ul>
+    </section>
   </main>
 </BaseLayout>
 
