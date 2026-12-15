@@ -1,0 +1,175 @@
+---
+/**
+ * Página de Luna y Dakota, las dos beagles senior del propietario.
+ *
+ * Los datos de cada perra salen de los expedientes de `docs/experiencias/`
+ * y de los artículos ya publicados; no se añade ningún hecho que no conste
+ * ahí. La lista de artículos se genera con el campo `perros` del frontmatter
+ * del blog, así que un artículo nuevo etiquetado aparece aquí sin tocar esta
+ * página.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const site = 'https://cuidatuperroviejo.com';
+const url = `${site}/luna-y-dakota`;
+const title = 'Luna y Dakota: las beagles senior de Cuida tu perro viejo';
+const description = 'Conoce a Luna y Dakota, las dos beagles senior con las que nació este sitio, y lee las guías que escribimos a partir de lo que vivimos con ellas.';
+
+const articulos = (await getCollection('blog', ({ data }) => data.status === 'Publicado' && (data.perros?.length ?? 0) > 0))
+  .sort((a, b) => b.data.datePublished.localeCompare(a.data.datePublished))
+  .map((entry) => ({
+    href: `/${entry.data.pilar}/${entry.id}`,
+    titulo: entry.data.title,
+    perros: entry.data.perros ?? [],
+  }));
+
+const nombre = { luna: 'Luna', dakota: 'Dakota' } as const;
+
+const perras = [
+  {
+    id: 'luna',
+    nombre: 'Luna',
+    foto: '/images/blog/perro-viejo-se-cree-cachorro/luna-mirando-camara.webp',
+    alt: 'Luna, beagle tricolor de cara blanca, tumbada de frente sobre baldosa y mirando a la cámara',
+    datos: [
+      ['Nació', 'en octubre de 2015'],
+      ['Llegó a casa', 'con 5 meses'],
+      ['Cómo es', 'activa de siempre: salta, corre y juega, aunque ya tiene la cara blanca'],
+      ['Lo que vigilamos', 'su apetito y su peso; los ruidos fuertes la ponen nerviosa'],
+    ],
+  },
+  {
+    id: 'dakota',
+    nombre: 'Dakota',
+    foto: '/images/blog/perro-viejo-se-cree-cachorro/dakota-mirando-camara.webp',
+    alt: 'Dakota, beagle de cara canosa, tumbada sobre baldosa mirando a la cámara con una pata delantera extendida',
+    datos: [
+      ['Nació', 'en 2014'],
+      ['Llegó a casa', 'adoptada, ya senior, con 8 o 9 años'],
+      ['Cómo es', 'duerme mucho, ronca y le encanta salir'],
+      ['Lo que vigilamos', 'su cadera, con displasia diagnosticada por su veterinario, y su peso'],
+    ],
+  },
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      '@id': `${url}#webpage`,
+      url,
+      name: title,
+      description,
+      inLanguage: 'es',
+      isPartOf: { '@id': `${site}/#website` },
+      author: { '@id': `${site}/#gonzalo` },
+      breadcrumb: { '@id': `${url}#breadcrumb` },
+      mainEntity: { '@id': `${url}#articulos` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${url}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${site}/` },
+        { '@type': 'ListItem', position: 2, name: 'Luna y Dakota', item: url },
+      ],
+    },
+    {
+      '@type': 'ItemList',
+      '@id': `${url}#articulos`,
+      name: 'Guías escritas a partir de lo que vivimos con Luna y Dakota',
+      itemListElement: articulos.map((articulo, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: articulo.titulo,
+        url: `${site}${articulo.href}`,
+      })),
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  image="/images/blog/camas-entrada-baja-perro-mayor-comparativa/luna-dakota-juntas-una-cama.webp"
+  imageWidth={1200}
+  imageHeight={830}
+  search={{ tipo: 'Página', seccion: 'Sobre nosotros' }}
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <main id="main-content" tabindex="-1" data-pagefind-body class="max-w-3xl mx-auto px-5 py-10 md:py-14">
+    <nav class="mb-3 text-xs text-brand-muted flex items-center gap-1.5" aria-label="Ruta de navegación">
+      <a href="/" class="hover:text-brand-primary transition-colors">Inicio</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-brand-text font-medium">Luna y Dakota</span>
+    </nav>
+
+    <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-brand-text leading-tight mb-4 font-display">
+      Luna y Dakota
+    </h1>
+    <p class="text-lg text-brand-muted leading-relaxed mb-6">
+      Son mis dos beagles senior. Este sitio nació de las dudas que me fueron surgiendo al cuidarlas, y varias guías cuentan lo que vivimos con ellas.
+    </p>
+
+    <figure class="rounded-3xl overflow-hidden border border-brand-border/40 shadow-sm mb-10">
+      <img
+        src="/images/blog/camas-entrada-baja-perro-mayor-comparativa/luna-dakota-juntas-una-cama.webp"
+        srcset="/images/blog/camas-entrada-baja-perro-mayor-comparativa/luna-dakota-juntas-una-cama-400.webp 400w, /images/blog/camas-entrada-baja-perro-mayor-comparativa/luna-dakota-juntas-una-cama-800.webp 800w, /images/blog/camas-entrada-baja-perro-mayor-comparativa/luna-dakota-juntas-una-cama.webp 1200w"
+        sizes="(max-width: 800px) 100vw, 720px"
+        alt="Luna y Dakota, dos beagles mayores de hocico canoso, dormidas juntas sobre un mismo colchón gris en el suelo de baldosas"
+        width="1200"
+        height="830"
+        decoding="async"
+        fetchpriority="high"
+        class="w-full h-auto"
+      />
+      <figcaption class="px-4 py-2 text-sm text-brand-muted">Luna y Dakota en casa. A veces duermen juntas en una sola cama.</figcaption>
+    </figure>
+
+    <div class="grid gap-6 sm:grid-cols-2 mb-12">
+      {perras.map((perra) => (
+        <section id={perra.id} class="rounded-3xl border border-brand-border/60 bg-brand-card/50 dark:bg-slate-900/30 overflow-hidden shadow-sm" aria-labelledby={`${perra.id}-nombre`}>
+          <img src={perra.foto} alt={perra.alt} width="900" height="1200" loading="lazy" decoding="async" class="w-full aspect-[4/3] object-cover" />
+          <div class="p-5">
+            <h2 id={`${perra.id}-nombre`} class="text-2xl font-bold font-serif text-brand-primary mb-3 mt-0">{perra.nombre}</h2>
+            <dl class="grid gap-2 text-sm leading-relaxed">
+              {perra.datos.map(([etiqueta, valor]) => (
+                <div>
+                  <dt class="font-semibold text-brand-text inline">{etiqueta}:</dt>{' '}
+                  <dd class="inline text-brand-muted">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <section aria-labelledby="guias-titulo">
+      <h2 id="guias-titulo" class="text-xl md:text-2xl font-bold text-brand-text mb-2">Guías que escribimos con ellas</h2>
+      <p class="text-sm text-brand-muted mb-5">Cada etiqueta indica de quién es la experiencia que se cuenta en la guía.</p>
+      <ul class="grid gap-3 list-none pl-0">
+        {articulos.map((articulo) => (
+          <li>
+            <a href={articulo.href} class="group flex flex-col gap-2 rounded-2xl border border-brand-border/60 bg-brand-card/40 p-4 no-underline transition-colors hover:border-brand-primary/50 hover:bg-brand-card">
+              <span class="font-semibold text-brand-text group-hover:text-brand-primary">{articulo.titulo}</span>
+              <span class="flex flex-wrap gap-2">
+                {articulo.perros.map((perro) => (
+                  <span class="rounded-full bg-brand-primary/10 px-2.5 py-0.5 text-xs font-semibold text-brand-primary">{nombre[perro]}</span>
+                ))}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <p class="mt-10 text-sm text-brand-muted">
+      Lo que cuento de ellas es nuestra experiencia en casa. Las recomendaciones de salud de cada guía se apoyan en fuentes veterinarias. <a href="/acerca-de" class="text-brand-primary underline underline-offset-2">Más sobre el sitio</a>.
+    </p>
+  </main>
+</BaseLayout>
