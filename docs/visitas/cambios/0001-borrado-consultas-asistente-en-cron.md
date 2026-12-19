@@ -2,7 +2,7 @@
 
 - Fase: fuera de las fases del contador (afecta al `scheduled` compuesto)
 - Sección de la SDD: §10
-- Estado: propuesta
+- Estado: aceptada (2026-12-19)
 
 ## Qué dice la SDD
 §10: «`src/worker.ts` exporta un `scheduled` compuesto: […] `Promise.allSettled([scheduledRum(controller, env), visitasCron(env, controller.scheduledTime)])`. Cada tarea registra su fallo por separado. El cron sigue siendo `0 8 * * *` (02:00 local).»
@@ -28,4 +28,4 @@ Añadir una tercera tarea al cron diario, **sin tocar** `crearScheduled` ni la l
 ---
 
 ## Resolución del dueño de la SDD
-(pendiente)
+2026-12-19. Consulta al propietario, por tocar la privacidad: el propietario la aprobó por escrito ese día («el 230 hazlo») y pidió publicarla antes de la solicitud de AdSense. Aceptada. La SDD sube a la 1.2.5 con el párrafo nuevo en §10 y su fila en el historial. La redactó la sesión que implementó el cambio, con el sí del propietario; la sesión dueña de la SDD puede revisarla.

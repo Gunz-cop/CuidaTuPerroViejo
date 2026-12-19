@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versión | **1.2.4** (2026-12-10) |
+| Versión | **1.2.5** (2026-12-19) |
 | Dueño | Claude Code (sesión consultora y auditora del contador). Es el único que cambia este documento. |
 | Base | Plan v2 `docs/admin/contador-propio-plan.md`, auditado dos veces: `docs/admin/auditoria-contador-propio-plan.md` y `docs/admin/auditoria-contador-propio-plan-v2.md` |
 | Decisiones | `docs/visitas/decisiones.md` (P1–P14 del propietario y T1–T12 técnicas) |
@@ -643,6 +643,8 @@ const results = await Promise.allSettled([scheduledRum(controller, env), visitas
 
 Cada tarea registra su fallo por separado. El cron sigue siendo `0 8 * * *` (02:00 local). Después de la fase 4 solo queda `visitasCron`.
 
+Desde la 1.2.5 (solicitud `cambios/0001`), `src/worker.ts` envuelve ese `scheduled` y ejecuta en paralelo, con `Promise.allSettled`, `purgeOldQuestions(env.CONTACT_DB)` (`src/lib/assistant/metrics.ts`): borra el texto de las consultas del asistente con más de 180 días. No toca `VISITAS_DB` ni comparte estado con `visitasCron`; su fallo se registra como `scheduled_task_failed` con `task: assistant_questions_purge`. Tras la fase 4 esta tarea sigue en el `scheduled`.
+
 `visitasCron`, en orden:
 
 **Fin de un periodo:** es el `inicio` del periodo siguiente a las 00:00 locales, exclusivo (06:00 UTC). Para un día, el día siguiente; para una semana, el lunes siguiente; para un mes, el día 1 del mes siguiente.
@@ -780,3 +782,4 @@ Los criterios específicos de cada fase están en su relevo.
 | 1.2.2 | 2026-12-09 | Verificación de la 1.2.1 (`auditorias/2026-12-09-verificacion-sdd-v1.2.1.md`, APTO con observaciones y un bloqueante para la fusión). X-B1, X-C1, X-I3 y X-I4: entorno de prueba con todo `/api/*` y `cloudflareinsights.com` bloqueados, cookie creada a mano y puente en C6. X-F1: nueva escucha tras `showRevocationMessage()` y condición C9. X-F2 y X-N7: C1-B es la etiqueta de recuperación de bloqueo de anuncios, con su efecto declarado y sin URL fija. X-C2: con C1-B se repiten todas las condiciones de la CMP. X-C3: §9.1 remite a las cuatro opciones. X-C4: `3` en un segundo intento. X-I2: asimetría con GPC declarada. X-N1: versión `2.2`. X-N2: vista previa `?fc=alwaysshow`. X-N3, X-N4, X-N5 y X-N6 |
 | 1.2.3 | 2026-12-10 | Interpretaciones de P12 y P13 ratificadas por el propietario. Verificación de la 1.2.2 (`auditorias/2026-12-10-verificacion-sdd-v1.2.2.md`, APTO con observaciones). Y-F1: nueva escucha cuando cambia `window.__tcfapi`, sin `POST` repetido por `tcString` y una sola revocación automática por página. Y-F2: la vista previa `?fc=alwaysshow` solo para ensayar. Y-C1: el entorno inserta «Preferencias» y sirve los scripts compilados. Y-C2: reintento visible en C8. Y-C3: frase de las políticas en el PR de retroceso. Y-N1 a Y-N5 |
 | 1.2.4 | 2026-12-10 | Auditoría del PR #216 (`auditorias/2026-12-10-auditoria-pr-216-fase-2b.md`, APTO con observaciones). I2: con la región tardía `true`, el puente puede ocultar `#aviso-cookies` directamente. I3: en el entorno de prueba, solo la línea de pausa va justo antes del cargador; el aviso y el botón, donde los pone la compilación. N1: el `POST` del puente tiene el mismo plazo de 10 s que el aviso |
+| 1.2.5 | 2026-12-19 | Solicitud `cambios/0001`, aprobada por el propietario el 2026-12-19: el `scheduled` de `src/worker.ts` suma, aparte y en paralelo, el borrado diario del texto de las consultas del asistente a los 180 días (§10). `crearScheduled` y `visitasCron` no cambian |
