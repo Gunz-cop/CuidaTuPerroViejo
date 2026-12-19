@@ -78,20 +78,30 @@ export const recordInteraction = async (db: D1Database | undefined, record: Inte
         record.error,
       )
       .run();
-
-    // Limpieza ocasional: el texto de las consultas no se conserva indefinidamente.
-    if (Math.random() < 0.02) {
-      await db
-        .prepare(
-          `UPDATE assistant_interactions SET question = NULL
-           WHERE question IS NOT NULL AND created_at < datetime('now', ?)`,
-        )
-        .bind(`-${QUESTION_RETENTION_DAYS} days`)
-        .run();
-    }
+    // El borrado del texto a los 180 días lo hace el cron diario (`purgeOldQuestions`).
   } catch (error) {
     logFailure('assistant_metrics_write_failed', error);
   }
+};
+
+/**
+ * Borra el texto de las consultas con más de `QUESTION_RETENTION_DAYS` días.
+ * Lo llama el cron diario de `src/worker.ts`; antes corría al azar en el 2 % de
+ * las consultas, así que sin tráfico no se borraba nada. Conserva la fila (sin
+ * texto) para no perder las métricas agregadas.
+ */
+export const purgeOldQuestions = async (db: D1Database | undefined): Promise<number> => {
+  if (!db) return 0;
+  const result = await db
+    .prepare(
+      `UPDATE assistant_interactions SET question = NULL
+       WHERE question IS NOT NULL AND created_at < datetime('now', ?)`,
+    )
+    .bind(`-${QUESTION_RETENTION_DAYS} days`)
+    .run();
+  const borradas = Number(result.meta?.changes ?? 0);
+  console.log(JSON.stringify({ event: 'assistant_questions_purged', borradas }));
+  return borradas;
 };
 
 /** Consultas atendidas hoy por el motor principal (el que consume cuota); null si no se puede saber. */
