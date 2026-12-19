@@ -17,10 +17,40 @@ export const getEmergencyAnswer = (question: string): string | null => {
     'no puede respirar', 'le cuesta respirar', 'respira con dificultad', 'se ahoga',
     'encias azules', 'convulsiona', 'convulsionando', 'se desplomo', 'se desmayo',
     'esta inconsciente', 'sangrado abundante', 'no para de sangrar',
+    // Variantes frecuentes que antes no activaban el aviso.
+    'respira mal', 'tuvo convulsiones', 'tiene convulsiones', 'tuvo una convulsion',
+    'convulsiono', 'se colapso', 'colapso de repente', 'se desvanecio', 'perdio el conocimiento',
+    'sangra mucho', 'tose sangre', 'vomita sangre',
   ].some((signal) => normalizedQuestion.includes(signal));
 
   if (lifeThreateningSignal) {
     return 'Lo que describes puede ser una emergencia vital. Acude ahora a un servicio veterinario de urgencias y, si es posible, avisa mientras vas. Mantén a tu perro tranquilo, con el cuello libre y sin forzarlo a caminar, comer o beber. No le introduzcas objetos en la boca durante una convulsión y no le des medicación humana. Si sangra, aplica presión suave y continua con una tela limpia durante el traslado, sin retrasar la salida.';
+  }
+
+  // Golpe de calor: la pauta sigue la guía del sitio (agua fresca y aire, sin hielo).
+  const heatStroke = [
+    // Solo un golpe de calor que está pasando: «¿cómo prevenir un golpe de calor?» no es urgencia.
+    'tiene un golpe de calor', 'tiene golpe de calor', 'le dio un golpe de calor', 'le dio golpe de calor',
+    'le esta dando un golpe de calor', 'sufrio un golpe de calor', 'esta insolado', 'esta insolada',
+    'se insolo', 'le dio insolacion',
+  ].some((signal) => normalizedQuestion.includes(signal));
+
+  if (heatStroke) {
+    return 'Un golpe de calor es una urgencia: empieza a enfriarlo ya y llama a un veterinario de urgencias mientras lo haces. Llévalo a la sombra o a un lugar fresco, moja su piel y su pelo con agua fresca del grifo, sin hielo ni agua helada y lejos de la cara, y dale aire con un ventilador o una corriente. No lo envuelvas en toallas mojadas ni lo obligues a beber. Sigue enfriándolo durante el traslado aunque parezca mejorar.';
+  }
+
+  // Posible intoxicación: se pide ayuda veterinaria sin provocar el vómito por cuenta propia.
+  const toxicIngestion = [
+    // En pasado: «¿puede comer chocolate?» es una duda, no una urgencia.
+    'comio chocolate', 'se comio un chocolate', 'se comio el chocolate', 'comio xilitol',
+    'comio chicle', 'se comio un chicle', 'comio uvas', 'comio pasas', 'comio cebolla',
+    'comio veneno', 'comio raticida', 'comio matarratas', 'comio insecticida', 'bebio anticongelante',
+    'lamio anticongelante', 'se trago una pastilla', 'se comio una pastilla', 'se comio mis pastillas',
+    'comio ibuprofeno', 'comio paracetamol', 'lo envenenaron', 'la envenenaron', 'se envenen',
+  ].some((signal) => normalizedQuestion.includes(signal));
+
+  if (toxicIngestion) {
+    return 'Si comió algo que puede ser tóxico, llama ahora a un veterinario o a un servicio de urgencias, aunque todavía se vea bien: algunos tóxicos tardan horas en dar síntomas. No le provoques el vómito ni le des leche, aceite u otros remedios caseros sin que te lo indique el veterinario. Ten a mano qué comió, cuánto, hace cuánto tiempo y su peso, y lleva el envase o una foto. Si tiembla, convulsiona, vomita repetidamente, respira con dificultad o se desploma, acude a urgencias de inmediato.';
   }
 
   const difficultyUrinating = [
