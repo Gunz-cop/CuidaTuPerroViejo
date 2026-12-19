@@ -116,6 +116,13 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
         Lo hicimos así porque una IA general puede inventarse datos o fuentes, algo que una <a href="https://doi.org/10.3389/fvets.2024.1395934" rel="noopener" target="_blank">revisión veterinaria de 2024</a> describe con ejemplos. Apoyarse en guías revisadas reduce ese riesgo, y comprobamos que cada enlace lleve a una página que existe. Aun así, puede equivocarse: tómalo como un punto de partida.
       </p>
 
+      <blockquote class="not-prose owner-note">
+        <p class="owner-note__kicker">Por qué lo hice</p>
+        <p>Lo hice como un apoyo para quienes tienen dudas sobre sus perritos viejos. Hoy la IA se usa para todo, ¿y por qué no usarla para ayudar con respuestas claras, correctas y cortas? Buscar algo en Google a veces es complicado, y encontrar la verdad en internet cuesta mucho.</p>
+        <p>No reemplaza al veterinario ni una cita con él: es una ayuda para resolver en el momento. Y si en el sitio hay una guía que coincide con lo que preguntas, te la mostramos para que la consultes y veas si también te ayuda.</p>
+        <p class="owner-note__firma">Gonzalo · Costa Rica</p>
+      </blockquote>
+
       <h2 id="para-que-sirve">Para qué te sirve</h2>
       <div class="not-prose my-6 grid gap-3 sm:grid-cols-2">
         <div class="use-card">
@@ -360,6 +367,10 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
   .assistant-guide-intro__kicker { margin: 0; color: var(--color-brand-primary); font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
   .assistant-guide-intro__title { margin: .35rem 0 0; font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; color: var(--color-brand-text); }
 
+  .owner-note { margin: 1.75rem 0; border-left: 4px solid var(--color-brand-primary); border-radius: 0 1rem 1rem 0; background: color-mix(in srgb, var(--color-brand-card) 60%, transparent); padding: 1rem 1.25rem; color: var(--color-brand-text); }
+  .owner-note p { margin: 0 0 .6rem; line-height: 1.6; }
+  .owner-note__kicker { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--color-brand-primary); }
+  .owner-note__firma { margin: 0; font-weight: 700; color: var(--color-brand-muted); }
   .use-card { border: 1px solid var(--color-brand-border); border-radius: 1rem; background: color-mix(in srgb, var(--color-brand-card) 60%, transparent); padding: 1rem 1.1rem; }
   .use-card__title { margin: 0; font-weight: 800; color: var(--color-brand-text); }
   .use-card__text { margin: .35rem 0 0; font-size: .92rem; line-height: 1.5; color: var(--color-brand-muted); }
