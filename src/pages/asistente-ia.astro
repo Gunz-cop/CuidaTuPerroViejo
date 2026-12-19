@@ -33,6 +33,13 @@ const faqs = [
   },
 ];
 
+// Atajos del lanzador móvil: los mismos textos que las sugerencias del chat.
+const launcherSuggestions = [
+  'Le cuesta levantarse y se resbala en casa',
+  'Se desorienta y camina de noche',
+  'Bebe y orina más que antes',
+];
+
 const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -69,7 +76,7 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
       }
     }
   </script>
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
 
   <main tabindex="-1" id="main-content" class="mx-auto w-full max-w-3xl flex-1 px-4 pb-14 pt-6 sm:px-6 sm:pb-20 sm:pt-10">
     <header>
@@ -86,16 +93,33 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
       </p>
     </header>
 
-    <section id="chat" class="assistant-page-panel mt-7 flex flex-col overflow-hidden rounded-[1.5rem] border border-brand-border bg-brand-bg shadow-[0_18px_50px_rgba(25,50,32,0.08)] dark:shadow-[0_20px_55px_rgba(0,0,0,0.25)] sm:mt-9" aria-labelledby="assistant-title">
+    <div id="chat" class="assistant-chat-zone" data-chat-zone>
+    <div class="chat-launcher" data-chat-launcher>
+      <button type="button" class="chat-launcher__field" data-chat-open>
+        <span>Describe qué le pasa a tu perro…</span>
+        <span class="chat-launcher__send" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="m6 11 6-6 6 6"></path></svg></span>
+      </button>
+      <button type="button" class="chat-launcher__resume" data-chat-open hidden>Seguir la conversación</button>
+      <div class="chat-launcher__chips" aria-label="Preguntas para empezar">
+        {launcherSuggestions.map((text) => (
+          <button type="button" class="chat-launcher__chip" data-chat-suggestion={text}>{text}</button>
+        ))}
+      </div>
+    </div>
+    <section class="assistant-page-panel mt-7 flex flex-col overflow-hidden rounded-[1.5rem] border border-brand-border bg-brand-bg shadow-[0_18px_50px_rgba(25,50,32,0.08)] dark:shadow-[0_20px_55px_rgba(0,0,0,0.25)] sm:mt-9" aria-labelledby="assistant-title">
       <div class="flex items-center justify-between gap-3 border-b border-brand-border bg-brand-card px-4 py-3 sm:px-5">
         <h2 id="assistant-title" class="font-display text-lg font-bold tracking-tight text-brand-text">Tu conversación</h2>
         <button type="button" data-ac-reset class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-brand-primary transition-colors hover:bg-brand-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
           Conversación nueva
         </button>
+        <button type="button" class="chat-close" data-chat-close aria-label="Cerrar el chat y volver a la guía">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
       </div>
       <AssistantChat surface="page" inputId="assistant-question" />
     </section>
+    </div>
 
     <aside class="mt-5 flex items-start gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3.5 text-sm leading-6 text-brand-text" aria-label="Aviso veterinario">
       <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
@@ -305,6 +329,68 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
 <script>
   const MAX = 500;
 
+  // En el móvil el chat se abre a pantalla completa al tocarlo, como el botón
+  // flotante del resto del sitio; en la página solo queda un lanzador.
+  const mobileQuery = window.matchMedia('(max-width: 639px)');
+  const isMobile = () => mobileQuery.matches;
+  const zone = document.querySelector<HTMLElement>('[data-chat-zone]');
+  const panel = zone?.querySelector<HTMLElement>('.assistant-page-panel') ?? null;
+  const pageChat = panel?.querySelector<HTMLElement>('[data-assistant-chat]') ?? null;
+  const pageInput = document.getElementById('assistant-question') as HTMLTextAreaElement | null;
+  let lastOpener: HTMLElement | null = null;
+
+  const syncLauncher = () => {
+    const started = pageChat?.hasAttribute('data-ac-started') ?? false;
+    zone?.querySelector<HTMLElement>('.chat-launcher__resume')?.toggleAttribute('hidden', !started);
+    zone?.querySelector<HTMLElement>('.chat-launcher__chips')?.toggleAttribute('hidden', started);
+  };
+
+  function openChat(focusInput = false) {
+    if (!zone || !isMobile()) return;
+    lastOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    zone.setAttribute('data-chat-open', '');
+    document.documentElement.classList.add('chat-fullscreen');
+    const log = panel?.querySelector<HTMLElement>('[data-ac-log]');
+    if (log) log.scrollTop = log.scrollHeight;
+    if (focusInput) pageInput?.focus();
+    else panel?.querySelector<HTMLElement>('[data-chat-close]')?.focus({ preventScroll: true });
+  }
+
+  function closeChat() {
+    if (!zone?.hasAttribute('data-chat-open')) return;
+    zone.removeAttribute('data-chat-open');
+    document.documentElement.classList.remove('chat-fullscreen');
+    syncLauncher();
+    lastOpener?.focus({ preventScroll: true });
+  }
+
+  zone?.querySelectorAll<HTMLElement>('[data-chat-open]').forEach((button) => {
+    button.addEventListener('click', () => openChat(button.classList.contains('chat-launcher__field')));
+  });
+  zone?.querySelectorAll<HTMLButtonElement>('[data-chat-suggestion]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      openChat(false);
+      // Reutiliza la sugerencia del propio chat, que ya sabe enviarla.
+      const text = chip.dataset.chatSuggestion ?? '';
+      const real = Array.from(pageChat?.querySelectorAll<HTMLButtonElement>('[data-ac-suggestion]') ?? [])
+        .find((b) => b.dataset.acSuggestion === text);
+      if (real) real.click();
+      else if (pageInput) {
+        pageInput.value = text;
+        pageInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  });
+  zone?.querySelector('[data-chat-close]')?.addEventListener('click', closeChat);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeChat(); });
+  mobileQuery.addEventListener('change', () => { if (!isMobile()) closeChat(); });
+  if (pageChat) new MutationObserver(syncLauncher).observe(pageChat, { attributes: true, attributeFilter: ['data-ac-started'] });
+  syncLauncher();
+  // Si el buscador dejó una pregunta escrita, se abre el chat para que la vea.
+  const openIfPrefilled = () => { if (pageInput?.value.trim() && !zone?.hasAttribute('data-chat-open')) openChat(true); };
+  window.setTimeout(openIfPrefilled, 0);
+  window.addEventListener('load', openIfPrefilled, { once: true });
+
   // «Arma tu pregunta»: compone la frase y la deja en el chat, sin enviarla.
   const builder = document.querySelector<HTMLFormElement>('[data-question-builder]');
   const chatInput = document.getElementById('assistant-question') as HTMLTextAreaElement | null;
@@ -331,8 +417,12 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
       text = text.slice(0, MAX);
       chatInput.value = text;
       chatInput.dispatchEvent(new Event('input', { bubbles: true }));
-      document.getElementById('chat')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      chatInput.focus({ preventScroll: true });
+      if (isMobile()) {
+        openChat(true);
+      } else {
+        document.getElementById('chat')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        chatInput.focus({ preventScroll: true });
+      }
       if (status) status.textContent = cut ? 'La pregunta se recortó a 500 caracteres. Revísala antes de enviarla.' : 'Listo: revisa la pregunta en el chat y envíala.';
     });
   }
@@ -368,6 +458,26 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
   @media (max-width: 640px) { .assistant-hero { margin-bottom: 1.1rem; } .assistant-hero img { border-radius: 1rem; } }
   .assistant-page-panel {
     height: clamp(30rem, 72dvh, 46rem);
+  }
+  .chat-launcher, .chat-close { display: none; }
+  @media (max-width: 639px) {
+    .chat-launcher { display: grid; gap: .75rem; margin-top: 1.25rem; }
+    .chat-launcher__field { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 3.25rem; border: 1px solid var(--color-brand-border); border-radius: 1.125rem; background: var(--color-brand-bg); padding: .375rem .375rem .375rem 1rem; color: var(--color-brand-muted); font-size: 1rem; text-align: left; box-shadow: 0 10px 30px rgba(25,50,32,.08); }
+    .chat-launcher__send { display: inline-flex; width: 2.5rem; height: 2.5rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: .875rem; background: var(--color-brand-primary); color: var(--color-brand-bg); }
+    .chat-launcher__send svg { width: 1.25rem; height: 1.25rem; }
+    .chat-launcher__resume { justify-self: start; min-height: 2.75rem; border-radius: .85rem; background: var(--color-brand-primary); padding: .5rem 1rem; font-weight: 800; color: var(--color-brand-bg); }
+    .chat-launcher__resume[hidden] { display: none; }
+    .chat-launcher__chips { display: flex; gap: .5rem; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -1rem; padding: 0 1rem .25rem; scrollbar-width: none; }
+    .chat-launcher__chips::-webkit-scrollbar { display: none; }
+    .chat-launcher__chips[hidden] { display: none; }
+    .assistant-page-panel [data-ac-reset] { margin-left: auto; }
+    .chat-launcher__chip { flex: 0 0 auto; scroll-snap-align: start; min-height: 2.5rem; border: 1px solid var(--color-brand-border); border-radius: 999px; background: var(--color-brand-card); padding: .45rem .9rem; font-size: .875rem; font-weight: 600; color: var(--color-brand-text); white-space: nowrap; }
+    .assistant-chat-zone:not([data-chat-open]) .assistant-page-panel { display: none; }
+    .assistant-chat-zone[data-chat-open] .assistant-page-panel { position: fixed; inset: 0; z-index: 60; margin: 0; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+    .assistant-chat-zone[data-chat-open] .assistant-page-panel > div:first-child { padding-top: calc(.75rem + env(safe-area-inset-top, 0px)); }
+    .chat-close { display: inline-flex; width: 2.75rem; height: 2.75rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: .75rem; color: var(--color-brand-muted); }
+    .chat-close svg { width: 1.25rem; height: 1.25rem; }
+    :global(html.chat-fullscreen), :global(html.chat-fullscreen body) { overflow: hidden; }
   }
   .assistant-guide { margin-top: 1.5rem; }
   .assistant-guide-intro { margin: 3.5rem auto 0; text-align: center; }
