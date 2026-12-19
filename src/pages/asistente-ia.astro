@@ -414,6 +414,14 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
   .demo-chat__bubble--user { justify-self: end; background: color-mix(in srgb, var(--color-brand-primary) 14%, transparent); }
   .demo-chat__bubble--bot { justify-self: start; border: 1px solid var(--color-brand-border); background: var(--color-brand-bg); }
   .demo-chat__typing { display: none; }
+  @media (max-width: 640px) {
+    .demo-chat { gap: .6rem; padding: 2.25rem .75rem .75rem; border-radius: 1rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    .demo-chat__badge { top: .6rem; left: .75rem; }
+    .demo-chat__bubble { padding: .65rem .8rem; font-size: .875rem; line-height: 1.5; border-radius: .85rem; }
+    .demo-chat__bubble--user { max-width: 88%; }
+    .demo-chat__bubble--bot { justify-self: stretch; max-width: 100%; }
+    .demo-chat__bubble p { margin-bottom: .5rem; }
+  }
   .demo-chat__replay { justify-self: start; font-size: .85rem; font-weight: 700; color: var(--color-brand-primary); text-decoration: underline; }
   @media (prefers-reduced-motion: no-preference) {
     .demo-chat.is-ready:not(.is-playing) .demo-chat__bubble { opacity: 0; }
