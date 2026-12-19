@@ -47,12 +47,6 @@ const faqSchema = {
 // pregunta de ejemplo (no es un caso de Luna ni Dakota). Texto sin editar.
 const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace dos semanas y ahora se orina dentro de la casa. ¿Qué puede ser?';
 
-const steps = [
-  { label: 'Escribes lo que notas', icon: 'chat' },
-  { label: 'Lee nuestras guías', icon: 'book' },
-  { label: 'Te responde corto', icon: 'check' },
-  { label: 'Te deja la guía completa', icon: 'link' },
-];
 ---
 
 <BaseLayout title={title} description={description} showAiAssistant={false}>
@@ -146,19 +140,17 @@ const steps = [
       </p>
 
       <h2 id="como-funciona">Cómo funciona, paso a paso</h2>
-      <ol class="not-prose how-flow" aria-label="Recorrido de una consulta">
-        {steps.map((s, i) => (
-          <li class="how-flow__step" style={`--i:${i}`}>
-            <span class="how-flow__icon" aria-hidden="true">
-              {s.icon === 'chat' && <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /></svg>}
-              {s.icon === 'book' && <svg viewBox="0 0 24 24"><path d="M4 5h7v14H4zM13 5h7v14h-7z" /></svg>}
-              {s.icon === 'check' && <svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" /></svg>}
-              {s.icon === 'link' && <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>}
-            </span>
-            <span class="how-flow__label">{s.label}</span>
-          </li>
-        ))}
-      </ol>
+      <div class="not-prose how-video">
+        <video controls playsinline preload="none" width="1280" height="720" poster="/videos/asistente-ia/historieta-asistente-poster-v1.webp" aria-label="Video narrado de 20 segundos: cómo usar el asistente con Luna y Dakota. El texto de la narración está escrito debajo.">
+          <source src="/videos/asistente-ia/historieta-asistente-v1.mp4" type="video/mp4" />
+          <track kind="captions" src="/videos/asistente-ia/historieta-asistente-v1.vtt" srclang="es" label="Español" default />
+        </video>
+        <p class="how-video__caption">Luna y Dakota en una historieta de 20 segundos, con voz. Ilustraciones generadas con IA.</p>
+      </div>
+      <details class="how-video__transcript">
+        <summary>Leer lo que dice el video</summary>
+        <p>¿Te surge una duda sobre tu perro mayor? Escríbele al asistente lo que notas: qué pasa, desde cuándo, su edad y su tamaño. Revisa nuestras guías y te responde corto y claro, con enlaces para saber más. Y si algo te preocupa, llévalo anotado a tu veterinario. Si es urgente, no esperes: llama ya.</p>
+      </details>
       <ol>
         <li><strong>Escribe lo que notas</strong> en el cuadro de arriba, con hasta 500 caracteres.</li>
         <li><strong>Lee la respuesta y abre las guías</strong> que te recomienda: ahí está lo que no cabe en unas líneas.</li>
@@ -371,25 +363,11 @@ const steps = [
   .use-card__text { margin: .35rem 0 0; font-size: .92rem; line-height: 1.5; color: var(--color-brand-muted); }
   .use-card__text a { color: var(--color-brand-primary); font-weight: 600; }
 
-  /* A1: recorrido de una consulta. Sin animación, todo visible. */
-  .how-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: 1.5rem 0; padding: 0; list-style: none; counter-reset: none; }
-  .how-flow__step { position: relative; display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
-  .how-flow__step:not(:last-child)::after { content: ''; position: absolute; top: 1.5rem; left: calc(50% + 1.9rem); width: calc(100% - 3.8rem + .75rem); height: 2px; background: var(--color-brand-border); }
-  .how-flow__icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 999px; border: 2px solid var(--color-brand-primary); color: var(--color-brand-primary); background: var(--color-brand-bg); }
-  .how-flow__icon svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .how-flow__label { font-size: .85rem; font-weight: 700; line-height: 1.3; color: var(--color-brand-text); }
-  @media (max-width: 640px) {
-    .how-flow { grid-template-columns: 1fr; }
-    .how-flow__step { flex-direction: row; text-align: left; }
-    .how-flow__step:not(:last-child)::after { display: none; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .how-flow__icon { animation: how-pulse 6s ease-in-out infinite; animation-delay: calc(var(--i) * 1.5s); }
-    @keyframes how-pulse {
-      0%, 30%, 100% { background: var(--color-brand-bg); color: var(--color-brand-primary); }
-      8%, 22% { background: var(--color-brand-primary); color: var(--color-brand-bg); }
-    }
-  }
+  .how-video { margin: 1.5rem 0 .5rem; }
+  .how-video video { display: block; width: 100%; height: auto; border-radius: 1.25rem; border: 1px solid var(--color-brand-border); background: var(--color-brand-card); }
+  .how-video__caption { margin: .5rem 0 0; font-size: .85rem; color: var(--color-brand-muted); }
+  .how-video__transcript { margin: .25rem 0 1.25rem; font-size: .92rem; }
+  .how-video__transcript summary { cursor: pointer; font-weight: 700; color: var(--color-brand-primary); }
 
   .question-table { width: 100%; border-collapse: collapse; font-size: .92rem; line-height: 1.45; }
   .question-table th, .question-table td { padding: .7rem .9rem; border-bottom: 1px solid var(--color-brand-border); text-align: left; vertical-align: top; color: var(--color-brand-text); }
