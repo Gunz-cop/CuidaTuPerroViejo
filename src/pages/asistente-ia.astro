@@ -2,8 +2,51 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AssistantChat from '../components/AssistantChat.astro';
 
-const title = 'Asistente para cuidar a tu perro mayor | Cuida tu Perro Viejo';
-const description = 'Cuéntanos qué le ocurre a tu perro senior y recibe orientación inicial junto con las guías más relevantes de nuestro sitio.';
+const title = 'Asistente IA gratis para perros mayores y sus cuidados';
+const description = 'Cuéntale gratis lo que notas en tu perro mayor y recibe una orientación clara con enlaces a nuestras guías. Cómo preguntar bien y cuándo ir al veterinario.';
+
+// Preguntas frecuentes: se muestran en la página y alimentan el schema FAQPage.
+const faqs = [
+  {
+    q: '¿Es gratis? ¿Tengo que registrarme?',
+    a: 'Es gratis y no pide cuenta, correo ni datos tuyos. Escribes y te responde.',
+  },
+  {
+    q: '¿Qué hago si creo que es una urgencia?',
+    a: 'No esperes la respuesta: llama ya a un veterinario de urgencias. En esta página tienes la lista de señales que no deben esperar.',
+  },
+  {
+    q: '¿Por qué me recomienda artículos?',
+    a: 'Porque la respuesta corta solo te orienta. En la guía tienes el tema completo: causas, cuidados en casa, qué preguntar en consulta y cuándo preocuparte.',
+  },
+  {
+    q: '¿Guarda lo que escribo?',
+    a: 'Tu conversación se queda en la pestaña del navegador y se borra al cerrarla. El sitio registra el texto de las consultas para mejorar el asistente. No guarda tu dirección IP, solo una huella que cambia cada día, y el texto se elimina a los 180 días. Los detalles están en la política de privacidad.',
+  },
+  {
+    q: '¿Funciona a cualquier hora?',
+    a: 'Sí, de día y de noche. Si hay mucha demanda, la respuesta puede salir más breve. Si envías muchas preguntas seguidas, puede pedirte que esperes un minuto.',
+  },
+  {
+    q: '¿Puedo preguntar por mi gato?',
+    a: 'Está pensado para perros, sobre todo para perros mayores. Si preguntas por otra especie, lo normal es que te lo diga y te ofrezca ayuda con tu perro.',
+  },
+];
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+// Ejemplo real: respuesta del asistente del 15 de diciembre de 2026 a una
+// pregunta de ejemplo (no es un caso de Luna ni Dakota). Texto sin editar.
+const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace dos semanas y ahora se orina dentro de la casa. ¿Qué puede ser?';
+
 ---
 
 <BaseLayout title={title} description={description} showAiAssistant={false}>
@@ -11,11 +54,14 @@ const description = 'Cuéntanos qué le ocurre a tu perro senior y recibe orient
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "Asistente de bienestar para perros mayores",
+      "name": "Asistente con IA para perros mayores",
       "url": "https://cuidatuperroviejo.com/asistente-ia",
-      "description": "Orientación inicial y recomendaciones de lectura sobre el bienestar de perros mayores.",
+      "description": "Asistente gratuito que orienta sobre el cuidado de perros mayores y enlaza a las guías del sitio. No diagnostica ni receta.",
       "applicationCategory": "HealthApplication",
       "operatingSystem": "All",
+      "inLanguage": "es",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "isPartOf": {
         "@type": "WebSite",
         "name": "Cuida tu Perro Viejo",
@@ -23,19 +69,20 @@ const description = 'Cuéntanos qué le ocurre a tu perro senior y recibe orient
       }
     }
   </script>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 
   <main tabindex="-1" id="main-content" class="mx-auto w-full max-w-3xl flex-1 px-4 pb-14 pt-6 sm:px-6 sm:pb-20 sm:pt-10">
     <header>
-      <p class="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-brand-primary">Asistente con IA · Basado en nuestras guías</p>
+      <p class="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-brand-primary">Asistente con IA · Gratis · Basado en nuestras guías</p>
       <h1 class="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] text-brand-text sm:text-5xl">
-        Cuéntanos qué le pasa a tu perro mayor
+        Asistente con IA para tu perro mayor: cuéntanos qué le pasa
       </h1>
       <p class="mt-4 max-w-2xl text-base leading-7 text-brand-muted sm:text-lg">
-        Describe lo que has notado y desde cuándo. El asistente consulta las guías del sitio, te responde con detalle y te indica cuáles leer. Puedes seguir preguntando sobre la misma conversación.
+        Describe lo que has notado y desde cuándo. El asistente consulta las guías del sitio, te responde y te indica cuáles leer. Puedes seguir preguntando en la misma conversación.
       </p>
     </header>
 
-    <section class="assistant-page-panel mt-7 flex flex-col overflow-hidden rounded-[1.5rem] border border-brand-border bg-brand-bg shadow-[0_18px_50px_rgba(25,50,32,0.08)] dark:shadow-[0_20px_55px_rgba(0,0,0,0.25)] sm:mt-9" aria-labelledby="assistant-title">
+    <section id="chat" class="assistant-page-panel mt-7 flex flex-col overflow-hidden rounded-[1.5rem] border border-brand-border bg-brand-bg shadow-[0_18px_50px_rgba(25,50,32,0.08)] dark:shadow-[0_20px_55px_rgba(0,0,0,0.25)] sm:mt-9" aria-labelledby="assistant-title">
       <div class="flex items-center justify-between gap-3 border-b border-brand-border bg-brand-card px-4 py-3 sm:px-5">
         <h2 id="assistant-title" class="font-display text-lg font-bold tracking-tight text-brand-text">Tu conversación</h2>
         <button type="button" data-ac-reset class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-brand-primary transition-colors hover:bg-brand-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
@@ -48,10 +95,266 @@ const description = 'Cuéntanos qué le ocurre a tu perro senior y recibe orient
 
     <aside class="mt-5 flex items-start gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3.5 text-sm leading-6 text-brand-text" aria-label="Aviso veterinario">
       <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
-      <p><strong>Esto no es un diagnóstico ni sustituye una consulta veterinaria.</strong> El asistente usa inteligencia artificial y puede equivocarse. Si hay dificultad para respirar, colapso, convulsiones, sangrado abundante o dolor intenso, contacta a un veterinario de urgencia.</p>
+      <p><strong>Esto no es un diagnóstico.</strong> El asistente usa inteligencia artificial y puede equivocarse. Si a tu perro le cuesta respirar, se desploma, convulsiona, sangra sin parar o tiene un dolor fuerte, <a class="font-semibold underline" href="#urgencias">no esperes</a>: llama a un veterinario de urgencias.</p>
     </aside>
+
+    <div class="assistant-guide-intro">
+      <p class="assistant-guide-intro__kicker">Guía de uso</p>
+      <p class="assistant-guide-intro__title">Saca el máximo partido al asistente</p>
+    </div>
+
+    <article class="assistant-guide content-body prose dark:prose-invert mx-auto max-w-3xl">
+      <p>
+        Es un asistente gratis y sin registro que lee las guías de Cuida tu Perro Viejo y te orienta sobre lo que le pasa a tu perro mayor. Aquí tienes qué hace, cómo preguntarle para que te ayude de verdad y en qué momento hace falta un veterinario.
+      </p>
+
+      <h2 id="que-es">Qué es este asistente</h2>
+      <p>
+        Cuando le escribes, busca primero en las guías que hemos publicado sobre perros mayores. Con eso te da una respuesta corta, en lenguaje claro, y te deja enlaces a las guías donde está el tema completo. Si ninguna guía cubre tu duda, responde con conocimiento general.
+      </p>
+      <p>
+        Lo hicimos así porque una IA general puede inventarse datos o fuentes, algo que una <a href="https://doi.org/10.3389/fvets.2024.1395934" rel="noopener" target="_blank">revisión veterinaria de 2024</a> describe con ejemplos. Apoyarse en guías revisadas reduce ese riesgo, y comprobamos que cada enlace lleve a una página que existe. Aun así, puede equivocarse: tómalo como un punto de partida.
+      </p>
+
+      <blockquote class="not-prose owner-note">
+        <p class="owner-note__kicker">Por qué lo hice</p>
+        <p>Lo hice como un apoyo para quienes tienen dudas sobre sus perritos viejos. Hoy la IA se usa para todo, ¿y por qué no usarla para ayudar con respuestas claras, correctas y cortas? Buscar algo en Google a veces es complicado, y encontrar la verdad en internet cuesta mucho.</p>
+        <p>No reemplaza al veterinario ni una cita con él: es una ayuda para resolver en el momento. Y si en el sitio hay una guía que coincide con lo que preguntas, te la mostramos para que la consultes y veas si también te ayuda.</p>
+        <p class="owner-note__firma">Gonzalo · Costa Rica</p>
+      </blockquote>
+
+      <h2 id="para-que-sirve">Para qué te sirve</h2>
+      <div class="not-prose my-6 grid gap-3 sm:grid-cols-2">
+        <div class="use-card">
+          <p class="use-card__title">Ordenar lo que has notado</p>
+          <p class="use-card__text">«Come menos, duerme más y ya no sube al sofá»: te ayuda a ver qué puede estar relacionado y qué conviene vigilar.</p>
+        </div>
+        <div class="use-card">
+          <p class="use-card__title">Encontrar la guía que buscas</p>
+          <p class="use-card__text">En vez de buscar entre decenas de artículos, te lleva a los que hablan de tu caso.</p>
+        </div>
+        <div class="use-card">
+          <p class="use-card__title">Resolver dudas del día a día</p>
+          <p class="use-card__text">Qué comida le conviene, cómo adaptar la casa o cómo preparar la próxima revisión.</p>
+        </div>
+        <div class="use-card">
+          <p class="use-card__title">Saber si conviene ir pronto</p>
+          <p class="use-card__text">Te ayuda a ver si toca pedir cita. Para lo urgente, mira la <a href="#urgencias">lista de señales</a> y no esperes a nadie.</p>
+        </div>
+      </div>
+      <p>
+        Si tu duda es cómo está tu perro en general, la <a href="/herramientas/calculadora-calidad-vida-perros">calculadora de calidad de vida</a> te da una puntuación que puedes repetir cada semana y llevar al veterinario.
+      </p>
+
+      <h2 id="como-funciona">Cómo funciona, paso a paso</h2>
+      <div class="not-prose how-video">
+        <video controls playsinline preload="none" width="1280" height="720" poster="/videos/asistente-ia/historieta-asistente-poster-v1.webp" aria-label="Historieta narrada de 20 segundos que explica cómo usar el asistente. El texto de la narración está escrito debajo.">
+          <source src="/videos/asistente-ia/historieta-asistente-v1.mp4" type="video/mp4" />
+          <track kind="captions" src="/videos/asistente-ia/historieta-asistente-v1.vtt" srclang="es" label="Español" default />
+        </video>
+        <p class="how-video__caption">Historieta ilustrativa de 20 segundos, con Luna y Dakota como personajes. Ilustraciones y voz generadas con IA.</p>
+      </div>
+      <details class="how-video__transcript">
+        <summary>Leer lo que dice el video</summary>
+        <p>¿Te surge una duda sobre tu perro mayor? Escríbele al asistente lo que notas: qué pasa, desde cuándo, su edad y su tamaño. Revisa nuestras guías y te responde corto y claro, con enlaces para saber más. Y si algo te preocupa, llévalo anotado a tu veterinario. Si es urgente, no esperes: llama ya.</p>
+      </details>
+      <ol>
+        <li><strong>Escribe lo que notas</strong> en el cuadro de arriba, con hasta 500 caracteres.</li>
+        <li><strong>Lee la respuesta y abre las guías</strong> que te recomienda: ahí está lo que no cabe en unas líneas.</li>
+        <li><strong>Sigue preguntando</strong> en la misma conversación: el asistente tiene en cuenta los últimos mensajes. Para otro tema, pulsa «Conversación nueva».</li>
+      </ol>
+      <p>
+        También puedes abrirlo desde cualquier artículo con el botón flotante, o desde el buscador del sitio con «Pregúntale al asistente»: tu búsqueda queda escrita en el chat y tú decides si la envías.
+      </p>
+
+      <h2 id="buenas-preguntas">Cómo hacer una buena pregunta</h2>
+      <p>
+        El asistente no ve a tu perro: solo sabe lo que le cuentas. Una pregunta con cuatro datos le basta para orientarte bien:
+      </p>
+      <ul>
+        <li><strong>Qué notaste:</strong> lo que ves, con tus palabras.</li>
+        <li><strong>Desde cuándo:</strong> días, semanas o meses.</li>
+        <li><strong>Edad y tamaño:</strong> años y peso aproximado.</li>
+        <li><strong>Qué cambió o qué ya probaste:</strong> comida, medicinas, lo que dijo el veterinario.</li>
+      </ul>
+      <div class="not-prose my-6 overflow-x-auto rounded-2xl border border-brand-border">
+        <table class="question-table">
+          <thead>
+            <tr><th scope="col">En vez de…</th><th scope="col">Prueba con…</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>«Mi perro está raro.»</td><td>«Mi perra de 12 años bebe mucha más agua desde hace dos semanas y ahora orina dentro de casa.»</td></tr>
+            <tr><td>«Se cae.»</td><td>«Mi perro de 13 años y 30 kilos se resbala en el piso de cerámica al levantarse desde hace un mes.»</td></tr>
+            <tr><td>«No duerme.»</td><td>«Mi perra de 14 años camina de noche por la casa y se queda mirando la pared desde octubre.»</td></tr>
+            <tr><td>«¿Qué le doy de comer?»</td><td>«A mi perro de 11 años le sacaron varios dientes; ¿qué puede comer y cómo se lo preparo?»</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Son ejemplos para practicar, no casos reales. Cada uno lleva a guías distintas: <a href="/higiene-hogar-perros-senior/incontinencia-urinaria-perros-mayores">incontinencia urinaria</a>, <a href="/movilidad-dolor-perros-mayores/prevencion-caidas-perro-mayor">prevención de caídas en casa</a>, <a href="/salud-mental-emocional-perros/disfuncion-cognitiva-canina">señales de disfunción cognitiva</a> y <a href="/alimentacion-perros-senior/alimentacion-perros-mayores-sin-dientes">alimentar a un perro sin dientes</a>.
+      </p>
+      <p>Tres consejos más:</p>
+      <ul>
+        <li><strong>Una duda por pregunta.</strong> Si tienes dos, pregunta una y luego la otra.</li>
+        <li><strong>Cuenta lo que ya sabes.</strong> Si el veterinario ya le encontró algo, dilo: la respuesta será más útil.</li>
+        <li><strong>Si algo empeora, avísalo.</strong> Un cambio rápido importa más que el síntoma en sí.</li>
+      </ul>
+      <p>No hace falta el nombre de tu perro ni datos tuyos. Mejor no escribas teléfonos, direcciones ni apellidos.</p>
+
+      <form class="not-prose question-builder" data-question-builder aria-labelledby="builder-title" hidden>
+        <p id="builder-title" class="question-builder__title">Arma tu pregunta</p>
+        <p class="question-builder__hint">Rellena lo que sepas y llévala al chat. Podrás revisarla antes de enviarla.</p>
+        <label>Qué notaste
+          <input name="que" type="text" maxlength="200" placeholder="Bebe mucha más agua" autocomplete="off" />
+        </label>
+        <label>Desde cuándo
+          <input name="cuando" type="text" maxlength="60" placeholder="Hace dos semanas" autocomplete="off" />
+        </label>
+        <label>Edad y tamaño
+          <input name="quien" type="text" maxlength="80" placeholder="Perra de 12 años, unos 15 kilos" autocomplete="off" />
+        </label>
+        <label>Qué cambió o qué ya probaste
+          <input name="contexto" type="text" maxlength="160" placeholder="Ahora orina dentro de casa" autocomplete="off" />
+        </label>
+        <button type="submit" class="question-builder__button">Llevar al chat</button>
+        <p class="question-builder__status" data-builder-status role="status"></p>
+      </form>
+
+      <h2 id="ejemplo">Un ejemplo real de respuesta</h2>
+      <p>
+        Así respondió el asistente el 15 de diciembre de 2026 a una pregunta de ejemplo. La respuesta está copiada sin editar:
+      </p>
+      <section class="not-prose demo-chat" data-demo-chat aria-label="Ejemplo de conversación con el asistente">
+        <p class="demo-chat__badge">Ejemplo</p>
+        <div class="demo-chat__bubble demo-chat__bubble--user">{exampleQuestion}</div>
+        <div class="demo-chat__typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="demo-chat__bubble demo-chat__bubble--bot">
+          <p>Beber mucho y orinar más de lo normal suele ir juntos: el exceso de agua acaba saliendo por la orina, y a eso se suma que a los 12 años el esfínter puede cerrar peor. Las causas más probables son <strong>diabetes</strong>, <strong>síndrome de Cushing</strong>, <strong>enfermedad renal</strong> o una <strong>infección de orina</strong>; en perras esterilizadas también es frecuente el esfínter uretral débil.</p>
+          <p>Pide cita <strong>esta semana</strong> para un análisis de sangre y de orina: es la forma de distinguirlas, y varias de ellas mejoran mucho con tratamiento precoz. Mientras tanto, <strong>no le quites el agua</strong> y anota cuánto bebe, cuándo aparecen los escapes y si son mientras duerme o adoptando la postura.</p>
+          <p>Si hace esfuerzo y no sale orina, se desploma o la ves muy decaída, acude a urgencias hoy.</p>
+          <p>En <a href="/salud-perros-mayores/sindrome-cushing-perros-mayores">Síndrome de Cushing en perros mayores</a> tienes una hoja de registro de siete días muy útil para la consulta, y en <a href="/higiene-hogar-perros-senior/incontinencia-urinaria-perros-mayores">Incontinencia urinaria en perros mayores</a> explican cómo cuidar su piel y su cama desde ahora.</p>
+        </div>
+        <button type="button" class="demo-chat__replay" data-demo-replay hidden>Ver de nuevo</button>
+      </section>
+      <p>
+        Fíjate en lo que hizo: separó varias causas posibles sin dar ninguna por segura, puso un plazo para ir al veterinario, dijo qué anotar mientras tanto, marcó cuándo ir a urgencias y enlazó dos guías. Es una orientación, no un diagnóstico, y la misma pregunta puede recibir otra redacción otro día.
+      </p>
+
+      <h2 id="urgencias">Qué no hace y cuándo no esperar</h2>
+      <p>
+        No ve a tu perro, no te da un diagnóstico seguro ni dosis de medicamentos, y puede equivocarse, sobre todo en los casos complicados: un <a href="https://doi.org/10.3389/fvets.2025.1616566" rel="noopener" target="_blank">estudio de 2025</a> vio que la IA acierta menos cuanto más difícil es la pregunta. Para diagnosticar y tratar hace falta un veterinario que examine a tu perro, como recuerda la <a href="https://www.avma.org/resources-tools/animal-health-and-welfare/telehealth-telemedicine-veterinary-practice/telehealth-and-vcpr" rel="noopener" target="_blank">asociación veterinaria de Estados Unidos (AVMA)</a>.
+      </p>
+      <div class="not-prose urgent-box">
+        <p class="urgent-box__title">Llama ya a un veterinario de urgencias si tu perro:</p>
+        <ul>
+          <li>Tiene dificultad para respirar, se ahoga o tose y tiene arcadas sin parar.</li>
+          <li>Convulsiona o se tambalea.</li>
+          <li>Pierde el conocimiento o se desploma sin responder.</li>
+          <li>Tiene una herida o lesión en un ojo.</li>
+          <li>Sangra y no para en cinco minutos, o tose sangre o la tiene en la orina.</li>
+          <li>No puede orinar ni hacer caca, o le duele mucho al intentarlo.</li>
+          <li>Puede haber comido algo tóxico.</li>
+          <li>Muestra un dolor evidente o mucha angustia.</li>
+          <li>No puede apoyar o mover una pata.</li>
+          <li>Tiene señales de <a href="/salud-perros-mayores/golpe-de-calor-perros-mayores">golpe de calor</a>.</li>
+          <li>Vomita o tiene diarrea fuerte más de dos veces en un día.</li>
+          <li>Lleva un día entero sin beber.</li>
+        </ul>
+        <p class="urgent-box__note">
+          Si ves estas señales, no esperes la respuesta del asistente ni ningún aviso. A veces el asistente muestra además un aviso rojo, pero que no aparezca no significa que no sea urgente. Lista basada en la de <a href="https://www.avma.org/public/EmergencyCare/Pages/animal-emergencies.aspx" rel="noopener" target="_blank">emergencias de la AVMA</a>.
+        </p>
+      </div>
+
+      <h2 id="veterinario-en-linea">¿Es un veterinario en línea gratis?</h2>
+      <p>
+        No. Una consulta veterinaria en línea de verdad la atiende un veterinario que conoce a tu perro o lo puede examinar, y por eso puede diagnosticar, recetar y ajustar dosis. Este asistente es otra cosa: orientación general, basada en nuestras guías, disponible de día y de noche.
+      </p>
+      <ul>
+        <li><strong>Usa el asistente</strong> para ordenar lo que notas, entender qué puede estar pasando y saber si toca pedir cita.</li>
+        <li><strong>Ve al veterinario</strong> para el diagnóstico, el tratamiento, las dosis y cualquier cambio que te preocupe.</li>
+      </ul>
+      <p>
+        Lo ideal es usar los dos: llegar a la consulta con lo que anotaste y con las dudas claras. En la guía de la <a href="/salud-perros-mayores/chequeo-geriatrico-canino">revisión veterinaria del perro mayor</a> tienes qué pruebas pedir y cada cuánto.
+      </p>
+
+      <h2 id="privacidad">Tu privacidad</h2>
+      <p>
+        Tu conversación se guarda solo en la pestaña de tu navegador y se borra al cerrarla, o antes si pulsas «Conversación nueva». Para saber qué temas faltan en el sitio, el servidor registra cada consulta. No se guarda tu dirección IP: se almacena una huella derivada de ella que cambia cada día. El texto de las consultas se elimina a los 180 días. Todos los detalles están en la <a href="/politica-de-privacidad">política de privacidad</a>.
+      </p>
+
+      <h2 id="preguntas">Preguntas frecuentes</h2>
+      {faqs.map((f) => (
+        <>
+          <h3>{f.q}</h3>
+          <p>{f.a}</p>
+        </>
+      ))}
+
+      <p class="not-prose mt-10 flex flex-wrap items-center gap-3 rounded-2xl border border-brand-border bg-brand-card/40 p-5 text-sm leading-6 text-brand-muted">
+        <a class="back-to-chat" href="#chat">Volver arriba a preguntar</a>
+        <span>o mira todas nuestras <a class="font-semibold text-brand-primary" href="/herramientas">herramientas para perros senior</a>.</span>
+      </p>
+    </article>
   </main>
 </BaseLayout>
+
+<script>
+  const MAX = 500;
+
+  // «Arma tu pregunta»: compone la frase y la deja en el chat, sin enviarla.
+  const builder = document.querySelector<HTMLFormElement>('[data-question-builder]');
+  const chatInput = document.getElementById('assistant-question') as HTMLTextAreaElement | null;
+  if (builder && chatInput) {
+    builder.hidden = false;
+    const status = builder.querySelector<HTMLElement>('[data-builder-status]');
+    builder.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const data = new FormData(builder);
+      const get = (k: string) => String(data.get(k) ?? '').trim().replace(/[.\s]+$/, '');
+      const que = get('que');
+      if (!que) {
+        if (status) status.textContent = 'Cuenta al menos qué notaste.';
+        return;
+      }
+      const parts = [
+        get('quien') ? `${get('quien')}: ${que.charAt(0).toLowerCase()}${que.slice(1)}` : que,
+        get('cuando') ? `desde ${get('cuando').replace(/^desde\s+/i, '').toLowerCase()}` : '',
+      ].filter(Boolean);
+      let text = `${parts.join(', ')}.`;
+      if (get('contexto')) text += ` ${get('contexto')}.`;
+      text += ' ¿Qué puede ser y qué hago?';
+      const cut = text.length > MAX;
+      text = text.slice(0, MAX);
+      chatInput.value = text;
+      chatInput.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('chat')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      chatInput.focus({ preventScroll: true });
+      if (status) status.textContent = cut ? 'La pregunta se recortó a 500 caracteres. Revísala antes de enviarla.' : 'Listo: revisa la pregunta en el chat y envíala.';
+    });
+  }
+
+  // Réplica del ejemplo: revela la respuesta al entrar en pantalla.
+  const demo = document.querySelector<HTMLElement>('[data-demo-chat]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (demo && !reduce && 'IntersectionObserver' in window) {
+    const replay = demo.querySelector<HTMLButtonElement>('[data-demo-replay]');
+    const play = () => {
+      demo.classList.remove('is-playing');
+      void demo.offsetWidth;
+      demo.classList.add('is-playing');
+    };
+    demo.classList.add('is-ready');
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        play();
+        io.disconnect();
+        if (replay) replay.hidden = false;
+      }
+    }, { threshold: 0.4 });
+    io.observe(demo);
+    replay?.addEventListener('click', play);
+  }
+</script>
 
 <style>
   /* El panel tiene altura propia para que la conversación se desplace dentro
@@ -59,4 +362,75 @@ const description = 'Cuéntanos qué le ocurre a tu perro senior y recibe orient
   .assistant-page-panel {
     height: clamp(30rem, 72dvh, 46rem);
   }
+  .assistant-guide { margin-top: 1.5rem; }
+  .assistant-guide-intro { margin: 3.5rem auto 0; text-align: center; }
+  .assistant-guide-intro__kicker { margin: 0; color: var(--color-brand-primary); font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .assistant-guide-intro__title { margin: .35rem 0 0; font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; color: var(--color-brand-text); }
+
+  .owner-note { margin: 1.75rem 0; border-left: 4px solid var(--color-brand-primary); border-radius: 0 1rem 1rem 0; background: color-mix(in srgb, var(--color-brand-card) 60%, transparent); padding: 1rem 1.25rem; color: var(--color-brand-text); }
+  .owner-note p { margin: 0 0 .6rem; line-height: 1.6; }
+  .owner-note__kicker { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--color-brand-primary); }
+  .owner-note__firma { margin: 0; font-weight: 700; color: var(--color-brand-muted); }
+  .use-card { border: 1px solid var(--color-brand-border); border-radius: 1rem; background: color-mix(in srgb, var(--color-brand-card) 60%, transparent); padding: 1rem 1.1rem; }
+  .use-card__title { margin: 0; font-weight: 800; color: var(--color-brand-text); }
+  .use-card__text { margin: .35rem 0 0; font-size: .92rem; line-height: 1.5; color: var(--color-brand-muted); }
+  .use-card__text a { color: var(--color-brand-primary); font-weight: 600; }
+
+  .how-video { margin: 1.5rem 0 .5rem; }
+  .how-video video { display: block; width: 100%; height: auto; border-radius: 1.25rem; border: 1px solid var(--color-brand-border); background: var(--color-brand-card); }
+  .how-video__caption { margin: .5rem 0 0; font-size: .85rem; color: var(--color-brand-muted); }
+  .how-video__transcript { margin: .25rem 0 1.25rem; font-size: .92rem; }
+  .how-video__transcript summary { cursor: pointer; font-weight: 700; color: var(--color-brand-primary); }
+
+  .question-table { width: 100%; border-collapse: collapse; font-size: .92rem; line-height: 1.45; }
+  .question-table th, .question-table td { padding: .7rem .9rem; border-bottom: 1px solid var(--color-brand-border); text-align: left; vertical-align: top; color: var(--color-brand-text); }
+  .question-table th { background: var(--color-brand-card); font-weight: 800; }
+  .question-table td:first-child { color: var(--color-brand-muted); white-space: nowrap; }
+  .question-table tr:last-child td { border-bottom: 0; }
+
+  /* F1: arma tu pregunta */
+  .question-builder { display: grid; gap: .75rem; margin: 1.75rem 0; padding: 1.25rem; border: 1px solid var(--color-brand-border); border-radius: 1.25rem; background: var(--color-brand-card); }
+  .question-builder[hidden] { display: none; }
+  .question-builder__title { margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--color-brand-text); }
+  .question-builder__hint { margin: 0; font-size: .9rem; color: var(--color-brand-muted); }
+  .question-builder label { display: grid; gap: .3rem; font-size: .88rem; font-weight: 700; color: var(--color-brand-text); }
+  .question-builder input { min-height: 2.75rem; border: 1px solid var(--color-brand-border); border-radius: .75rem; background: var(--color-brand-bg); padding: .5rem .75rem; font-weight: 400; color: var(--color-brand-text); }
+  .question-builder input:focus-visible { outline: 2px solid var(--color-brand-primary); outline-offset: 1px; }
+  .question-builder__button, .back-to-chat { justify-self: start; min-height: 2.75rem; border-radius: .85rem; background: var(--color-brand-primary); padding: .6rem 1.1rem; font-weight: 800; color: var(--color-brand-bg); }
+  .question-builder__button:focus-visible, .back-to-chat:focus-visible { outline: 2px solid var(--color-brand-text); outline-offset: 2px; }
+  .question-builder__status { margin: 0; min-height: 1.25rem; font-size: .88rem; color: var(--color-brand-muted); }
+  @media (min-width: 720px) {
+    .question-builder { grid-template-columns: 1fr 1fr; }
+    .question-builder__title, .question-builder__hint, .question-builder__button, .question-builder__status { grid-column: 1 / -1; }
+  }
+
+  /* A2: réplica del ejemplo. El texto está siempre en el HTML. */
+  .demo-chat { position: relative; display: grid; gap: .75rem; margin: 1.5rem 0; padding: 2.5rem 1rem 1rem; border: 1px dashed var(--color-brand-border); border-radius: 1.25rem; background: color-mix(in srgb, var(--color-brand-card) 50%, transparent); }
+  .demo-chat__badge { position: absolute; top: .75rem; left: 1rem; margin: 0; border-radius: 999px; background: var(--color-brand-primary); padding: .1rem .6rem; font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--color-brand-bg); }
+  .demo-chat__bubble { max-width: 92%; border-radius: 1rem; padding: .8rem 1rem; font-size: .93rem; line-height: 1.55; color: var(--color-brand-text); }
+  .demo-chat__bubble p { margin: 0 0 .6rem; }
+  .demo-chat__bubble p:last-child { margin-bottom: 0; }
+  .demo-chat__bubble a { color: var(--color-brand-primary); font-weight: 600; text-decoration: underline; }
+  .demo-chat__bubble--user { justify-self: end; background: color-mix(in srgb, var(--color-brand-primary) 14%, transparent); }
+  .demo-chat__bubble--bot { justify-self: start; border: 1px solid var(--color-brand-border); background: var(--color-brand-bg); }
+  .demo-chat__typing { display: none; }
+  .demo-chat__replay { justify-self: start; font-size: .85rem; font-weight: 700; color: var(--color-brand-primary); text-decoration: underline; }
+  @media (prefers-reduced-motion: no-preference) {
+    .demo-chat.is-ready:not(.is-playing) .demo-chat__bubble { opacity: 0; }
+    .demo-chat.is-playing .demo-chat__bubble--user { animation: demo-in .5s ease-out both; }
+    .demo-chat.is-playing .demo-chat__typing { display: flex; gap: .3rem; padding: .4rem .2rem; animation: demo-typing 1.6s .5s both; }
+    .demo-chat__typing span { width: .45rem; height: .45rem; border-radius: 999px; background: var(--color-brand-muted); animation: demo-dot 1s infinite; }
+    .demo-chat__typing span:nth-child(2) { animation-delay: .15s; }
+    .demo-chat__typing span:nth-child(3) { animation-delay: .3s; }
+    .demo-chat.is-playing .demo-chat__bubble--bot { animation: demo-in .6s 2.1s ease-out both; }
+    @keyframes demo-in { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; transform: none; } }
+    @keyframes demo-typing { 0%, 99% { opacity: 1; } 100% { opacity: 0; height: 0; padding: 0; } }
+    @keyframes demo-dot { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+  }
+
+  .urgent-box { margin: 1.5rem 0; border: 1px solid color-mix(in srgb, #dc2626 35%, transparent); border-radius: 1.25rem; background: color-mix(in srgb, #dc2626 8%, transparent); padding: 1.1rem 1.25rem; color: var(--color-brand-text); }
+  .urgent-box__title { margin: 0 0 .5rem; font-weight: 800; }
+  .urgent-box ul { margin: 0; padding-left: 1.2rem; list-style: disc; display: grid; gap: .3rem; font-size: .93rem; line-height: 1.5; }
+  .urgent-box a { color: inherit; font-weight: 700; text-decoration: underline; }
+  .urgent-box__note { margin: .85rem 0 0; font-size: .88rem; line-height: 1.5; color: var(--color-brand-muted); }
 </style>
