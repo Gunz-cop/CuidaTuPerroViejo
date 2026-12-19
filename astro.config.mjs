@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
@@ -14,6 +15,7 @@ import {
 } from './scripts/satteri-external-links.mjs';
 
 import cloudflare from "@astrojs/cloudflare";
+import { buildLastmodMap } from './scripts/sitemap-lastmod.mjs';
 
 const PILLAR_PATHS = new Set([
   '/alimentacion-perros-senior',
@@ -28,6 +30,8 @@ const NON_PUBLIC_SITEMAP_PREFIXES = ['/admin/'];
 // Páginas reales pero sin intención de búsqueda propia: se sirven con noindex
 // y se excluyen del sitemap para que sólo contenga URLs canónicas indexables.
 const NON_CANONICAL_SITEMAP_PATHS = new Set(['/gracias']);
+// Fecha real de la última revisión (o de publicación) de guías y pilares.
+const SITEMAP_LASTMOD = buildLastmodMap(fileURLToPath(new URL('./src/content', import.meta.url)));
 
 function getSitemapMetadata(pathname) {
   const segments = pathname.split('/').filter(Boolean);
@@ -66,9 +70,11 @@ export default defineConfig({
       },
       serialize(item) {
         const { pathname } = new URL(item.url);
+        const lastmod = SITEMAP_LASTMOD.get(pathname);
         return {
           ...item,
           ...getSitemapMetadata(pathname),
+          ...(lastmod ? { lastmod } : {}),
         };
       },
     }),
