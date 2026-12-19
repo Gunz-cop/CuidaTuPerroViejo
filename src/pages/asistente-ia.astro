@@ -13,7 +13,7 @@ const faqs = [
   },
   {
     q: '¿Qué hago si creo que es una urgencia?',
-    a: 'No esperes la respuesta: llama ya a un veterinario de urgencias. Más arriba tienes la lista de señales que no deben esperar.',
+    a: 'No esperes la respuesta: llama ya a un veterinario de urgencias. En esta página tienes la lista de señales que no deben esperar.',
   },
   {
     q: '¿Por qué me recomienda artículos?',
@@ -21,11 +21,11 @@ const faqs = [
   },
   {
     q: '¿Guarda lo que escribo?',
-    a: 'Tu conversación se queda en la pestaña del navegador y se borra al cerrarla. El sitio registra el texto de las consultas para mejorar el asistente, sin guardar tu dirección IP. Los detalles están en la política de privacidad.',
+    a: 'Tu conversación se queda en la pestaña del navegador y se borra al cerrarla. El sitio registra el texto de las consultas para mejorar el asistente. No guarda tu dirección IP, solo una huella que cambia cada día, y el texto se elimina a los 180 días. Los detalles están en la política de privacidad.',
   },
   {
     q: '¿Funciona a cualquier hora?',
-    a: 'Sí, de día y de noche. Si hay mucha demanda, la respuesta puede salir más breve, o puede pedirte que lo intentes de nuevo en un minuto.',
+    a: 'Sí, de día y de noche. Si hay mucha demanda, la respuesta puede salir más breve. Si envías muchas preguntas seguidas, puede pedirte que esperes un minuto.',
   },
   {
     q: '¿Puedo preguntar por mi gato?',
@@ -141,11 +141,11 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
 
       <h2 id="como-funciona">Cómo funciona, paso a paso</h2>
       <div class="not-prose how-video">
-        <video controls playsinline preload="none" width="1280" height="720" poster="/videos/asistente-ia/historieta-asistente-poster-v1.webp" aria-label="Video narrado de 20 segundos: cómo usar el asistente con Luna y Dakota. El texto de la narración está escrito debajo.">
+        <video controls playsinline preload="none" width="1280" height="720" poster="/videos/asistente-ia/historieta-asistente-poster-v1.webp" aria-label="Historieta narrada de 20 segundos que explica cómo usar el asistente. El texto de la narración está escrito debajo.">
           <source src="/videos/asistente-ia/historieta-asistente-v1.mp4" type="video/mp4" />
           <track kind="captions" src="/videos/asistente-ia/historieta-asistente-v1.vtt" srclang="es" label="Español" default />
         </video>
-        <p class="how-video__caption">Luna y Dakota en una historieta de 20 segundos, con voz. Ilustraciones generadas con IA.</p>
+        <p class="how-video__caption">Historieta ilustrativa de 20 segundos, con Luna y Dakota como personajes. Ilustraciones y voz generadas con IA.</p>
       </div>
       <details class="how-video__transcript">
         <summary>Leer lo que dice el video</summary>
@@ -154,7 +154,7 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
       <ol>
         <li><strong>Escribe lo que notas</strong> en el cuadro de arriba, con hasta 500 caracteres.</li>
         <li><strong>Lee la respuesta y abre las guías</strong> que te recomienda: ahí está lo que no cabe en unas líneas.</li>
-        <li><strong>Sigue preguntando</strong> en la misma conversación; recuerda lo último que hablaron. Para otro tema, pulsa «Conversación nueva».</li>
+        <li><strong>Sigue preguntando</strong> en la misma conversación: el asistente tiene en cuenta los últimos mensajes. Para otro tema, pulsa «Conversación nueva».</li>
       </ol>
       <p>
         También puedes abrirlo desde cualquier artículo con el botón flotante, o desde el buscador del sitio con «Pregúntale al asistente»: tu búsqueda queda escrita en el chat y tú decides si la envías.
@@ -194,7 +194,7 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
       </ul>
       <p>No hace falta el nombre de tu perro ni datos tuyos. Mejor no escribas teléfonos, direcciones ni apellidos.</p>
 
-      <form class="not-prose question-builder" data-question-builder aria-labelledby="builder-title">
+      <form class="not-prose question-builder" data-question-builder aria-labelledby="builder-title" hidden>
         <p id="builder-title" class="question-builder__title">Arma tu pregunta</p>
         <p class="question-builder__hint">Rellena lo que sepas y llévala al chat. Podrás revisarla antes de enviarla.</p>
         <label>Qué notaste
@@ -242,7 +242,8 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
         <ul>
           <li>Tiene dificultad para respirar, se ahoga o tose y tiene arcadas sin parar.</li>
           <li>Convulsiona o se tambalea.</li>
-          <li>Pierde el conocimiento.</li>
+          <li>Pierde el conocimiento o se desploma sin responder.</li>
+          <li>Tiene una herida o lesión en un ojo.</li>
           <li>Sangra y no para en cinco minutos, o tose sangre o la tiene en la orina.</li>
           <li>No puede orinar ni hacer caca, o le duele mucho al intentarlo.</li>
           <li>Puede haber comido algo tóxico.</li>
@@ -297,6 +298,7 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
   const builder = document.querySelector<HTMLFormElement>('[data-question-builder]');
   const chatInput = document.getElementById('assistant-question') as HTMLTextAreaElement | null;
   if (builder && chatInput) {
+    builder.hidden = false;
     const status = builder.querySelector<HTMLElement>('[data-builder-status]');
     builder.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -377,6 +379,7 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
 
   /* F1: arma tu pregunta */
   .question-builder { display: grid; gap: .75rem; margin: 1.75rem 0; padding: 1.25rem; border: 1px solid var(--color-brand-border); border-radius: 1.25rem; background: var(--color-brand-card); }
+  .question-builder[hidden] { display: none; }
   .question-builder__title { margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--color-brand-text); }
   .question-builder__hint { margin: 0; font-size: .9rem; color: var(--color-brand-muted); }
   .question-builder label { display: grid; gap: .3rem; font-size: .88rem; font-weight: 700; color: var(--color-brand-text); }
