@@ -49,7 +49,7 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
 
 ---
 
-<BaseLayout title={title} description={description} showAiAssistant={false}>
+<BaseLayout title={title} description={description} image="/images/herramientas/asistente-ia-hero.webp" imageWidth={1200} imageHeight={675} showAiAssistant={false}>
   <script slot="head" type="application/ld+json" is:inline>
     {
       "@context": "https://schema.org",
@@ -73,6 +73,10 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
 
   <main tabindex="-1" id="main-content" class="mx-auto w-full max-w-3xl flex-1 px-4 pb-14 pt-6 sm:px-6 sm:pb-20 sm:pt-10">
     <header>
+      <picture class="assistant-hero">
+        <source srcset="/images/herramientas/asistente-ia-hero-400.webp 400w, /images/herramientas/asistente-ia-hero-movil.webp 800w, /images/herramientas/asistente-ia-hero.webp 1200w" sizes="(min-width: 48rem) 45rem, 100vw" type="image/webp" />
+        <img src="/images/herramientas/asistente-ia-hero-movil.webp" alt="Ilustración en acuarela: una persona escribe en el celular desde el sofá mientras su beagle mayor apoya la cabeza en un cojín y la mira" width="800" height="450" loading="eager" fetchpriority="high" decoding="async" />
+      </picture>
       <p class="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-brand-primary">Asistente con IA · Gratis · Basado en nuestras guías</p>
       <h1 class="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] text-brand-text sm:text-5xl">
         Asistente con IA para tu perro mayor: cuéntanos qué le pasa
@@ -359,6 +363,9 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
 <style>
   /* El panel tiene altura propia para que la conversación se desplace dentro
      de él y el redactor quede siempre a la vista. */
+  .assistant-hero { display: block; margin: 0 0 1.5rem; }
+  .assistant-hero img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1.25rem; border: 1px solid var(--color-brand-border); }
+  @media (max-width: 640px) { .assistant-hero { margin-bottom: 1.1rem; } .assistant-hero img { border-radius: 1rem; } }
   .assistant-page-panel {
     height: clamp(30rem, 72dvh, 46rem);
   }
