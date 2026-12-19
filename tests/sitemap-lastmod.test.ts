@@ -30,3 +30,13 @@ test('el contenido real del sitio da fecha a todas las guías', () => {
   const guias = [...map.keys()].filter((ruta) => ruta.split('/').length === 3);
   assert.ok(guias.length >= 30, `solo ${guias.length} guías con fecha`);
 });
+
+test('/luna-y-dakota toma la fecha más reciente de las guías publicadas con las perras', () => {
+  const root = fixture();
+  writeFileSync(join(root, 'blog', 'con-luna.mdx'), '---\ntitle: "D"\npilar: "salud-perros-mayores"\ndatePublished: "2026-11-30"\nperros: ["luna"]\n---\n');
+  writeFileSync(join(root, 'blog', 'con-ambas.mdx'), '---\ntitle: "E"\npilar: "salud-perros-mayores"\ndatePublished: "2026-10-01"\ndateModified: "2026-12-02"\nperros: ["luna", "dakota"]\n---\n');
+  writeFileSync(join(root, 'blog', 'borrador.mdx'), '---\ntitle: "F"\npilar: "salud-perros-mayores"\ndatePublished: "2026-12-20"\nstatus: "Borrador"\nperros: ["dakota"]\n---\n');
+  writeFileSync(join(root, 'blog', 'sin-perras.mdx'), '---\ntitle: "G"\npilar: "salud-perros-mayores"\ndatePublished: "2026-12-25"\nperros: []\n---\n');
+  assert.equal(buildLastmodMap(root).get('/luna-y-dakota'), '2026-12-02');
+  assert.equal(buildLastmodMap(fixture()).has('/luna-y-dakota'), false);
+});

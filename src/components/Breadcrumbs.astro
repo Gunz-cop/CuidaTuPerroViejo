@@ -11,7 +11,9 @@ const { pilarSlug, pilarName, title } = Astro.props;
 const origin = Astro.url.origin || 'https://cuidatuperroviejo.com';
 const homeUrl = `${origin}/`;
 const pilarUrl = `${origin}/${pilarSlug}`;
-const articleUrl = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', origin).href;
+// `build.format: 'file'` sirve la página como .html en el build; la URL
+// canónica no lleva la extensión ni barra final.
+const articleUrl = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/', origin).href;
 
 // Construct BreadcrumbList JSON-LD
 const breadcrumbSchema = {
