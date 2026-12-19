@@ -1,0 +1,237 @@
+---
+/**
+ * Tablas visuales del artículo «Perro mayor con calor en casa».
+ * - señales: los tres niveles de la escala de Hall et al. (2021), en palabras de dueño.
+ * - si-no: qué hacer y qué evitar al refrescarlo (Hall et al. 2023; agua sin hielo
+ *   si ya está mal, según la veterinaria Jessica Pérez en El Observador).
+ * - pasos: los cuatro pasos para refrescarlo en casa, con iconos geométricos.
+ * Animaciones ligeras solo en CSS (barras de nivel y pasos que entran en orden);
+ * con prefers-reduced-motion se muestran quietas.
+ * Estático, sin JS. Tarjeta clara con colores fijos para que se lea igual en modo oscuro.
+ * Sin perros ni personas dibujados (AGENTS.md): solo iconos geométricos simples.
+ */
+interface Props {
+  variant: 'senales' | 'si-no' | 'pasos';
+}
+const { variant } = Astro.props;
+const uid = `calor-casa-${variant}-${crypto.randomUUID().slice(0, 8)}`;
+
+const levels = [
+  { tone: 'leve', name: 'Leve', sees: 'Decaído o rígido, jadeo intenso o le cuesta respirar, pero responde.', does: 'Enfríalo ya y llama al veterinario.' },
+  { tone: 'moderado', name: 'Moderado', sees: 'Vómitos o diarrea sin sangre, mucha baba, se desploma a ratos o tiene una convulsión.', does: 'Enfríalo y sal hacia el veterinario.' },
+  { tone: 'grave', name: 'Grave', sees: 'Se tambalea, dos o más convulsiones, no responde o sangra.', does: 'Es una emergencia: enfríalo en el camino.' },
+];
+
+const steps = [
+  { icon: 'sombra', title: 'A la sombra', text: 'Llévalo al lugar más fresco de la casa.' },
+  { icon: 'agua', title: 'Piel húmeda', text: 'Toalla húmeda, con agua a temperatura ambiente, por la panza y la cara interna de los muslos.' },
+  { icon: 'aire', title: 'Aire que corra', text: 'Un ventilador cerca o una corriente, sin obligarlo a quedarse delante.' },
+  { icon: 'llamar', title: 'Si no mejora', text: 'Si sigue muy agitado o aparece una señal de urgencia, llama a tu veterinario.' },
+];
+
+const rows = [
+  { topic: 'La toalla', yes: 'Pasarla húmeda por la panza y los muslos.', no: 'Dejársela encima, tapándolo.' },
+  { topic: 'El aire', yes: 'Ventilador o corriente cerca.', no: 'Encerrarlo en un cuarto sin aire.' },
+  { topic: 'El lugar', yes: 'Sombra y piso fresco.', no: 'Patio al sol o carro cerrado.' },
+  { topic: 'El agua', yes: 'Agua a mano para que beba si quiere; sin hielo si ya está mal.', no: 'Obligarlo a beber.' },
+  { topic: 'Si está desorientado', yes: 'Mojarle la piel con cuidado.', no: 'Meterlo en una tina o una piscina.' },
+];
+---
+
+<section class={`cc-visual cc-${variant}`} data-editorial-visual data-reader-atomic aria-labelledby={`${uid}-title`}>
+  {variant === 'pasos' ? (
+    <>
+      <header>
+        <p class="cc-kicker">Cuando lo ves con calor</p>
+        <h3 id={`${uid}-title`} data-toc-exclude="true">Refrescarlo en cuatro pasos</h3>
+      </header>
+      <ol class="cc-steps">
+        {steps.map((step, i) => (
+          <li class="cc-step" style={`--cc-i: ${i}`}>
+            <span class="cc-step-icon" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="40" height="40">
+                {step.icon === 'sombra' && <><path d="M6 18 L20 8 L34 18 Z" fill="currentColor" /><path d="M20 18 V34" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></>}
+                {step.icon === 'agua' && <path d="M20 6 C14 15 11 20 11 25 a9 9 0 0 0 18 0 C29 20 26 15 20 6 Z" fill="currentColor" />}
+                {step.icon === 'aire' && <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 14 H26 a4 4 0 1 0 -4 -4" /><path d="M6 22 H32 a4 4 0 1 1 -4 4" /><path d="M6 30 H20" /></g>}
+                {step.icon === 'llamar' && <><rect x="12" y="5" width="16" height="30" rx="3" fill="currentColor" /><rect x="15" y="9" width="10" height="18" rx="1" fill="#fffdf6" /></>}
+              </svg>
+            </span>
+            <p class="cc-step-title">{step.title}</p>
+            <p class="cc-step-text">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="cc-source">Según Hall y su equipo (2023): piel húmeda y aire, sin taparlo.</p>
+    </>
+  ) : variant === 'senales' ? (
+    <>
+      <header>
+        <p class="cc-kicker">De menos a más grave</p>
+        <h3 id={`${uid}-title`} data-toc-exclude="true">Señales de golpe de calor</h3>
+      </header>
+      <ol class="cc-levels">
+        {levels.map((level, i) => (
+          <li class={`cc-level cc-level-${level.tone}`}>
+            <p class="cc-level-name">
+              <span class="cc-bars" aria-hidden="true">
+                {[0, 1, 2].map((b) => <span class:list={['cc-bar', { 'cc-bar-on': b <= i }]} />)}
+              </span>
+              {level.name}
+            </p>
+            <p class="cc-sees">{level.sees}</p>
+            <p class="cc-does"><strong>Qué haces:</strong> {level.does}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="cc-note">Aunque parezca que se recupera, que lo vea un veterinario.</p>
+      <p class="cc-source">Según la escala de gravedad de Hall y su equipo (2021).</p>
+    </>
+  ) : (
+    <>
+      <header>
+        <p class="cc-kicker">Para refrescarlo en casa</p>
+        <h3 id={`${uid}-title`} data-toc-exclude="true">Lo que sí y lo que no</h3>
+      </header>
+      <ul class="cc-rows">
+        {rows.map((row) => (
+          <li class="cc-row">
+            <p class="cc-topic">{row.topic}</p>
+            <p class="cc-yes"><span class="cc-mark" aria-hidden="true">✓</span><span class="cc-label">Sí:</span> {row.yes}</p>
+            <p class="cc-no"><span class="cc-mark" aria-hidden="true">✕</span><span class="cc-label">No:</span> {row.no}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="cc-source">Según Hall y su equipo (2023) y la veterinaria Jessica Pérez, en El Observador.</p>
+    </>
+  )}
+</section>
+
+<style>
+  .cc-visual {
+    --cc-ink: #294b3d;
+    --cc-muted: #5a6b62;
+    --cc-paper: #fffdf6;
+    --cc-line: #bccbb7;
+    margin: 2rem 0;
+    padding: 1.25rem;
+    border: 1px solid var(--cc-line);
+    border-radius: 1rem;
+    background: var(--cc-paper);
+    color: var(--cc-ink);
+  }
+  .cc-visual header { margin-bottom: 1rem; }
+  .cc-kicker {
+    margin: 0 0 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cc-muted);
+  }
+  .cc-visual h3 { margin: 0; color: var(--cc-ink); font-size: 1.3rem; }
+  .cc-visual p { margin: 0; }
+  .cc-levels, .cc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+
+  .cc-level {
+    --cc-tone: #b08c14;
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.9rem 1rem;
+    border: 2px solid var(--cc-tone);
+    border-radius: 0.75rem;
+    background: #ffffff;
+  }
+  .cc-level-moderado { --cc-tone: #c86e1e; }
+  .cc-level-grave { --cc-tone: #aa281e; border-width: 3px; }
+  .cc-level-name { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.05rem; color: var(--cc-tone); }
+  .cc-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 1rem; }
+  .cc-bar { width: 6px; border-radius: 2px; background: #e3e8df; }
+  .cc-bar:nth-child(1) { height: 40%; }
+  .cc-bar:nth-child(2) { height: 70%; }
+  .cc-bar:nth-child(3) { height: 100%; }
+  .cc-bar-on { background: var(--cc-tone); }
+  .cc-does strong { color: var(--cc-ink); }
+
+  .cc-row {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--cc-line);
+    border-radius: 0.75rem;
+    background: #ffffff;
+  }
+  .cc-topic { font-weight: 700; }
+  .cc-yes, .cc-no { display: flex; gap: 0.45rem; align-items: baseline; flex-wrap: wrap; }
+  .cc-label { font-weight: 700; }
+  .cc-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: none;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .cc-yes .cc-mark { background: #3f7a55; }
+  .cc-no .cc-mark { background: #aa281e; }
+
+  .cc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  .cc-step {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr;
+    column-gap: 0.75rem;
+    row-gap: 0.2rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--cc-line);
+    border-radius: 0.75rem;
+    background: #ffffff;
+  }
+  .cc-step-icon {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    background: #edf2e8;
+    color: #3f6e57;
+  }
+  .cc-step-icon svg { width: 1.6rem; height: 1.6rem; }
+  .cc-steps { counter-reset: cc-step; }
+  .cc-step { counter-increment: cc-step; }
+  .cc-step-title { font-weight: 700; }
+  .cc-step-title::before { content: counter(cc-step) ". "; color: var(--cc-muted); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cc-step {
+      animation: cc-step-in 0.5s ease-out both;
+      animation-delay: calc(var(--cc-i) * 0.35s);
+    }
+    .cc-bar-on {
+      transform-origin: bottom;
+      animation: cc-bar-grow 0.6s ease-out both;
+    }
+    .cc-bar-on:nth-child(2) { animation-delay: 0.2s; }
+    .cc-bar-on:nth-child(3) { animation-delay: 0.4s; }
+  }
+  @keyframes cc-step-in {
+    from { opacity: 0; transform: translateY(0.5rem); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes cc-bar-grow {
+    from { transform: scaleY(0.15); }
+    to { transform: scaleY(1); }
+  }
+
+  .cc-note { margin-top: 1rem !important; font-weight: 700; }
+  .cc-source { margin-top: 0.6rem !important; font-size: 0.85rem; color: var(--cc-muted); }
+
+  @media (min-width: 640px) {
+    .cc-visual { padding: 1.5rem; }
+    .cc-level { grid-template-columns: 9rem 1fr; column-gap: 1rem; }
+    .cc-level-name { grid-row: span 2; align-self: start; }
+    .cc-row { grid-template-columns: 9rem 1fr 1fr; column-gap: 1rem; align-items: start; }
+  }
+</style>
