@@ -1,6 +1,6 @@
 # SDD · Portada de enero de 2027
 
-**Versión 1.1 · «Lista para implementar con ajustes menores» según la auditoría de 0db4004. Se incorporan las seis precisiones solicitadas.** El propietario comunicó el veredicto «Pasa a SDD» de la segunda auditoría del [plan en 80eef71](https://github.com/Gunz-cop/CuidaTuPerroViejo/tree/80eef71/docs/home-enero-2027). Este documento recoge los ajustes posteriores. No se reabre la auditoría del plan.
+**Versión 1.1 · «Lista para implementar» según la auditoría de 88892d19.** El propietario comunicó el veredicto «Pasa a SDD» de la segunda auditoría del [plan en 80eef71](https://github.com/Gunz-cop/CuidaTuPerroViejo/tree/80eef71/docs/home-enero-2027). Este documento recoge los ajustes posteriores. No se reabre la auditoría del plan.
 
 [Esquemas y diseño visual](README.md) · [Investigación y línea base](investigacion.md) · [Recorridos de prueba](validacion.md)
 
@@ -10,7 +10,7 @@ Al entrar en `/`, una persona debe poder identificar el propósito del sitio, ab
 
 | Momento | Condición |
 |---|---|
-| Antes de implementar | Tras la auditoría independiente y los ajustes menores, el dueño debe aprobar o reescribir el texto de la sección 5 y dejar constancia de la versión final. La programación corresponde a otra sesión autorizada. |
+| Antes de implementar | Gonzalo aprobó la nota de la sección 5 el 20 dic 2026. La implementación comenzará en otra sesión cuando el dueño lo indique expresamente. |
 | Antes de publicar | Esperar el veredicto del envío de AdSense del 20 de diciembre de 2026, salvo decisión expresa del dueño. Registrar el resultado o la excepción. Revisar las pruebas de la sección 10 y solicitar autorización de fusión. |
 | Al entregar esta especificación | Solo documentación en el PR #236, que permanece en borrador. Sin implementación, cambios de datos ni despliegue. |
 
@@ -77,7 +77,7 @@ La [tabla de destinos y motivos](README.md#qué-merece-destacar) fija la primera
 
 ## 5. En casa con Luna y Dakota
 
-**Borrador pendiente de aprobación del dueño.** Gonzalo debe aprobarlo o reescribirlo con su voz **antes de implementar**. Registrar el texto definitivo y la aprobación en el PR. El siguiente párrafo es una propuesta basada en [la experiencia publicada sobre las camas](../../src/content/blog/cama-ortopedica-perros-mayores-displasia-artrosis.mdx).
+**Nota aprobada por el dueño el 20 dic 2026.** Gonzalo aprobó el texto íntegro de la versión `88892d19`, basado en [la experiencia publicada sobre las camas](../../src/content/blog/cama-ortopedica-perros-mayores-displasia-artrosis.mdx).
 
 > Soy Gonzalo. Compramos una cama para Luna y otra para Dakota. Las camas son más grandes que ellas y se tumban enteras sin tocar el suelo. A veces las encontramos a las dos apretujadas en una sola, con la otra vacía. Si estás eligiendo una cama, fíjate en cuánto espacio ocupa tu perro cuando se tumba.
 
@@ -172,4 +172,4 @@ Adjuntar a la revisión el commit, diferencias de alcance, resultados, verificac
 
 ## 11. Resultado de la revisión
 
-El dueño comunicó el veredicto «Lista para implementar con ajustes menores» sobre el commit `0db4004`. Las precisiones afectan a la selección, la vigencia de novedades, el recuento del índice, las señales, las pruebas y la reversión. La aprobación de la SDD no reemplaza la aprobación de la nota ni autoriza fusionar.
+El dueño comunicó el veredicto «Lista para implementar con ajustes menores» sobre el commit `0db4004`. Las precisiones afectan a la selección, la vigencia de novedades, el recuento del índice, las señales, las pruebas y la reversión. Tras verificar las seis precisiones en `88892d19`, la auditoría de la SDD v1.1 concluyó «Lista para implementar». La aprobación de la nota consta en la sección 5. La implementación y la fusión requieren autorización expresa del dueño.
