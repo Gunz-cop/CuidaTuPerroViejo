@@ -31,9 +31,9 @@ Revisar además los accesos entrantes, la navegación global, la proyección Mar
 | NavidadFranja | Mover desde debajo del hero al espacio anterior a #pilares, después de novedades o del panel si se ocultan. No dejar un hueco fuera de temporada. |
 | `/#calculadora` | Mantener un destino único, visible y enfocable en la segunda acción del panel. Abrir la URL con fragmento debe llevar a edad, sin activar el enlace ni desplazar al usuario a calidad de vida. |
 
-**Imagen de apertura.** La foto del [hero actual](../../src/components/HomeHero.astro) es el recurso visual más pesado de la primera pantalla y figura como `primaryImageOfPage`. Se reutiliza en pequeño junto a la guía de cama. Reservar proporción 3:2 y una anchura de 96 px en móvil, 160 px en tableta y 240 px en escritorio. Precargar una sola variante de `/images/home/perro-senior-hero-cama-ortopedica`, la misma que se muestra. Hasta 900 px de pantalla usar `-400.webp` (400 px de ancho, 9.974 bytes). Por encima, `-800.webp` (800 px, 32.294 bytes). No descargar ambas ni el original de 78.312 bytes para esa miniatura.
+**Imagen de apertura.** La foto del [hero actual](../../src/components/HomeHero.astro) es el recurso visual más pesado de la primera pantalla y figura como `primaryImageOfPage`. Se reutiliza en pequeño junto a la guía de cama. Reservar proporción 3:2 y una anchura de 96 px en móvil, 160 px en tableta y 240 px en escritorio. Cargar inicialmente sin precarga explícita una sola variante de `/images/home/perro-senior-hero-cama-ortopedica`, la misma que se muestra. Hasta 900 px de pantalla usar `-400.webp` (400 px de ancho, 9.974 bytes). Por encima, `-800.webp` (800 px, 32.294 bytes). No descargar ambas ni el original de 78.312 bytes para esa miniatura.
 
-Mantener la versión original `.webp` de 1200 × 800 como imagen social de Open Graph y Twitter y como `primaryImageOfPage` mientras siga visible la misma fotografía. Si rota el destacado, revisar la imagen y sus variantes antes del cambio, sincronizar la precarga con la foto visible y actualizar la imagen principal estructurada. La social se mantiene estable. Si no hay foto, omitir la precarga y revisar la referencia estructurada. Comprobar la red y el elemento LCP real, que podría pasar a ser texto.
+Mantener la versión original `.webp` de 1200 × 800 como imagen social de Open Graph y Twitter y como `primaryImageOfPage` mientras siga visible la misma fotografía. Si rota el destacado, revisar la imagen y sus variantes antes del cambio, repetir la [prueba de precarga](SDD.md#7-imagen-rendimiento-y-compatibilidad) para la foto visible y actualizar la imagen principal estructurada. La social se mantiene estable. Si no hay foto, omitir la precarga y revisar la referencia estructurada. Comprobar la red y el elemento LCP real, que podría pasar a ser texto.
 
 ## Recorridos a probar
 
@@ -47,6 +47,7 @@ Mantener la versión original `.webp` de 1200 × 800 como imagen social de Open 
 | «¿Cómo evaluarías la calidad de vida de tu perro? ¿Y dónde verías las ayudas para caminar?» | Reconoce ambas herramientas y abre cada destino correcto. |
 | «¿Dónde calcularías su edad? ¿Y dónde podrías hacer una pregunta al asistente?» | Abre edad y luego /asistente-ia desde el panel sin enviar datos. Distingue el asistente del buscador. |
 | «Ya visitaste la web. ¿Qué se publicó al final?» | Con novedades visibles identifica el artículo más reciente. Si el bloque está oculto, encuentra las lecturas por tema. |
+| «¿Dónde verías las historias de las perras de Gonzalo?» | Localiza la nota y el enlace con recuento automático hacia `/luna-y-dakota`. Distinguir si llega por otra ruta. |
 | «¿Dónde buscarías atención urgente?» | Encuentra el acceso inicial y llega a las señales y al enlace de clínicas sin intermediarios. |
 
 ## Prueba antes de publicar
@@ -69,7 +70,7 @@ Partir de la [línea base completa](investigacion.md#línea-base). Search Consol
 
 La [SDD vinculante de visitas](../visitas/SDD.md) guarda `ref_tipo` y `ref_host`, sin ruta de origen. No permite atribuir aperturas de artículos o herramientas a la portada ni calcular conversiones de búsqueda. Si se quiere esa atribución, presentar una solicitud en [docs/visitas/cambios/](../visitas/cambios/README.md) y detener ese punto hasta su aprobación. Esta revisión no solicita ni implementa cambios de medición.
 
-## Comprobaciones que debe recoger la futura SDD
+## Comprobaciones para la implementación
 
 - **Pantallas.** 320 px de ancho, 360 × 740, 390 × 844, 768 × 1024, 1366 × 900 y 1440 × 900. En escritorio a escala normal se ven búsqueda, selección y cuatro herramientas. En móvil aplicar los mínimos del [esquema](README.md). Aumento de texto al 200 % y reflujo a 320 px sin recortes ni desplazamiento horizontal. Con ampliación se admite mayor recorrido.
 - **Accesibilidad.** Probar con teclado, lector de pantalla, tema oscuro y movimiento reducido. Contraste mínimo 4,5 a 1 en texto normal y 3 a 1 en texto grande y controles relevantes. Objetivo interno de 44 × 44 px para acciones táctiles. Ningún foco o enlace tapado por cabecera, asistente, anuncios o aviso de cookies. Revisar [WCAG 2.2](https://www.w3.org/TR/WCAG22/).

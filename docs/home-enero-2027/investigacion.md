@@ -30,7 +30,7 @@ Datos facilitados por el propietario. Cifras de Google verificadas en Search Con
 | Móvil en el conjunto | 69 % |
 | Navegación interna en el conjunto | 16 % |
 
-La navegación interna puede venir de cualquier página. La referencia del dueño de unas diez veces más visitas a pilares orienta la fase posterior. No se obtiene dividiendo clics de Google entre vistas del panel. Con este alcance reducido conviene evaluar primero si la portada resulta comprensible en móvil, sin prometer un cambio de tráfico global.
+La navegación interna puede venir de cualquier página. La cifra de diez veces fue una estimación de la auditoría. En Search Console (18 sep – 17 dic 2026), los pilares suman ≈760 clics frente a 22 de portada (≈35 veces). En el panel propio (9–19 dic 2026), ≈69 vistas frente a 9 (≈8 veces). Ver el [desglose por fuente](SDD.md#por-qué-merece-una-fase-posterior-en-pilares). Con este alcance reducido conviene evaluar primero si la portada resulta comprensible en móvil, sin prometer un cambio de tráfico global.
 
 **Contraste de fuentes.** Se consultaron por separado los desgloses de páginas y dispositivos en Search Console. El total del sitio procede de dispositivos para evitar sumar variantes de URL. Ubersuggest reconoció el proyecto y devolvió estimaciones de páginas para España, sin datos en la consulta global. Esas estimaciones no reproducen el corte de Search Console y no se usaron para ordenar la selección.
 

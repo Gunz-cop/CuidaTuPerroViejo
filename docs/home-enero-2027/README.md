@@ -1,12 +1,12 @@
 # Una portada para encontrar qué leer y qué hacer
 
-**Enero de 2027 · Plan de producto y diseño · 20 de diciembre de 2026 · Segunda versión · Pendiente de nueva auditoría**
+**Enero de 2027 · Plan de producto y diseño · 20 de diciembre de 2026 · Segunda versión · Pasa a SDD según la segunda auditoría de 80eef71**
 
 La primera visita debería resolver tres preguntas de un vistazo. «¿Esto es para mi perro?», «¿dónde busco lo que le pasa?» y «¿qué puedo leer o usar ahora?». La prueba más sencilla será volver a encontrar el artículo de camas sin recordar su título, abrir el menú ni hablar con el asistente.
 
 **Decisión propuesta.** Abrir con una frase, el buscador y artículos reales. Poner las cuatro herramientas a su lado en escritorio y justo debajo en móvil. Convertir el actual bloque de temas en un índice completo de artículos. Conservar la identidad cálida y reducir la cantidad de texto que hay que leer para elegir.
 
-[Ver el diagnóstico y los referentes](investigacion.md) · [Revisar los recorridos y las pruebas](validacion.md) · [Encargo para la siguiente sesión](auditoria.md)
+[Ver el diagnóstico y los referentes](investigacion.md) · [Revisar los recorridos y las pruebas](validacion.md) · [SDD pendiente de auditoría independiente](SDD.md)
 
 **Prioridad móvil.** El móvil reúne el 81 % de los clics en Google y el 69 % de las vistas del panel. La portada recibe 22 de 2.295 clics y 9 de 322 vistas en los respectivos periodos. El objetivo es facilitar la orientación de quienes llegan y aprender qué se puede reutilizar en los pilares. [Línea base y límites](investigacion.md#línea-base).
 
@@ -82,11 +82,11 @@ Cabecera global existente como contexto. En la franja de búsqueda se puede omit
 
 1. **Últimos artículos.** Tres filas compactas con fecha de publicación, título y tema. En móvil, fecha y tema juntos encima del título. Conservar los tres más recientes por fecha de publicación, aunque coincidan en tema. Desempatar por identificador estable. Si la publicación más nueva supera los 60 días naturales, ocultar el bloque completo y liberar sus títulos para la selección. El día 60 se mantiene y el 61 desaparece, aunque no se haya publicado nada nuevo. Volverá con una publicación reciente. La franja navideña va inmediatamente antes del índice, después de novedades o, si faltan, del panel de herramientas. El salto superior sigue llevando directamente al índice.
 2. **Todos los artículos por tema.** Sustituye las grandes tarjetas de pilares. Una sola lista de seis grupos con cantidad, enlace a la guía general y control independiente para desplegar los títulos de ese tema. Mantener el destino histórico `/#pilares`. El enlace «Todos los artículos» llega aquí y sitúa el foco en el título. Mostrar «Expandir todos» y «Contraer todos» según estado. Permitir varios grupos abiertos. Sin scripts se deben poder consultar los seis grupos y sus artículos. Al volver de leer, recuperar el grupo y la posición siempre que el navegador lo permita.
-3. **En casa con Luna y Dakota.** Conservar después del índice una nota propia de Gonzalo con una observación concreta y una idea útil. Ejemplo de redacción para su revisión, basado en [la experiencia publicada](../../src/content/blog/cama-ortopedica-perros-mayores-displasia-artrosis.mdx), sin atribuirle una cita literal.
+3. **En casa con Luna y Dakota.** Conservar después del índice una nota propia de Gonzalo con una observación concreta y una idea útil. Borrador pendiente de aprobación o reescritura por el dueño antes de implementar, basado en [la experiencia publicada](../../src/content/blog/cama-ortopedica-perros-mayores-displasia-artrosis.mdx), sin atribuirle una cita literal.
 
-   *Soy Gonzalo. En casa compramos una cama para Luna y otra para Dakota. En cada una caben estiradas de punta a punta. ¿Y dónde las encontramos a veces? Apretujadas en la misma cama, con la otra vacía. Si estás eligiendo una, fíjate en cuánto espacio ocupa tu perro cuando se estira para dormir.*
+   *Soy Gonzalo. Compramos una cama para Luna y otra para Dakota. Las camas son más grandes que ellas y se tumban enteras sin tocar el suelo. A veces las encontramos a las dos apretujadas en una sola, con la otra vacía. Si estás eligiendo una cama, fíjate en cuánto espacio ocupa tu perro cuando se tumba.*
 
-   Enlazar a [Luna y Dakota](https://cuidatuperroviejo.com/luna-y-dakota). La nota permanece legible aunque cambie el destacado y aunque no se siga ningún enlace.
+   Debajo de la nota, enlazar a [Las 11 guías que escribimos con Luna y Dakota →](https://cuidatuperroviejo.com/luna-y-dakota). Calcular la cifra con el mismo criterio de publicaciones con `perros` del centro. Sin foto nueva ni grupo adicional en el índice. La nota permanece legible aunque cambie el destacado y aunque no se siga ningún enlace.
 
 4. **Seguimiento semanal y urgencias.** Conservar la lista interactiva, su progreso y reinicio. Dar a las señales de urgencia un encabezado propio y dejar visible el acceso a clínicas en el mismo destino. El enlace de arriba llega directamente a las señales, sin abrir un desplegable ni pasar por IA. Mantener el comportamiento por país.
 5. **Quién escribe y cómo se revisan las guías.** Política editorial, autoría verificable y referencias. Conservar preguntas frecuentes útiles en formato compacto, con un solo encabezado. Cerrar con el pie habitual.
@@ -150,14 +150,14 @@ Mantener el verde, el fondo cálido y la tipografía de la marca. Una sola foto 
 
 Separar secciones con 32–48 px y una línea o cambio de superficie. Dentro de un grupo, 12–16 px. Evitar la sucesión de antetítulo, titular en cursiva, párrafo y tarjeta con sombra en cada bloque. Conservar la fotografía cercana donde explica el artículo. Sin carrusel ni movimiento obligatorio para descubrir contenido.
 
-La [ficha de validación](validacion.md#temporada-imagen-y-anclas) fija la foto de apertura, sus variantes de precarga, la imagen social y los ganchos que se conservan, mueven o retiran.
+La [ficha de validación](validacion.md#temporada-imagen-y-anclas) fija la foto de apertura, sus tamaños y la prueba de precarga, la imagen social y los ganchos que se conservan, mueven o retiran.
 
 ## Alcance y orden para enero
 
 **Primero**, resolver propósito, búsqueda, acceso urgente, lectura destacada y cuatro herramientas. **En la misma entrega**, novedades, índice completo y simplificación de la parte inferior. Verificar el conjunto antes de publicar. Subir solo las tres novedades dejaría pendiente el problema de encontrar artículos anteriores.
 
-**Fase posterior en pilares.** Reciben en conjunto unas diez veces más visitas que la portada según la referencia del dueño. Probar primero en paliativos (296 clics), alimentación (180) y salud mental (148). Reutilizar el patrón de títulos compactos y cantidades para los artículos del propio pilar, con un salto al índice completo de portada. Evitar duplicar una lista que ya exista. Comprobar si se encuentra un artículo desde una entrada directa de Google sin pasar por la portada. Queda fuera de la entrega de enero.
+**Fase posterior en pilares.** La estimación inicial de diez veces procedía de la auditoría. Search Console (18 sep – 17 dic 2026) registra ≈760 clics a pilares frente a 22 de portada (≈35 veces). El panel propio (9–19 dic 2026) muestra ≈69 vistas frente a 9 (≈8 veces). Probar primero en paliativos (296 clics), alimentación (180) y salud mental (148). Reutilizar el patrón de títulos compactos y cantidades para los artículos del propio pilar, con un salto al índice completo de portada. Evitar duplicar una lista que ya exista. Comprobar si se encuentra un artículo desde una entrada directa de Google sin pasar por la portada. Queda fuera de la entrega de enero.
 
 **Después de medir**, considerar cambios en la navegación global o un archivo independiente si la lista crece y cuesta recorrerla. Quedan fuera de esta entrega un buscador nuevo, otro motor de recomendaciones, rediseñar las herramientas, cambiar las URL y producir animaciones de scroll. La idea de animación sigue registrada por separado. El objetivo de enero es que se pueda elegir una lectura desde el primer vistazo.
 
-Este plan no autoriza implementación ni despliegue. La [siguiente sesión](auditoria.md) decidirá si puede pasar a especificación.
+Este plan no autoriza implementación ni despliegue. La siguiente revisión independiente corresponde a la [SDD](SDD.md).
