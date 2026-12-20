@@ -4,6 +4,8 @@ Lista viva de ideas y tareas que el dueño del sitio menciona en las sesiones. L
 
 Cuando el dueño mencione una idea o algo que no quiere olvidar, regístrala aquí.
 
+- [ ] **Portada de enero de 2027** (2026-12-20). [Plan de diseño y descubrimiento de artículos](docs/home-enero-2027/README.md). Pendiente de auditoría independiente del plan, SDD, segunda auditoría e implementación en otra sesión. Mantener la idea de animación por separado.
+
 ## Seguridad de endpoints públicos (2026-11-28)
 
 - [ ] **Revisión del despliegue por el propietario.** Auditoría hecha el 2026-11-29 y desplegado. Falta revisar los bindings `CONTACT_LIMIT` y `FEEDBACK_LIMIT` y sus cupos. La comprobación en producción queda registrada en [seguridad aplicada](docs/seguridad-aplicada.md).
