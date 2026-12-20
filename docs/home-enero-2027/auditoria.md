@@ -1,6 +1,6 @@
 # Encargo para la sesión independiente
 
-**Primera revisión · GPT-6.2 Sol bajo, según indicación del propietario.** Auditar únicamente el plan. No corregir sus documentos, redactar la SDD, programar ni fusionar. Guardar el informe en esta rama bajo `docs/home-enero-2027/auditoria-plan-r1.md`, indicando el commit revisado.
+**Segunda revisión tras «Requiere cambios» · GPT-6.2 Sol bajo, según indicación del propietario.** Auditar únicamente el plan. No corregir sus documentos, redactar la SDD, programar ni fusionar. Guardar el informe en esta rama bajo `docs/home-enero-2027/auditoria-plan-r2.md`, indicando el commit revisado.
 
 Leer el [plan](README.md), la [investigación](investigacion.md), la [validación](validacion.md), las instrucciones del proyecto y el estado de la portada en la base indicada. Verificar las referencias originales. Separar hechos, interpretación y metas pendientes de prueba.
 
@@ -9,6 +9,9 @@ Leer el [plan](README.md), la [investigación](investigacion.md), la [validació
 3. ¿Se protege la utilidad de la calculadora al retirar el formulario de inicio? ¿Hay algún acceso, ancla, comportamiento de temporada, señal de urgencia o recurso editorial sin destino?
 4. ¿Son comprobables los recuentos, enlaces, precedencia de las novedades, selección y suplencias? ¿Se distingue entre patrones observados, opiniones y evidencia de usabilidad?
 5. ¿Son suficientes las pruebas propuestas para detectar saturación, pérdida de accesibilidad, confusión y regresiones? Distinguir lo que debe decidir el plan de lo que solo podrá medirse en una interfaz posterior.
+
+6. Contrastar la línea base con las decisiones editoriales y el orden de las cuatro acciones. Distinguir demanda orgánica, uso y decisiones del dueño. Verificar que ninguna métrica requiera conocer la ruta de origen y que la prueba móvil sea viable.
+7. Revisar la condición de publicación por AdSense, las exclusiones de anuncios automáticos, la voz propia, las variantes de imagen, la retirada de `hero-badge-dot`, la permanencia de `#calculadora`, el límite de 60 días y el alcance posterior en pilares.
 
 **Informe esperado.** Veredicto «Pasa a SDD» o «Requiere cambios», hallazgos ordenados por gravedad, evidencia con ubicación, impacto, condición concreta para resolver cada bloqueo y límites de lo comprobado. No dar por ejecutadas pruebas futuras.
 
