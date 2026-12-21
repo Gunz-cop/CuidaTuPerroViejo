@@ -1,11 +1,19 @@
 ---
 // Tarjetas Hoy · Ayer · Esta semana · Este mes (SDD §11). Se usan en /admin (resumidas) y en
 // /admin/visitas. Sin JavaScript. Un valor que no existe nunca se pinta como 0 (I-4).
-import type { Tarjeta, Valor, Variacion } from '../../lib/visitas/panel';
+import type { PuntoDia, Tarjeta, Valor, Variacion } from '../../lib/visitas/panel';
 import { textoValor, textoVariacion, signoVariacion } from '../../lib/visitas/formato';
 
-interface Props { tarjetas: Tarjeta[]; resumidas?: boolean; sinBase?: boolean }
-const { tarjetas, resumidas = false, sinBase = false } = Astro.props;
+interface Props { dias?: PuntoDia[]; pendiente?: boolean; tarjetas: Tarjeta[]; resumidas?: boolean; sinBase?: boolean }
+const { dias = [], pendiente, tarjetas, resumidas = false, sinBase = false } = Astro.props;
+function tendencia(t: Tarjeta) {
+  const valores = t.id === 'mes' || t.id === 'semana'
+    ? dias.filter(d=>d.dia>=t.inicio)
+    : dias.filter(d=>d.dia<t.fin).slice(-7);
+  if (valores.length < 3 || valores.some(d => d.vistas === null)) return '';
+  const max = Math.max(1, ...valores.map(d => d.vistas!));
+  return valores.map((d,i) => `${2+i*76/(valores.length-1)},${24-21*d.vistas!/max}`).join(' ');
+}
 const esNumero = (v: Valor) => v.tipo !== 'texto';
 const clase = (v: Variacion) => `var var-${signoVariacion(v)}`;
 /** Personas, aceptación y visitas con el mismo rótulo (p. ej. aviso pendiente): una sola línea. */
@@ -14,12 +22,15 @@ const mismoRotulo = (t: Tarjeta) => t.personas.tipo === 'texto' && [t.aceptacion
 <div class:list={['tarjetas', { resumidas }]}>
   {sinBase && <p class="aviso-error" role="alert"><strong>No disponible.</strong> La base del contador no está conectada a este entorno.</p>}
   {tarjetas.map((t) => (
-    <article class="tarjeta" aria-labelledby={`tarjeta-${t.id}`}>
+    <article class="tarjeta" data-card={resumidas ? undefined : t.titulo} aria-labelledby={`tarjeta-${t.id}`}>
       <h3 id={`tarjeta-${t.id}`}>{t.titulo}{t.enCurso && <span class="en-curso">en curso</span>}</h3>
+      {!resumidas && esNumero(t.vistas) && tendencia(t) && <svg class="mini" viewBox="0 0 80 28" role="img" aria-label="Tendencia diaria reciente"><title>{t.id === 'semana' || t.id === 'mes' ? 'Vistas diarias en el período, incluido hoy' : 'Últimos 7 días hasta '+t.titulo.toLowerCase()}</title><polyline points={tendencia(t)} fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>}
       <p class="etiqueta">Páginas vistas <span>· sin bots identificables</span></p>
       <p class:list={['cifra', { 'cifra-texto': !esNumero(t.vistas) }]}>{textoValor(t.vistas)}</p>
-      <p class={clase(t.variacion.vistas)}>{textoVariacion(t.variacion.vistas)} <span class="frente">{t.comparaCon}</span></p>
-      {t.notas.map((n) => <p class="nota">{n}</p>)}
+      {pendiente && t.id === "ayer" && <small>Resumen pendiente · actualización prevista a las 02:00</small>}
+      <p class={clase(t.variacion.vistas)}>{textoVariacion(t.variacion.vistas)}{!resumidas && t.diferencia != null && t.diferencia !== 0 && ` (${t.diferencia > 0 ? "+" : ""}${t.diferencia})`} <span class="frente">{t.comparaCon}</span></p>
+      {t.notas.length > 0 && <p class="nota">{t.notas.join(' · ')}</p>}
+      {!resumidas && <button hidden type="button" data-detail aria-label={`Ver detalle de ${t.titulo}`}>Ver detalle ↗</button>}
       {mismoRotulo(t) ? (
         <dl class="secundarias">
           <div>
@@ -79,5 +90,28 @@ const mismoRotulo = (t: Tarjeta) => t.personas.tipo === 'texto' && [t.aceptacion
     .nota { background: #3a3020; color: #f3d9a4; }
     .secundarias { border-color: #3a4a3e; }
     .aviso-error { background: #492b29; color: #ffcec5; }
+  }
+  .tarjeta[data-card] { position:relative; border-radius:18px; padding:18px; box-shadow:0 3px 12px #12342108 }
+  .mini { width:62px; position:absolute; right:16px; top:87px; color:light-dark(#257454,#8ad4b4) }
+  .cifra-texto { max-width: 70% }
+  [data-card] .cifra:not(.cifra-texto) {font-size:2.55rem}
+  [data-card] .etiqueta span {display:none}
+  [data-card] .var-sube:before {content:"↗ "}
+  [data-card] .var-baja:before {content:"↘ "}
+  [data-card] .secundarias {margin-top:auto; gap:6px; border-color:#818e8044}
+  [data-card] .secundarias div {display:grid;grid-template-columns:1fr auto; align-items:baseline;gap:0 6px}
+  [data-card] dd.var, [data-card] dd.texto {grid-column:1/-1;font-size:.77rem}
+  [data-card] > .var, [data-card] .nota {margin-bottom:12px}
+  [data-detail] {display:none}
+  @media(max-width:760px) {
+    .tarjetas:not(.resumidas):has([data-detail]:not([hidden])) {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .tarjetas .tarjeta:has([data-detail]:not([hidden])) {padding:12px}
+    .tarjetas [data-card]:has([data-detail]:not([hidden])) :is(.mini,.secundarias,.nota,.frente,small,.en-curso) {display:none}
+    .tarjetas [data-card] h3 {margin:0;font-size:.93rem}
+    .tarjetas [data-card] .cifra-texto {max-width:none;font-size:.95rem}
+    .tarjetas [data-card] > .var {margin-bottom:4px;font-size:.76rem}
+    .tarjetas [data-detail]:not([hidden]) {display:block;margin-top:auto;width:100%;text-align:left;border:0;border-top:1px solid #81958355;border-radius:0;background:none;color:inherit;font-weight:650;padding:0}
+    .tarjetas [data-detail]::after {content:"";position:absolute;inset:0;border-radius:18px}
+    .tarjetas [data-card]:focus-within {outline:2px solid currentColor}
   }
 </style>

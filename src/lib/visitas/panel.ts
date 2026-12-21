@@ -196,6 +196,7 @@ const intentar = async <T>(fn: () => Promise<T>): Promise<Res<T>> => {
 export type IdTarjeta = 'hoy' | 'ayer' | 'semana' | 'mes';
 
 export interface Tarjeta {
+  diferencia?: number;
   id: IdTarjeta;
   titulo: string;
   /** «frente a …» completo, con su contracción («frente al mismo…»). */
@@ -279,7 +280,7 @@ export function construirTarjeta(
     if (baseContador !== 'completo' || baseAviso !== 'completo') return sinBase;
     return b ? variacion(m[campo], b[campo]) : variacion(m[campo], null);
   };
-  return { ...def, notas, vistas, personas, visitas, aceptacion: acept, variacion: { vistas: varVistas, personas: varPersonas('personas'), visitas: varPersonas('visitas') } };
+  return { ...def, diferencia: m && b ? m.vistas - b.vistas : undefined, notas, vistas, personas, visitas, aceptacion: acept, variacion: { vistas: varVistas, personas: varPersonas('personas'), visitas: varPersonas('visitas') } };
 }
 
 export interface DatosTarjetas { tarjetas: Tarjeta[]; mesEnCurso: Res<MetricasVivas>; hoyEnCurso: Res<MetricasVivas> }
@@ -491,16 +492,16 @@ export interface FilaDesglose { valor: string; vistas: number }
 export type Desgloses = Record<DimensionPanel, FilaDesglose[]>;
 
 /** Top 10 por vistas; el resto (incluido el `(otros)` que guarda el cron) se suma en «Otros». */
-export function top10(filas: FilaDesglose[]): FilaDesglose[] {
+export function top10(filas: FilaDesglose[], limite = TOP): FilaDesglose[] {
   const propias = filas.filter((f) => f.valor !== '(otros)').sort((a, b) => b.vistas - a.vistas || a.valor.localeCompare(b.valor));
-  const resto = propias.slice(TOP).reduce((s, f) => s + f.vistas, 0) + filas.filter((f) => f.valor === '(otros)').reduce((s, f) => s + f.vistas, 0);
-  return resto > 0 ? [...propias.slice(0, TOP), { valor: OTROS, vistas: resto }] : propias.slice(0, TOP);
+  const resto = propias.slice(limite).reduce((s, f) => s + f.vistas, 0) + filas.filter((f) => f.valor === '(otros)').reduce((s, f) => s + f.vistas, 0);
+  return resto > 0 ? [...propias.slice(0, limite), { valor: OTROS, vistas: resto }] : propias.slice(0, limite);
 }
 
-const agrupar = (filas: { dimension: string; valor: string; vistas: number }[]): Desgloses => {
+const agrupar = (filas: { dimension: string; valor: string; vistas: number }[], limite = TOP): Desgloses => {
   const salida = Object.fromEntries(DIMENSIONES_PANEL.map((d) => [d, [] as FilaDesglose[]])) as Desgloses;
   for (const f of filas) if (f.dimension in salida) salida[f.dimension as DimensionPanel].push({ valor: f.valor, vistas: Number(f.vistas) });
-  for (const d of DIMENSIONES_PANEL) salida[d] = top10(salida[d]);
+  for (const d of DIMENSIONES_PANEL) salida[d] = top10(salida[d], limite);
   return salida;
 };
 
@@ -509,26 +510,45 @@ const agrupar = (filas: { dimension: string; valor: string; vistas: number }[]):
  * evento se multiplica por las seis dimensiones con `json_each`; no se usa `UNION ALL` porque
  * D1 limita los términos de un SELECT compuesto («too many terms in compound SELECT»).
  */
-export async function desglosesVivos(db: D1Database, tramo: Tramo): Promise<Desgloses> {
+export async function desglosesVivos(db: D1Database, tramo: Tramo, limite = TOP): Promise<Desgloses> {
   const sql = `SELECT d.value AS dimension, CASE d.value ${DIMENSIONES_PANEL.map((x) => `WHEN '${x}' THEN e.${x}`).join(' ')} END AS valor, COUNT(*) AS vistas
 FROM eventos e, json_each('${JSON.stringify(DIMENSIONES_PANEL)}') d
 WHERE e.ts >= ?1 AND e.ts < ?2 AND e.clase = 'lector'
 GROUP BY dimension, valor
 HAVING valor IS NOT NULL`;
   const { results } = await db.prepare(sql).bind(tramo.desde, tramo.hasta).all<{ dimension: string; valor: string; vistas: number }>();
-  return agrupar(results);
+  return agrupar(results, limite);
 }
 
 /** Desgloses guardados por el cron para un mes cerrado o provisional. */
-export async function desglosesGuardados(db: D1Database, mes: string): Promise<Desgloses> {
+export async function desglosesGuardados(db: D1Database, mes: string, limite = TOP): Promise<Desgloses> {
   const { results } = await db
     .prepare(`SELECT dimension, valor, vistas FROM desgloses WHERE tipo = 'mes' AND inicio = ?1`)
     .bind(mes)
     .all<{ dimension: string; valor: string; vistas: number }>();
-  return agrupar(results);
+  return agrupar(results, limite);
 }
 
 // ---------------------------------------------------------------------------
+// Los días guardados ya pueden contener «(otros)». Nunca se redistribuyen esas vistas.
+async function desgloseRango(db: D1Database, inicio: string, fin: string, hoy: string, ahora: number, limite: number) {
+  const { results } = await db.prepare(`SELECT dimension, valor, SUM(vistas) AS vistas FROM desgloses
+    WHERE tipo = 'dia' AND inicio >= ?1 AND inicio <= ?2 AND inicio < ?3 GROUP BY dimension, valor`)
+    .bind(inicio, fin, hoy).all<{dimension: string; valor: string; vistas: number}>();
+  if (fin === hoy) {
+    const vivo = await desglosesVivos(db, { desde: inicioDiaTs(hoy), hasta: ahora }, Infinity);
+    for (const dimension of DIMENSIONES_PANEL) {
+      const previos = new Map(results.filter(r => r.dimension === dimension).map(r => [r.valor, r]));
+      for (const fila of vivo[dimension]) {
+        const previa = previos.get(fila.valor);
+        if (previa) previa.vistas += fila.vistas;
+        else results.push({ dimension, ...fila });
+      }
+    }
+  }
+  return agrupar(results, limite);
+}
+
 // Panel completo
 // ---------------------------------------------------------------------------
 
@@ -540,7 +560,13 @@ export interface DatosPanel {
   sinBase: boolean;
   tarjetas: Tarjeta[];
   dias: PuntoDia[];
-  ventana: 30 | 90;
+  ventana: number;
+  limite: number;
+  rango: boolean;
+  errorRango: boolean;
+  pendientes: boolean;
+  recientes: PuntoDia[];
+  anual: { actual: number | null; anterior: number | null; fin: string };
   comparacion28: Comparacion28;
   meses: PuntoMes[];
   /** Mes elegido para desgloses y transparencia. */
@@ -555,33 +581,57 @@ export interface DatosPanel {
 const MES_RE = /^\d{4}-\d{2}$/;
 
 /**
- * Todo `/admin/visitas` en cuatro consultas D1: tramos vivos, resúmenes diarios (98 días),
+ * Todo `/admin/visitas` en hasta seis consultas D1: tramos vivos, resúmenes diarios (98 días),
  * resúmenes mensuales (histórico) y desgloses del mes elegido.
  */
 export async function cargarPanel(
   db: D1Database | undefined,
-  parametros: { ventana?: string | null; mes?: string | null } = {},
+  parametros: { ventana?: string | null; mes?: string | null; desde?: string | null; hasta?: string | null; limite?: string | null } = {},
   opciones: OpcionesPanel = {},
 ): Promise<DatosPanel> {
   const f = fechas(opciones);
   const hoy = diaLocal(f.ahora);
   const t = tramosTarjetas(f.ahora);
-  const ventana: 30 | 90 = parametros.ventana === '90' ? 90 : 30;
+  const limite = [25, 50, 0].includes(Number(parametros.limite ?? 10)) && parametros.limite ? Number(parametros.limite) : TOP;
+  const maxFilas = limite || Infinity;
+  const { desde, hasta } = parametros;
+  const valida = (d: string) => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && sumarDias(d, 0) === d;
+  const personalizado = desde && hasta && valida(desde) && valida(hasta) && desde >= f.contadorDesde &&
+    hasta <= hoy && desde <= hasta && hasta <= sumarDias(desde, 365);
+  const errorRango = !!(desde || hasta) && !personalizado;
+  const ventana = personalizado ? 1 + (inicioDiaTs(hasta) - inicioDiaTs(desde)) / DIA_MS :
+    [7, 14, 30, 90].includes(Number(parametros.ventana)) ? Number(parametros.ventana) : 30;
+  const rango = !parametros.mes && (!!personalizado || [7,14,30,90].includes(Number(parametros.ventana)) && !errorRango);
+  const fin = personalizado ? hasta : hoy;
+  const inicio = personalizado ? desde : [f.contadorDesde, sumarDias(fin, 1 - ventana)].sort()[1];
+  const anio = Number(hoy.slice(0, 4));
+  const enero = anio + '-01-01';
+  const anterior = (anio - 1) + '-01-01';
+  // Compara días completos, hasta ayer. El 29 de febrero no existe todos los años.
+  const corte = (anio - 1) + hoy.slice(4);
+  const finAnterior = valida(corte) ? corte : (anio - 1) + '-03-01';
+  const consultarSerie = async (base: D1Database) => {
+    const inicial = [sumarDias(hoy, -98), sumarDias(inicio, -7)].sort()[0];
+    const datos = await consultarResumenes(base, 'dia', inicial, hoy);
+    return datos;
+  };
   const mesActual = t.mes;
   const primerMes = inicioMes(f.contadorDesde);
-  const pedido = parametros.mes && MES_RE.test(parametros.mes) ? `${parametros.mes}-01` : mesActual;
+  const pedido = parametros.mes && MES_RE.test(parametros.mes) && valida(parametros.mes+'-01') ? `${parametros.mes}-01` : mesActual;
   const mesDesglose = pedido >= primerMes && pedido <= mesActual ? pedido : mesActual;
 
   const fallo = { ok: false } as const;
-  const [vivas, dias, meses, desgloses] = db
+  const [vivas, dias, meses, desgloses, anual] = db
     ? await Promise.all([
       intentar(() => consultarTramos(db, tramosDeTarjetas(f.ahora))),
       // 90 días de gráfico + 7 de media, y los 56 de la comparación caben en 98.
-      intentar(() => consultarResumenes(db, 'dia', sumarDias(hoy, -98), hoy)),
+      intentar(() => consultarSerie(db)),
       intentar(() => consultarResumenes(db, 'mes', primerMes, mesActual)),
-      intentar(() => (mesDesglose === mesActual ? desglosesVivos(db, t.mes_) : desglosesGuardados(db, mesDesglose))),
+      intentar(() => rango ? desgloseRango(db, inicio, fin, hoy, f.ahora, maxFilas) :
+        (mesDesglose === mesActual ? desglosesVivos(db, t.mes_, maxFilas) : desglosesGuardados(db, mesDesglose, maxFilas))),
+      intentar(() => consultarResumenes(db, 'dia', anterior, hoy)),
     ])
-    : [fallo, fallo, fallo, fallo];
+    : [fallo, fallo, fallo, fallo, fallo];
 
   const hoyVivo: Res<MetricasVivas> = vivas.ok ? { ok: true, valor: vivas.valor[0] } : fallo;
   const mesVivo: Res<MetricasVivas> = vivas.ok ? { ok: true, valor: vivas.valor[4] } : fallo;
@@ -589,7 +639,19 @@ export async function cargarPanel(
   const elegido = serieMeses.find((m) => m.inicio === mesDesglose);
   const fuenteTransparencia = mesDesglose === mesActual ? vivas.ok : meses.ok;
   // Un mes sin fila de resumen no tiene desgloses fiables: «No disponible», no una lista vacía.
-  const sinFila = mesDesglose !== mesActual && meses.ok && !meses.valor.has(mesDesglose);
+  const suma = (a: string, z: string) => {
+    if (!anual.ok || a >= z) return null;
+    let total = 0;
+    for (let d = a; d < z; d = sumarDias(d, 1)) {
+      const fila = anual.valor.get(d);
+      if (!fila) return null;
+      total += fila.vistas;
+    }
+    return total;
+  };
+  const recientes = serieDiaria(dias, hoyVivo, f.ahora, 31, f.contadorDesde);
+  const serie = serieDiaria(dias, hoyVivo, f.ahora, ventana + (inicioDiaTs(hoy) - inicioDiaTs(fin)) / DIA_MS, f.contadorDesde).filter(d => d.dia <= fin);
+  const sinFila = rango ? serie.some(d => d.vistas === null) : mesDesglose !== mesActual && meses.ok && !meses.valor.has(mesDesglose);
 
   return {
     ahora: f.ahora,
@@ -598,7 +660,10 @@ export async function cargarPanel(
     avisoDesde: f.avisoDesde,
     sinBase: !db,
     tarjetas: armarTarjetas(vivas, dias, f),
-    dias: serieDiaria(dias, hoyVivo, f.ahora, ventana, f.contadorDesde),
+    dias: serie, recientes, limite, rango, errorRango,
+    pendientes: dias.ok && !dias.valor.has(t.ayer) && t.ayer >= f.contadorDesde,
+    anual: { actual: suma(enero < f.contadorDesde ? f.contadorDesde : enero, hoy),
+      anterior: anterior > f.contadorDesde ? suma(anterior, finAnterior) : null, fin: t.ayer },
     ventana,
     comparacion28: comparar28(dias, f.ahora, f.contadorDesde),
     meses: serieMeses,

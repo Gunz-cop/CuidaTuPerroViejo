@@ -41,3 +41,16 @@ test('el espacio de arriba deja sitio a la cifra vertical de la columna más alt
   assert.equal(d.vertical, true);
   assert.ok(d.arriba >= 8 + 5 * d.cuerpo * 0.6);
 });
+
+test('31 días entre diciembre y enero: 31 zonas, fecha de corte y media sin interpolar huecos', () => {
+  const columnas = dias(Array.from({ length: 31 }, (_,i)=>i===15?null:i));
+  columnas[16].cambioAnio=true;
+  columnas[30].rayado=true;
+  const svg=columnasSvg(columnas,{ ancho:1408,alto:292,id:'fin-anio',etiqueta:'Diciembre y enero',
+    linea:columnas.map(c=>c.valor) });
+  assert.equal(svg.match(/data-punto=/g)?.length,31);
+  assert.equal(cifras(svg).length,30);
+  assert.match(svg,/stroke-dasharray="4 4"/);
+  assert.match(svg,/class="rayada"/);
+  assert.match(svg,/<path d="M[^"]+M[^"]+" class="linea"/);
+});

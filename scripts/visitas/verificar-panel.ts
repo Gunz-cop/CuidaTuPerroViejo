@@ -186,8 +186,8 @@ try {
     assert.equal(con.headers.get('cache-control'), 'private, no-store');
     const html = await con.text();
     assert.match(html, /sin bots identificables/);
-    assert.doesNotMatch(html, /<script/i, 'sin JavaScript de interfaz');
-    ok(`${ruta}: 403 sin JWT; 200 con JWT; Cache-Control private, no-store; sin <script>`);
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'sin scripts inline');
+    ok(`${ruta}: 403 sin JWT; 200 con JWT; Cache-Control private, no-store; sin scripts inline`);
   }
 
   // Criterio 7: tiempo de respuesta en local con 13 meses de datos ficticios.
@@ -209,14 +209,15 @@ try {
     // playwright no es dependencia del repo: se resuelve con `require` (NODE_PATH) donde esté instalado.
     // Sin tipos de playwright en el repo: interfaz mínima de lo que se usa.
     interface Ruta { request(): { allHeaders(): Promise<Record<string, string>> }; continue(o: { headers: Record<string, string> }): Promise<void>; abort(motivo: string): Promise<void> }
-    interface Pagina { goto(u: string, o: object): Promise<unknown>; evaluate<T>(expresion: string): Promise<T>; screenshot(o: object): Promise<unknown> }
+    interface Pagina { waitForEvent(event:'download'):Promise<{suggestedFilename():string}>; click(s:string):Promise<void>; keyboard:{press(k:string):Promise<void>}; waitForSelector(s:string,o?:object):Promise<unknown>; selectOption(s:string,v:string):Promise<unknown>; fill(s:string,v:string):Promise<void>; goto(u: string, o: object): Promise<unknown>; evaluate<T>(expresion: string): Promise<T>; screenshot(o: object): Promise<unknown> }
     interface Contexto { route(patron: string | ((u: URL) => boolean), fn: (r: Ruta) => Promise<void>): Promise<void>; newPage(): Promise<Pagina>; close(): Promise<void> }
-    const { chromium } = createRequire(import.meta.url)('playwright') as { chromium: { launch(): Promise<{ newContext(o: object): Promise<Contexto>; close(): Promise<void> }> } };
-    const browser = await chromium.launch();
+    const { chromium } = createRequire(import.meta.url)('playwright') as { chromium: { launch(options?: object): Promise<{ newContext(o: object): Promise<Contexto>; close(): Promise<void> }> } };
+    const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
     const url = String(await worker.url).replace(/\/$/, '');
     const variantes = [
       { nombre: 'movil-390-claro', ancho: 390, alto: 844, esquema: 'light' as const },
       { nombre: 'movil-390-oscuro', ancho: 390, alto: 844, esquema: 'dark' as const },
+      { nombre: 'horizontal', ancho: 844, alto: 390, esquema: 'dark' as const },
       { nombre: 'escritorio-claro', ancho: 1280, alto: 900, esquema: 'light' as const },
       { nombre: 'escritorio-oscuro', ancho: 1280, alto: 900, esquema: 'dark' as const },
     ];
@@ -240,9 +241,44 @@ try {
           franja.setAttribute('style', 'position:sticky;top:0;z-index:9;background:#7a1f14;color:#fff;font:700 13px/1.4 system-ui;padding:8px 16px;text-align:center;letter-spacing:.03em');
           document.body.prepend(franja);
         })()`);
+        if(p.nombre==='panel') await page.waitForSelector('[data-expand]:not([hidden])');
         const ancho = await page.evaluate<number>('document.documentElement.scrollWidth');
         assert.ok(ancho <= v.ancho, `${p.nombre} ${v.nombre}: desbordamiento horizontal (${ancho} px)`);
         await page.screenshot({ path: `${SALIDA}/${p.nombre}${SUFIJO}-${v.nombre}.png`, fullPage: p.completa });
+        if(p.nombre==='panel'){
+          const cerrar = async () => {
+            await page.keyboard.press('Escape');
+            await page.waitForSelector('dialog',{state:'hidden'});
+          };
+          if(v.ancho<=600){
+            const alto = await page.evaluate<number>('document.querySelector(".tarjetas").offsetHeight');
+            await page.click('[data-detail]');
+            await page.waitForSelector('dialog[open] .secundarias');
+            await page.evaluate('document.querySelector("dialog strong").prepend("DATOS FICTICIOS · ")');
+            await page.screenshot({path:`${SALIDA}/tarjeta-${v.nombre}.png`});
+            assert.equal(await page.evaluate('document.querySelector(".tarjetas").offsetHeight'),alto);
+            await cerrar();
+          }
+          await page.click('#diario [data-expand]');
+          await page.waitForSelector('dialog[open] .grafico');
+          if(await page.evaluate('!document.querySelector("dialog [data-zoom] option[value=\\"14\\"]").disabled')) await page.selectOption('dialog [data-zoom]','14');
+          await page.click('dialog [data-end]');
+          await page.click('dialog .grafico [data-punto="0"]');
+          await page.keyboard.press('End');
+          await page.click('dialog [data-end]');
+          await page.evaluate('document.querySelector("dialog strong").prepend("DATOS FICTICIOS · ")');
+          assert.equal(await page.evaluate('document.querySelector("dialog .fijo").clientHeight === document.querySelector("dialog .grafico svg").clientHeight'),true,'altura de eje y gráfico');
+          await page.screenshot({path:`${SALIDA}/ampliado-${v.nombre}.png`});
+          await cerrar();
+          await page.fill('.lista input[type=search]','zzz-inexistente');
+          assert.equal(await page.evaluate('document.querySelector(".lista").querySelectorAll("tbody tr:not([hidden])").length'),0);
+          await page.fill('.lista input[type=search]','');
+          const archivo = page.waitForEvent('download');
+          await page.click('.lista .filtros button');
+          assert.match((await archivo).suggestedFilename(),/\.csv$/);
+          await page.click('.lista th.num button');
+          assert.equal(await page.evaluate('document.querySelector(".lista th.num").ariaSort'),'ascending');
+        }
       }
       await context.close();
       ok(`capturas ${v.nombre} sin desbordamiento horizontal`);
