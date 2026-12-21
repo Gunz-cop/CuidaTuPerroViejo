@@ -23,13 +23,16 @@ await renovarMarcaAdmin(Astro.request, Astro.response.headers, env);
 const url = new URL(Astro.request.url);
 const p = await cargarPanel(env.VISITAS_DB, { desde:url.searchParams.get('desde'), hasta:url.searchParams.get('hasta'), limite:url.searchParams.get('limite'), ventana: url.searchParams.get('dias'), mes: url.searchParams.get('mes') });
 
-const enlace = (cambios: { dias?: number; mes?: string }, ancla: string) => {
-  const q = new URLSearchParams();
-  if (p.limite !== 10) q.set("limite",String(p.limite));
-  const dias = cambios.dias ?? p.ventana;
-  const mes = cambios.mes ?? p.mesDesglose.slice(0, 7);
-  if (!cambios.mes) q.set('dias', String(dias));
-  if (cambios.mes) q.set('mes', mes);
+// El gráfico conserva su intervalo aunque los desgloses pasen a un mes independiente.
+const personalizado = !p.errorRango && url.searchParams.has('desde') && url.searchParams.has('hasta');
+const rangoGrafico = personalizado
+  ? [['desde', p.dias[0].dia], ['hasta', p.dias.at(-1)!.dia]]
+  : [['dias', String(p.ventana)]];
+const enlace = (cambios: { dias: number } | { mes: string }, ancla: string) => {
+  const q = 'mes' in cambios ? new URLSearchParams(rangoGrafico) : new URLSearchParams();
+  if (p.limite !== 10) q.set('limite', String(p.limite));
+  if ('mes' in cambios) q.set('mes', cambios.mes);
+  else q.set('dias', String(cambios.dias));
   const s = q.toString();
   return `/admin/visitas${s ? `?${s}` : ''}#${ancla}`;
 };
@@ -138,7 +141,7 @@ const c28 = p.comparacion28;
         <div class="titulo-bloque">
           <h2 id="crece">¿Crece el sitio?</h2>
           <nav class="pills" aria-label="Días del gráfico">
-            {[7,14,30,90].map(n=><a href={enlace({dias:n},'diario')} aria-current={p.ventana===n && !url.searchParams.has('desde')?'page':undefined}>{n} días</a>)}
+            {[7,14,30,90].map(n=><a href={enlace({dias:n},'diario')} aria-current={p.ventana===n && !personalizado?'page':undefined}>{n} días</a>)}
           </nav>
         </div>
         <form class="tools" action="/admin/visitas#diario">
@@ -240,10 +243,10 @@ const c28 = p.comparacion28;
         </div>
         <form class="tools" action="/admin/visitas#desgloses">
           <label>Período <select name="mes">
-            {p.rango && <option value="">Intervalo del gráfico</option>}
+            <option value="" selected={p.rango}>Intervalo del gráfico</option>
             {p.mesesDisponibles.map(m=><option value={m.slice(0,7)} selected={!p.rango && m===p.mesDesglose}>{mesCorto(m)}</option>)}
           </select></label>
-          {p.rango && <><input type="hidden" name="desde" value={primero}/><input type="hidden" name="hasta" value={ultimo}/></>}
+          {rangoGrafico.map(([name, value]) => <input type="hidden" name={name} value={value}/>)}
           <label>Filas <select name="limite">{[10,25,50,0].map(n=><option value={n} selected={p.limite===n}>{n||'Todas'}</option>)}</select></label>
           <button>Mostrar</button>
         </form>

@@ -40,3 +40,13 @@ El verificador permite indicar el ejecutable local de Chromium con `PLAYWRIGHT_C
 ## Referencias de diseño
 
 La [guía de Plausible](https://plausible.io/docs/guided-tour) sirvió de referencia para explorar períodos, separar el resumen del detalle y ordenar los informes. Los diálogos nativos siguen el [patrón de W3C](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) para gestionar el foco y el cierre con Escape.
+
+## Segunda revisión del PR #238
+
+[Gráfico de 90 días en móvil](noventa-movil-390-oscuro.png) · [Gráfico de 90 días en escritorio](noventa-escritorio-claro.png)
+
+Se usaron datos ficticios desde el 20 de septiembre de 2026 en una copia local del Worker. Para repetir la prueba de navegación se necesitan al menos 90 días tanto de datos como de cobertura del contador. El [procedimiento de capturas](../capturas-fase-3/README.md) explica cómo preparar una copia. Las fechas del contador real permanecen intactas.
+
+- En 390 y 1280 px, el verificador comprobó las 90 etiquetas en el gráfico normal y en el ampliado. Las cifras giran cuando falta espacio y el gráfico se desplaza horizontalmente.
+- Desde el intervalo de 90 días y desde un intervalo personalizado de 31 días se cambió de mes por enlace y por formulario. Se verificaron ambos extremos del intervalo, el número de puntos y el mes de destino. Otra prueba con SQLite cubre diciembre, enero y febrero.
+- La prueba de navegador completó 12 comprobaciones. En la última ejecución, Playwright sirvió los archivos estáticos de `dist/client/_astro` desde disco tras errores intermitentes del servidor local de archivos. Las rutas de administración usaron el Worker con D1 local.

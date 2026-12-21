@@ -64,6 +64,12 @@ for (const visor of elementos('[data-chart]')) {
       area.scrollLeft += rect.left + rect.width / 2 - marco.left - marco.width / 2 - 22;
     }
   }
+  // El SVG del servidor puede venir rotado. Recuperar el centro real antes de medir.
+  const cifras = Array.from(svg.querySelectorAll<SVGTextElement>('text.valor'));
+  for (const t of cifras) {
+    if (t.dataset.centro) t.setAttribute('x', t.dataset.centro);
+    t.removeAttribute('transform');
+  }
   function escala() {
     const visibles = Math.min(puntos.length, Number(zoom.value));
     const minimo = diario
@@ -77,31 +83,40 @@ for (const visor of elementos('[data-chart]')) {
       : 68;
     // Ajustar un número entero de barras para que el eje no corte la primera cifra.
     const disponible = Math.max(1, area.clientWidth - 44);
-    const caben = Math.max(1, Math.floor(disponible / (minimo - 1)));
+    const caben = Math.max(1, Math.floor(disponible / Math.max(17, minimo - 1)));
     const paso = disponible / Math.min(visibles, caben);
     const w = 44 + paso * puntos.length;
     // Dejar exactamente 44 px para el eje incluso al comprimir 90 columnas.
     const base = Number(svg.getAttribute('width')) - 44;
     const margen = (44 * base) / (w - 44);
-    svg.setAttribute('viewBox', [44 - margen, 0, base + margen, 292].join(' '));
-    // Mantener las cifras y el eje a escala natural al cambiar el ancho.
     svg.style.width = w + 'px';
-    const factor = svg.viewBox.baseVal.width / w;
     const alto = svg.clientHeight || 292;
+    const factor = (base + margen) / w;
+    const largo = Math.max(0, ...cifras.map((t) => t.getComputedTextLength()));
+    const vertical = largo + 5 > paso;
+    // Reservar espacio sobre la barra más alta y mantener la misma escala en el eje fijo.
+    const reserva = vertical ? largo + 9 : 18;
+    const extra = Math.max(0, (292 * reserva - 18 * alto) / Math.max(1, alto - reserva));
+    const fy = (292 + extra) / alto;
+    svg.setAttribute('viewBox', [44 - margen, -extra, base + margen, 292 + extra].join(' '));
+    eje.setAttribute('viewBox', [0, -extra, 44, 292 + extra].join(' '));
     eje.style.height = alto + 'px';
     for (const texto of eje.querySelectorAll('text')) {
       texto.style.transformOrigin = '0px ' + texto.getAttribute('y') + 'px';
-      texto.style.transform = 'scaleY(' + 292 / alto + ')';
+      texto.style.transform = 'scaleY(' + fy + ')';
     }
-    const fy = 292 / alto;
     svg.querySelectorAll('circle').forEach((p) => {
       p.style.transformOrigin = p.getAttribute('cx') + 'px ' + p.getAttribute('cy') + 'px';
       p.style.transform = 'scale(' + factor + ',' + fy + ')';
     });
     svg.querySelectorAll('text').forEach((t) => {
       const x = Number(t.getAttribute('x'));
-      if (t.classList.contains('valor'))
-        t.style.visibility = paso < Math.max(23, (t.textContent?.length ?? 0) * 7 + 2) ? 'hidden' : 'visible';
+      if (t.classList.contains('valor')) {
+        t.setAttribute('text-anchor', vertical ? 'start' : 'middle');
+        t.style.transformOrigin = x + 'px ' + t.getAttribute('y') + 'px';
+        t.style.transform = `scale(${factor}, ${fy})` + (vertical ? ' translateX(3.5px) rotate(-90deg)' : '');
+        return;
+      }
       if (t.getAttribute('text-anchor') === 'end') {
         t.style.visibility = 'hidden';
         return;

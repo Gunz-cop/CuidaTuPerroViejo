@@ -118,7 +118,7 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
       const yy = y(c.valor);
       const texto = formato(c.valor);
       cifras.push(rotulo.vertical
-        ? `<text x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
+        ? `<text data-centro="${r2(cx)}" x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
         : `<text x="${r2(cx)}" y="${r2(yy - 5)}" text-anchor="middle" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`);
     }
     if (visibles.has(c)) s += `<text x="${r2(cx)}" y="${H - 6}" text-anchor="middle" class="eje">${escapar(c.rotulo)}</text>`;

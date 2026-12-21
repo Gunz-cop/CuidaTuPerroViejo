@@ -562,3 +562,21 @@ test('Tamaños del ranking, filtros rápidos y total conservado',async()=>{
   }
   for(const n of [7,14,30,90])assert.equal((await cargarPanel(b.db,{ventana:String(n)}, {ahora:local('2027-06-01')})).dias.length,n);
 });
+
+test('Los desgloses mensuales no alteran el rango del gráfico al cruzar de año', async () => {
+  const b = crearBaseVisitas();
+  const opciones = { ahora: local('2027-02-01'), contadorDesde: '2026-09-01' };
+  const intervalos = [
+    { ventana: '90' },
+    { desde: '2026-12-16', hasta: '2027-01-15' },
+  ];
+  for (const intervalo of intervalos) {
+    const inicial = await cargarPanel(b.db, intervalo, opciones);
+    for (const mes of ['2026-12', '2027-01', '2027-02']) {
+      const panel = await cargarPanel(b.db, { ...intervalo, mes }, opciones);
+      assert.equal(panel.mesDesglose, mes + '-01');
+      assert.equal(panel.rango, false);
+      assert.deepEqual(panel.dias, inicial.dias);
+    }
+  }
+});

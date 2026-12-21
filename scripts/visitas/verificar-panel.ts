@@ -226,10 +226,26 @@ try {
       { nombre: 'portada', ruta: '/admin', completa: false },
       { nombre: 'ajustes', ruta: '/admin/visitas/ajustes', completa: true },
     ];
+    // ADMIN_LIMIT admite 20 navegaciones por minuto. Respetar la ventana del Worker local.
+    const probarRangos = desdeDatos <= sumarDias(hoy, -89) && CONTADOR_DESDE <= sumarDias(hoy, -89);
+    const paginasPorVista = SUFIJO ? 1 : paginas.length;
+    let solicitudes = 0;
+    let inicioVentana = Date.now();
     for (const v of variantes) {
+      const verificarRango = probarRangos && (v.nombre === 'movil-390-oscuro' || v.nombre === 'escritorio-claro');
+      const porVista = paginasPorVista + (verificarRango ? 6 : 0);
+      if (solicitudes + porVista > 20) {
+        const espera = inicioVentana + 61_000 - Date.now();
+        if (espera > 0) await new Promise(resolve => setTimeout(resolve, espera));
+        inicioVentana = Date.now();
+        solicitudes = 0;
+      }
+      solicitudes += porVista;
       const context = await browser.newContext({ viewport: { width: v.ancho, height: v.alto }, colorScheme: v.esquema, deviceScaleFactor: 1, extraHTTPHeaders: { 'cf-connecting-ip': '203.0.113.24' } });
       await context.route((u) => u.origin !== url, (r) => r.abort('blockedbyclient'));
-      await context.route('**/admin**', async (route) => route.continue({ headers: { ...(await route.request().allHeaders()), 'cf-access-jwt-assertion': token } }));
+      await context.route('**/admin**', async (route) => {
+        await route.continue({ headers: { ...(await route.request().allHeaders()), 'cf-access-jwt-assertion': token } });
+      });
       const page = await context.newPage();
       for (const p of paginas) {
         if (SUFIJO && p.nombre !== 'panel') continue;
@@ -278,6 +294,61 @@ try {
           assert.match((await archivo).suggestedFilename(),/\.csv$/);
           await page.click('.lista th.num button');
           assert.equal(await page.evaluate('document.querySelector(".lista th.num").ariaSort'),'ascending');
+          // Con histórico suficiente, exigir rotación y cambiar de mes por ambas vías.
+          if (verificarRango) {
+            const anterior = inicioMes(sumarDias(inicioMes(hoy), -1)).slice(0, 7);
+            const actual = hoy.slice(0, 7);
+            const verificar = async (desde: string, hasta: string, mes: string | null, n: number) => {
+              await page.waitForSelector('#diario [data-expand]:not([hidden])');
+              assert.deepEqual(await page.evaluate(`[
+                document.querySelector('#diario input[name=desde]').value,
+                document.querySelector('#diario input[name=hasta]').value,
+                new URL(location.href).searchParams.get('mes'),
+                document.querySelectorAll('#diario .grafico')[0].querySelectorAll('[data-punto]').length
+              ]`), [desde, hasta, mes, n]);
+            };
+            const elegirMes = async (mes: string) => {
+              await page.selectOption('#desgloses select[name=mes]', mes);
+              await page.click('#desgloses form button');
+            };
+            await page.click('#diario nav a[href*="dias=90"]');
+            await verificar(sumarDias(hoy, -89), hoy, null, 90);
+            await page.selectOption('#diario [data-zoom]', '90');
+            const comprobarCifras = async (selector: string) => {
+              const resultado = await page.evaluate<number[]>(`(() => {
+                const svg = document.querySelector('${selector} .grafico svg');
+                const cifras = [...svg.querySelectorAll('.valor')];
+                const caja = svg.getBoundingClientRect();
+                return [cifras.length, cifras.filter(t => {
+                  const r = t.getBoundingClientRect();
+                  return getComputedStyle(t).visibility === 'visible' && r.width > 0 &&
+                    r.height > 0 && t.style.transform.includes('rotate(-90deg)') && r.top >= caja.top && r.bottom <= caja.bottom;
+                }).length];
+              })()`);
+              assert.deepEqual(resultado, [90,90], '90 cifras visibles en vertical y sin recorte');
+            };
+            await comprobarCifras('#diario');
+            await page.click('#diario [data-expand]');
+            await page.waitForSelector('dialog[open] .grafico');
+            await comprobarCifras('dialog');
+            await page.evaluate('document.querySelector("dialog strong").prepend("DATOS FICTICIOS · ")');
+            await page.screenshot({path:`${SALIDA}/noventa-${v.nombre}.png`});
+            await cerrar();
+            await page.click(`#desgloses nav a[href*="mes=${anterior}"]`);
+            await verificar(sumarDias(hoy,-89), hoy, anterior, 90);
+            await elegirMes(actual);
+            await verificar(sumarDias(hoy,-89), hoy, actual, 90);
+            const desde = sumarDias(hoy,-45), hasta = sumarDias(hoy,-15);
+            await page.fill('#diario input[name=desde]', desde);
+            await page.fill('#diario input[name=hasta]', hasta);
+            await page.click('#diario form button');
+            await verificar(desde, hasta, null, 31);
+            await elegirMes(anterior);
+            await verificar(desde, hasta, anterior, 31);
+            await page.click(`#desgloses nav a[href*="mes=${actual}"]`);
+            await verificar(desde, hasta, actual, 31);
+            ok(`${v.nombre}: 90 cifras, enlaces y selector con rango rápido y personalizado`);
+          }
         }
       }
       await context.close();
