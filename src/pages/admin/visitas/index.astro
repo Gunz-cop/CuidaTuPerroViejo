@@ -8,7 +8,7 @@ import { guardAdmin, privateHeaders } from '../../../lib/admin/access';
 import { countryName } from '../../../lib/admin/country-name';
 import { renovarMarcaAdmin } from '../../../lib/visitas/dueno';
 import { cargarPanel, fechaCorta, mesCorto, TEXTO, ultimos7Completos, type PuntoDia, type PuntoMes } from '../../../lib/visitas/panel';
-import { columnasSvg, type Columna } from '../../../lib/visitas/graficos';
+import { anchoParaColumnas, columnasSvg, COLUMNA_MIN, type Columna } from '../../../lib/visitas/graficos';
 import { numero, textoValor, textoVariacion, signoVariacion } from '../../../lib/visitas/formato';
 
 export const prerender = false;
@@ -50,8 +50,12 @@ const columnasDias: Columna[] = p.dias.map((d, k) => ({
 const linea = p.dias.map((d) => d.media7);
 const conMedia = linea.some((v) => v !== null);
 const etiquetaDias = `Páginas vistas por día, últimos ${p.ventana} días${conMedia ? ', con la media de los últimos 7 días' : ''}. El detalle está en la tabla.`;
-const diasAncho = columnasSvg(columnasDias, { ancho: 820, alto: 240, id: 'rayado-dias-ancho', etiqueta: etiquetaDias, linea });
-const diasAngosto = columnasSvg(columnasDias, { ancho: 340, alto: 220, id: 'rayado-dias-angosto', etiqueta: etiquetaDias, linea });
+// Cada día lleva su cifra. Con 90 días las columnas no caben a lo ancho: el gráfico crece y se
+// desplaza en horizontal (empieza por los días más recientes) en vez de encoger las cifras.
+const anchoDias = anchoParaColumnas(columnasDias.length, 820, COLUMNA_MIN.ancho);
+const anchoDiasMovil = anchoParaColumnas(columnasDias.length, 340, COLUMNA_MIN.angosto);
+const diasAncho = columnasSvg(columnasDias, { ancho: anchoDias, alto: 240, id: 'rayado-dias-ancho', etiqueta: etiquetaDias, linea });
+const diasAngosto = columnasSvg(columnasDias, { ancho: anchoDiasMovil, alto: 220, id: 'rayado-dias-angosto', etiqueta: etiquetaDias, linea });
 // El día de inicio del contador es parcial: si entra en la suma, se rotula (SDD §11).
 const { suma: suma7, nota: nota7 } = ultimos7Completos(p.dias, p.contadorDesde);
 
@@ -135,8 +139,9 @@ const c28 = p.comparacion28;
 
         <h3>Páginas vistas por día</h3>
         {p.dias.length === 0 ? <p class="vacio">Sin días que mostrar.</p> : <>
-          <div class="grafico ancho" set:html={diasAncho} />
-          <div class="grafico angosto" set:html={diasAngosto} />
+          <div class:list={['grafico ancho', { desplaza: anchoDias > 820 }]} set:html={diasAncho} />
+          <div class:list={['grafico angosto', { desplaza: anchoDiasMovil > 340 }]} set:html={diasAngosto} />
+          {anchoDiasMovil > 340 && <p class="desliza solo-movil">Desliza el gráfico para ver los días anteriores.</p>}
           <p class="leyenda">
             <span><i class="k-serie"></i>Día guardado</span>
             <span><i class="k-rayado"></i>Hoy, en curso</span>
@@ -258,8 +263,14 @@ const c28 = p.comparacion28;
   .grafico :global(.linea) { stroke: var(--linea); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .grafico :global(.rejilla) { stroke: var(--rejilla); }
   .grafico :global(.hueco) { stroke: var(--tinta-suave); stroke-width: 2; stroke-dasharray: 3 3; }
-  .grafico :global(.eje) { font-size: 11px; fill: var(--tinta-suave); } .grafico :global(.valor) { font-size: 11px; fill: currentColor; }
-  .angosto { display: none; } @media (max-width: 600px) { .ancho { display: none; } .angosto { display: block; } }
+  .grafico :global(.eje) { font-size: 11px; fill: var(--tinta-suave); }
+  /* Cifra de cada columna, con un halo del color del fondo para leerse sobre la rejilla y la línea. */
+  .grafico :global(.valor) { fill: currentColor; font-variant-numeric: tabular-nums; stroke: var(--superficie); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+  /* Gráfico más ancho que la pantalla: se desplaza y arranca a la derecha, en los días recientes. */
+  .grafico.desplaza { overflow-x: auto; direction: rtl; padding-top: 2px; }
+  .grafico.desplaza :global(svg) { direction: ltr; width: auto; max-width: none; }
+  .desliza { font-size: .78rem; color: #526154; margin: 4px 0 0; } .solo-movil { display: none; }
+  .angosto { display: none; } @media (max-width: 600px) { .ancho { display: none; } .angosto { display: block; } .solo-movil { display: block; } }
   .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: #526154; margin: 8px 0; }
   .leyenda i { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 6px; border-radius: 2px; }
   .k-serie { background: var(--serie); }
@@ -297,7 +308,7 @@ const c28 = p.comparacion28;
     .bloque { background: #222d26; border-color: #47594b; --serie: #45a060; --linea: #a08cf0; --rejilla: #33413a; --superficie: #222d26; --tinta-suave: #bdc9bd; }
     .skip { background: #222d26; }
     a { color: #bdd8b5; } a:focus-visible { outline-color: #edc380; }
-    .eyebrow, .intro, .muted, .etiqueta, .leyenda, td.texto, .transparencia dt, .vacio, footer { color: #bdc9bd; }
+    .eyebrow, .intro, .muted, .etiqueta, .leyenda, td.texto, .transparencia dt, .vacio, .desliza, footer { color: #bdc9bd; }
     .notice { background: #26372b; border-color: #789873; }
     .pills a { border-color: #47594b; } .pills a[aria-current] { background: #a2c69e; border-color: #a2c69e; color: #18201b; }
     .var-sube { color: #9fd3a6; } .var-baja { color: #ffb4a6; }

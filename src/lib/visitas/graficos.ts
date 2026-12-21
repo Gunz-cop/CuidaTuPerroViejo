@@ -40,18 +40,47 @@ export function escalaRedonda(max: number): { tope: number; divisiones: number }
   return { tope: 10 * p, divisiones: 5 };
 }
 
+/** Ancho mínimo de columna con el que un rótulo vertical sigue siendo legible (en unidades del SVG). */
+export const COLUMNA_MIN = { angosto: 10, ancho: 11 } as const;
+
+/**
+ * Ancho del SVG para que cada columna mida al menos `minimo`: con muchas columnas el gráfico
+ * crece y la página lo desplaza en horizontal, en vez de encoger las cifras hasta no leerse.
+ */
+export function anchoParaColumnas(n: number, anchoBase: number, minimo: number): number {
+  const izq = anchoBase < 500 ? 36 : 44;
+  return Math.max(anchoBase, Math.ceil(izq + n * minimo));
+}
+
+/**
+ * Rótulo de valor de cada columna. Horizontal si cabe en el ancho de la columna; si no,
+ * vertical (de abajo arriba), con la letra ajustada al ancho. Devuelve también el espacio
+ * que hay que dejar arriba para que el rótulo de la columna más alta no se salga.
+ */
+export function disposicionValores(columnas: Columna[], cw: number) {
+  const textos = columnas.map((c) => (c.valor === null ? '' : formato(c.valor)));
+  const largo = Math.max(1, ...textos.map((t) => t.length));
+  const cuerpo = 11;
+  const anchoTexto = (n: number, t: number) => n * t * 0.62;
+  if (anchoTexto(largo, cuerpo) + 2 <= cw) return { vertical: false, cuerpo, arriba: 18 };
+  const vertical = Math.max(7, Math.min(cuerpo, cw - 1));
+  return { vertical: true, cuerpo: r2(vertical), arriba: Math.ceil(8 + anchoTexto(largo, vertical)) };
+}
+
 export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
   const izq = o.ancho < 500 ? 36 : 44;
   const abajo = 24;
-  const arriba = 18;
   const { ancho: W, alto: H } = o;
+  const cw = (W - izq) / Math.max(1, columnas.length);
+  // Cada columna con dato lleva su cifra; el espacio de arriba depende de cómo quepan.
+  const rotulo = disposicionValores(columnas, cw);
+  const arriba = rotulo.arriba;
   const valores = [...columnas.flatMap((c) => (c.valor === null ? [] : [c.valor])), ...(o.linea ?? []).flatMap((v) => (v === null ? [] : [v]))];
   const max = Math.max(0, ...valores);
   const { tope, divisiones } = escalaRedonda(max);
-  const cw = (W - izq) / Math.max(1, columnas.length);
   const y = (v: number) => arriba + (H - arriba - abajo) * (1 - v / tope);
   const base = H - abajo;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapar(o.etiqueta)}"><defs><pattern id="${o.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="superficie"/><rect width="2.5" height="6" class="serie"/></pattern></defs>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${escapar(o.etiqueta)}"><defs><pattern id="${o.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="superficie"/><rect width="2.5" height="6" class="serie"/></pattern></defs>`;
   // Rejilla recesiva con marcas redondas.
   for (let g = 0; g <= divisiones; g += 1) {
     const v = (tope * g) / divisiones;
@@ -66,22 +95,29 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
     s += `<line x1="${r2(izq + i * cw + 2)}" x2="${r2(izq + (j + 1) * cw - 2)}" y1="${base - 2}" y2="${base - 2}" class="hueco"/>`;
     i = j + 1;
   }
-  const ultimo = [...columnas].reverse().find((c) => c.valor !== null);
-  const mayor = columnas.find((c) => c.valor === max && max > 0);
   // Cada 5 rótulos como mucho en móvil y 10 en escritorio, para que no se pisen.
   const rotuladas = columnas.filter((c) => c.rotulo);
   const cada = Math.max(1, Math.ceil(rotuladas.length / (W < 500 ? 5 : 10)));
   const visibles = new Set(rotuladas.filter((_, i) => i % cada === 0));
+  const cifras: string[] = [];
   columnas.forEach((c, k) => {
     const x = izq + k * cw;
     const bw = Math.max(2, cw - 2); // 2 px de separación entre columnas
+    const cx = x + cw / 2;
     if (c.valor !== null && c.valor > 0) {
       const yy = y(c.valor);
       const r = Math.min(4, bw / 2, base - yy);
       s += `<path d="M${r2(x + 1)} ${base}V${r2(yy + r)}q0 -${r2(r)} ${r2(r)} -${r2(r)}h${r2(bw - 2 * r)}q${r2(r)} 0 ${r2(r)} ${r2(r)}V${base}Z" ${c.rayado ? `fill="url(#${o.id})" class="rayada"` : 'class="serie"'}/>`;
-      if (c === mayor || c === ultimo) s += `<text x="${r2(x + cw / 2)}" y="${r2(yy - 5)}" text-anchor="middle" class="valor">${formato(c.valor)}</text>`;
     }
-    if (visibles.has(c)) s += `<text x="${r2(x + cw / 2)}" y="${H - 6}" text-anchor="middle" class="eje">${escapar(c.rotulo)}</text>`;
+    // La cifra de cada día con dato, también el 0; un día sin dato no lleva cifra (I-4).
+    if (c.valor !== null) {
+      const yy = y(c.valor);
+      const texto = formato(c.valor);
+      cifras.push(rotulo.vertical
+        ? `<text x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
+        : `<text x="${r2(cx)}" y="${r2(yy - 5)}" text-anchor="middle" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`);
+    }
+    if (visibles.has(c)) s += `<text x="${r2(cx)}" y="${H - 6}" text-anchor="middle" class="eje">${escapar(c.rotulo)}</text>`;
   });
   if (o.linea) {
     // Tramos continuos de la línea; se corta donde falta un valor.
@@ -94,6 +130,8 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
     });
     if (d) s += `<path d="${d}" class="linea" fill="none"/>`;
   }
+  // Las cifras van encima de la línea de la media, con un halo del color del fondo.
+  s += cifras.join('');
   // Zonas de ayuda emergente más anchas que la marca.
   columnas.forEach((c, k) => {
     s += `<rect x="${r2(izq + k * cw)}" y="${arriba}" width="${r2(cw)}" height="${H - arriba}" fill="transparent"><title>${escapar(c.titulo)}</title></rect>`;
