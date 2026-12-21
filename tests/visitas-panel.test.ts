@@ -480,7 +480,7 @@ test('criterio 6: /admin/visitas y la portada autentican antes de leer D1 y resp
     const guarda = pagina.indexOf('if (denied) return denied');
     assert.ok(guarda > 0 && guarda < pagina.indexOf(carga), archivo);
     assert.ok(pagina.indexOf('privateHeaders') < pagina.indexOf(carga), archivo);
-    assert.doesNotMatch(pagina, /<script/i, `${archivo}: sin JavaScript de interfaz`);
+    assert.doesNotMatch(pagina, /<script(?! src="\.\.\/\.\.\/\.\.\/scripts\/panel-visitas\.ts"><\/script>)/i, `${archivo}: solo el módulo externo del panel`);
   }
 });
 
@@ -499,4 +499,84 @@ test('fase 2, criterio 5: el propio día de AVISO_COOKIES_DESDE se rotula «parc
   const t = await cargarTarjetas(b.db, { ahora: local('2027-03-06', 12), contadorDesde: CONTADOR, avisoCookiesDesde: AVISO });
   assert.deepEqual(tarjeta(t, 'hoy').notas, []);
   assert.equal(textoVariacion(tarjeta(t, 'hoy').variacion.personas), TEXTO.sinBase, 'su base es el día parcial');
+});
+
+test('Año nuevo local: medianoche, semana compartida, diciembre parcial y primer resumen', async () => {
+  const b = crearBaseVisitas();
+  const cambio = Date.parse('2027-01-01T06:00:00Z');
+  const opciones = { contadorDesde: '2026-12-09', avisoCookiesDesde: '2026-12-14' };
+  assert.equal(tramosTarjetas(cambio-1).hoy,'2026-12-31');
+  assert.equal(tramosTarjetas(cambio).hoy,'2027-01-01');
+  assert.equal(tramosTarjetas(cambio).lunes,'2026-12-28');
+  assert.equal(tramosTarjetas(local('2027-01-04',0)).lunes,'2027-01-04');
+  assert.equal(tramosTarjetas(cambio).mesAnterior,'2026-12-01');
+  evento(b,cambio-1);
+  evento(b,cambio);
+  const pendiente = await cargarPanel(b.db,{}, {...opciones, ahora:cambio+1});
+  assert.equal(pendiente.pendientes,true);
+  assert.equal(num(tarjeta(pendiente.tarjetas,'ayer').vistas),TEXTO.noDisponible);
+  assert.equal(pendiente.anual.actual,null);
+  for(const periodo of [{tipo:'dia',inicio:'2026-12-31'},{tipo:'mes',inicio:'2026-12-01'}] as const)
+    await b.db.batch(sentenciasRecalculo(b.db,periodo,cambio+2*H));
+  const enero=await cargarPanel(b.db,{desde:'2026-12-31',hasta:'2027-01-01'}, {...opciones,ahora:cambio+2*H});
+  assert.deepEqual(enero.dias.map(d=>d.vistas),[1,1]);
+  assert.equal(enero.pendientes,false);
+  assert.deepEqual(enero.meses.map(m=>[m.inicio,m.vistas]),[['2026-12-01',1],['2027-01-01',1]]);
+  assert.deepEqual(enero.tarjetas.map(t=>num(t.vistas)),[1,1,2,1]);
+  assert.equal(textoVariacion(tarjeta(enero.tarjetas,'mes').variacion.vistas),TEXTO.sinBase);
+  assert.ok(enero.desgloses.ok);
+  assert.equal(enero.desgloses.valor.ruta[0].vistas,2);
+  const dic=await cargarPanel(b.db,{mes:'2026-12'}, {...opciones,ahora:cambio+2*H});
+  assert.ok(dic.desgloses.ok);
+  assert.equal(dic.desgloses.valor.ruta[0].vistas,1);
+  assert.equal(dic.meses[0].parcial,true);
+  const febrero=await cargarPanel(b.db,{}, {...opciones,ahora:local('2027-02-01')});
+  assert.equal(tarjeta(febrero.tarjetas,'mes').diferencia,-1);
+});
+
+test('Acumulado interanual compara días completos. Cero, huecos y fechas inválidas',async()=>{
+  const b=crearBaseVisitas();
+  const f={contadorDesde:'2025-12-01',ahora:local('2027-01-03')};
+  resumen(b,'dia','2026-01-01',{vistas:5});
+  resumen(b,'dia','2026-01-02',{vistas:4});
+  resumen(b,'dia','2027-01-01',{vistas:0});
+  const hueco=await cargarPanel(b.db,{ventana:'7'},f);
+  assert.equal(hueco.desgloses.ok,false);
+  assert.equal(hueco.anual.actual,null);
+  resumen(b,'dia','2027-01-02',{vistas:2});
+  const p=await cargarPanel(b.db,{desde:'2027-01-01',hasta:'2027-01-02'},f);
+  assert.deepEqual(p.anual,{actual:2,anterior:9,fin:'2027-01-02'});
+  assert.deepEqual(p.dias.map(d=>d.vistas),[0,2]);
+  for (const [desde,hasta] of [['2026-02-29','2026-03-01'],['2026-12-31','2026-12-01'],['2026-01-01','2027-01-03'],['2027-01-02','2027-01-04']])
+    assert.equal((await cargarPanel(b.db,{desde,hasta},f)).errorRango,true);
+});
+
+test('Tamaños del ranking, filtros rápidos y total conservado',async()=>{
+  const b=crearBaseVisitas();
+  for(let i=0;i<53;i++)evento(b,local('2027-02-01',3),{ruta:'/pagina-'+i});
+  for(const limite of [10,25,50,0]){
+    const p=await cargarPanel(b.db,{limite:String(limite)}, {ahora:local('2027-02-01')});
+    assert.ok(p.desgloses.ok);
+    assert.equal(p.desgloses.valor.ruta.length,limite?limite+1:53);
+    assert.equal(p.desgloses.valor.ruta.reduce((n,r)=>n+r.vistas,0),53);
+  }
+  for(const n of [7,14,30,90])assert.equal((await cargarPanel(b.db,{ventana:String(n)}, {ahora:local('2027-06-01')})).dias.length,n);
+});
+
+test('Los desgloses mensuales no alteran el rango del gráfico al cruzar de año', async () => {
+  const b = crearBaseVisitas();
+  const opciones = { ahora: local('2027-02-01'), contadorDesde: '2026-09-01' };
+  const intervalos = [
+    { ventana: '90' },
+    { desde: '2026-12-16', hasta: '2027-01-15' },
+  ];
+  for (const intervalo of intervalos) {
+    const inicial = await cargarPanel(b.db, intervalo, opciones);
+    for (const mes of ['2026-12', '2027-01', '2027-02']) {
+      const panel = await cargarPanel(b.db, { ...intervalo, mes }, opciones);
+      assert.equal(panel.mesDesglose, mes + '-01');
+      assert.equal(panel.rango, false);
+      assert.deepEqual(panel.dias, inicial.dias);
+    }
+  }
 });

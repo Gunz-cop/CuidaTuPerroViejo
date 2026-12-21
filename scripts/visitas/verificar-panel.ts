@@ -186,8 +186,8 @@ try {
     assert.equal(con.headers.get('cache-control'), 'private, no-store');
     const html = await con.text();
     assert.match(html, /sin bots identificables/);
-    assert.doesNotMatch(html, /<script/i, 'sin JavaScript de interfaz');
-    ok(`${ruta}: 403 sin JWT; 200 con JWT; Cache-Control private, no-store; sin <script>`);
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'sin scripts inline');
+    ok(`${ruta}: 403 sin JWT; 200 con JWT; Cache-Control private, no-store; sin scripts inline`);
   }
 
   // Criterio 7: tiempo de respuesta en local con 13 meses de datos ficticios.
@@ -209,14 +209,15 @@ try {
     // playwright no es dependencia del repo: se resuelve con `require` (NODE_PATH) donde esté instalado.
     // Sin tipos de playwright en el repo: interfaz mínima de lo que se usa.
     interface Ruta { request(): { allHeaders(): Promise<Record<string, string>> }; continue(o: { headers: Record<string, string> }): Promise<void>; abort(motivo: string): Promise<void> }
-    interface Pagina { goto(u: string, o: object): Promise<unknown>; evaluate<T>(expresion: string): Promise<T>; screenshot(o: object): Promise<unknown> }
+    interface Pagina { waitForEvent(event:'download'):Promise<{suggestedFilename():string}>; click(s:string):Promise<void>; keyboard:{press(k:string):Promise<void>}; waitForSelector(s:string,o?:object):Promise<unknown>; selectOption(s:string,v:string):Promise<unknown>; fill(s:string,v:string):Promise<void>; goto(u: string, o: object): Promise<unknown>; evaluate<T>(expresion: string): Promise<T>; screenshot(o: object): Promise<unknown> }
     interface Contexto { route(patron: string | ((u: URL) => boolean), fn: (r: Ruta) => Promise<void>): Promise<void>; newPage(): Promise<Pagina>; close(): Promise<void> }
-    const { chromium } = createRequire(import.meta.url)('playwright') as { chromium: { launch(): Promise<{ newContext(o: object): Promise<Contexto>; close(): Promise<void> }> } };
-    const browser = await chromium.launch();
+    const { chromium } = createRequire(import.meta.url)('playwright') as { chromium: { launch(options?: object): Promise<{ newContext(o: object): Promise<Contexto>; close(): Promise<void> }> } };
+    const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
     const url = String(await worker.url).replace(/\/$/, '');
     const variantes = [
       { nombre: 'movil-390-claro', ancho: 390, alto: 844, esquema: 'light' as const },
       { nombre: 'movil-390-oscuro', ancho: 390, alto: 844, esquema: 'dark' as const },
+      { nombre: 'horizontal', ancho: 844, alto: 390, esquema: 'dark' as const },
       { nombre: 'escritorio-claro', ancho: 1280, alto: 900, esquema: 'light' as const },
       { nombre: 'escritorio-oscuro', ancho: 1280, alto: 900, esquema: 'dark' as const },
     ];
@@ -225,10 +226,26 @@ try {
       { nombre: 'portada', ruta: '/admin', completa: false },
       { nombre: 'ajustes', ruta: '/admin/visitas/ajustes', completa: true },
     ];
+    // ADMIN_LIMIT admite 20 navegaciones por minuto. Respetar la ventana del Worker local.
+    const probarRangos = desdeDatos <= sumarDias(hoy, -89) && CONTADOR_DESDE <= sumarDias(hoy, -89);
+    const paginasPorVista = SUFIJO ? 1 : paginas.length;
+    let solicitudes = 0;
+    let inicioVentana = Date.now();
     for (const v of variantes) {
+      const verificarRango = probarRangos && (v.nombre === 'movil-390-oscuro' || v.nombre === 'escritorio-claro');
+      const porVista = paginasPorVista + (verificarRango ? 6 : 0);
+      if (solicitudes + porVista > 20) {
+        const espera = inicioVentana + 61_000 - Date.now();
+        if (espera > 0) await new Promise(resolve => setTimeout(resolve, espera));
+        inicioVentana = Date.now();
+        solicitudes = 0;
+      }
+      solicitudes += porVista;
       const context = await browser.newContext({ viewport: { width: v.ancho, height: v.alto }, colorScheme: v.esquema, deviceScaleFactor: 1, extraHTTPHeaders: { 'cf-connecting-ip': '203.0.113.24' } });
       await context.route((u) => u.origin !== url, (r) => r.abort('blockedbyclient'));
-      await context.route('**/admin**', async (route) => route.continue({ headers: { ...(await route.request().allHeaders()), 'cf-access-jwt-assertion': token } }));
+      await context.route('**/admin**', async (route) => {
+        await route.continue({ headers: { ...(await route.request().allHeaders()), 'cf-access-jwt-assertion': token } });
+      });
       const page = await context.newPage();
       for (const p of paginas) {
         if (SUFIJO && p.nombre !== 'panel') continue;
@@ -240,9 +257,99 @@ try {
           franja.setAttribute('style', 'position:sticky;top:0;z-index:9;background:#7a1f14;color:#fff;font:700 13px/1.4 system-ui;padding:8px 16px;text-align:center;letter-spacing:.03em');
           document.body.prepend(franja);
         })()`);
+        if(p.nombre==='panel') await page.waitForSelector('[data-expand]:not([hidden])');
         const ancho = await page.evaluate<number>('document.documentElement.scrollWidth');
         assert.ok(ancho <= v.ancho, `${p.nombre} ${v.nombre}: desbordamiento horizontal (${ancho} px)`);
         await page.screenshot({ path: `${SALIDA}/${p.nombre}${SUFIJO}-${v.nombre}.png`, fullPage: p.completa });
+        if(p.nombre==='panel'){
+          const cerrar = async () => {
+            await page.keyboard.press('Escape');
+            await page.waitForSelector('dialog',{state:'hidden'});
+          };
+          if(v.ancho<=600){
+            const alto = await page.evaluate<number>('document.querySelector(".tarjetas").offsetHeight');
+            await page.click('[data-detail]');
+            await page.waitForSelector('dialog[open] .secundarias');
+            await page.evaluate('document.querySelector("dialog strong").prepend("DATOS FICTICIOS · ")');
+            await page.screenshot({path:`${SALIDA}/tarjeta-${v.nombre}.png`});
+            assert.equal(await page.evaluate('document.querySelector(".tarjetas").offsetHeight'),alto);
+            await cerrar();
+          }
+          await page.click('#diario [data-expand]');
+          await page.waitForSelector('dialog[open] .grafico');
+          if(await page.evaluate('!document.querySelector("dialog [data-zoom] option[value=\\"14\\"]").disabled')) await page.selectOption('dialog [data-zoom]','14');
+          await page.click('dialog [data-end]');
+          await page.click('dialog .grafico [data-punto="0"]');
+          await page.keyboard.press('End');
+          await page.click('dialog [data-end]');
+          await page.evaluate('document.querySelector("dialog strong").prepend("DATOS FICTICIOS · ")');
+          assert.equal(await page.evaluate('document.querySelector("dialog .fijo").clientHeight === document.querySelector("dialog .grafico svg").clientHeight'),true,'altura de eje y gráfico');
+          await page.screenshot({path:`${SALIDA}/ampliado-${v.nombre}.png`});
+          await cerrar();
+          await page.fill('.lista input[type=search]','zzz-inexistente');
+          assert.equal(await page.evaluate('document.querySelector(".lista").querySelectorAll("tbody tr:not([hidden])").length'),0);
+          await page.fill('.lista input[type=search]','');
+          const archivo = page.waitForEvent('download');
+          await page.click('.lista .filtros button');
+          assert.match((await archivo).suggestedFilename(),/\.csv$/);
+          await page.click('.lista th.num button');
+          assert.equal(await page.evaluate('document.querySelector(".lista th.num").ariaSort'),'ascending');
+          // Con histórico suficiente, exigir rotación y cambiar de mes por ambas vías.
+          if (verificarRango) {
+            const anterior = inicioMes(sumarDias(inicioMes(hoy), -1)).slice(0, 7);
+            const actual = hoy.slice(0, 7);
+            const verificar = async (desde: string, hasta: string, mes: string | null, n: number) => {
+              await page.waitForSelector('#diario [data-expand]:not([hidden])');
+              assert.deepEqual(await page.evaluate(`[
+                document.querySelector('#diario input[name=desde]').value,
+                document.querySelector('#diario input[name=hasta]').value,
+                new URL(location.href).searchParams.get('mes'),
+                document.querySelectorAll('#diario .grafico')[0].querySelectorAll('[data-punto]').length
+              ]`), [desde, hasta, mes, n]);
+            };
+            const elegirMes = async (mes: string) => {
+              await page.selectOption('#desgloses select[name=mes]', mes);
+              await page.click('#desgloses form button');
+            };
+            await page.click('#diario nav a[href*="dias=90"]');
+            await verificar(sumarDias(hoy, -89), hoy, null, 90);
+            await page.selectOption('#diario [data-zoom]', '90');
+            const comprobarCifras = async (selector: string) => {
+              const resultado = await page.evaluate<number[]>(`(() => {
+                const svg = document.querySelector('${selector} .grafico svg');
+                const cifras = [...svg.querySelectorAll('.valor')];
+                const caja = svg.getBoundingClientRect();
+                return [cifras.length, cifras.filter(t => {
+                  const r = t.getBoundingClientRect();
+                  return getComputedStyle(t).visibility === 'visible' && r.width > 0 &&
+                    r.height > 0 && t.style.transform.includes('rotate(-90deg)') && r.top >= caja.top && r.bottom <= caja.bottom;
+                }).length];
+              })()`);
+              assert.deepEqual(resultado, [90,90], '90 cifras visibles en vertical y sin recorte');
+            };
+            await comprobarCifras('#diario');
+            await page.click('#diario [data-expand]');
+            await page.waitForSelector('dialog[open] .grafico');
+            await comprobarCifras('dialog');
+            await page.evaluate('document.querySelector("dialog strong").prepend("DATOS FICTICIOS · ")');
+            await page.screenshot({path:`${SALIDA}/noventa-${v.nombre}.png`});
+            await cerrar();
+            await page.click(`#desgloses nav a[href*="mes=${anterior}"]`);
+            await verificar(sumarDias(hoy,-89), hoy, anterior, 90);
+            await elegirMes(actual);
+            await verificar(sumarDias(hoy,-89), hoy, actual, 90);
+            const desde = sumarDias(hoy,-45), hasta = sumarDias(hoy,-15);
+            await page.fill('#diario input[name=desde]', desde);
+            await page.fill('#diario input[name=hasta]', hasta);
+            await page.click('#diario form button');
+            await verificar(desde, hasta, null, 31);
+            await elegirMes(anterior);
+            await verificar(desde, hasta, anterior, 31);
+            await page.click(`#desgloses nav a[href*="mes=${actual}"]`);
+            await verificar(desde, hasta, actual, 31);
+            ok(`${v.nombre}: 90 cifras, enlaces y selector con rango rápido y personalizado`);
+          }
+        }
       }
       await context.close();
       ok(`capturas ${v.nombre} sin desbordamiento horizontal`);

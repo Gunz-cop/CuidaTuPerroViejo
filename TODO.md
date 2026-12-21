@@ -4,6 +4,9 @@ Lista viva de ideas y tareas que el dueño del sitio menciona en las sesiones. L
 
 Cuando el dueño mencione una idea o algo que no quiere olvidar, regístrala aquí.
 
+- [x] Implementar las mejoras de `/admin/visitas` en móvil y escritorio, incluidos gráficos ampliables, tarjetas con detalle superpuesto y pruebas de año nuevo (2026-12-21, [PR #238](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/238)).
+- [ ] Tras el cambio de año, comprobar en producción el resumen provisional de diciembre de 2026 y su cierre posterior en hora de Costa Rica. La simulación se completó en el PR #238.
+
 ## Seguridad de endpoints públicos (2026-11-28)
 
 - [ ] **Revisión del despliegue por el propietario.** Auditoría hecha el 2026-11-29 y desplegado. Falta revisar los bindings `CONTACT_LIMIT` y `FEEDBACK_LIMIT` y sus cupos. La comprobación en producción queda registrada en [seguridad aplicada](docs/seguridad-aplicada.md).

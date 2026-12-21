@@ -6,6 +6,9 @@
 
 export interface Columna {
   clave: string;
+  provisional?: boolean;
+  pico?: boolean;
+  cambioAnio?: boolean;
   /** Rótulo del eje X; vacío para no rotular. */
   rotulo: string;
   valor: number | null;
@@ -80,7 +83,7 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
   const { tope, divisiones } = escalaRedonda(max);
   const y = (v: number) => arriba + (H - arriba - abajo) * (1 - v / tope);
   const base = H - abajo;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${escapar(o.etiqueta)}"><defs><pattern id="${o.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="superficie"/><rect width="2.5" height="6" class="serie"/></pattern></defs>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${escapar(o.etiqueta)}"><defs><pattern id="${o.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="superficie"/><rect width="1.6" height="6" class="serie"/></pattern></defs>`;
   // Rejilla recesiva con marcas redondas.
   for (let g = 0; g <= divisiones; g += 1) {
     const v = (tope * g) / divisiones;
@@ -102,19 +105,20 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
   const cifras: string[] = [];
   columnas.forEach((c, k) => {
     const x = izq + k * cw;
-    const bw = Math.max(2, cw - 2); // 2 px de separación entre columnas
+    const bw = Math.min(68, Math.max(2, cw * .74));
     const cx = x + cw / 2;
+    if (c.cambioAnio) s += `<line x1="${x}" x2="${x}" y1="4" y2="${base}" stroke="currentColor" stroke-dasharray="4 4"/>`;
     if (c.valor !== null && c.valor > 0) {
       const yy = y(c.valor);
       const r = Math.min(4, bw / 2, base - yy);
-      s += `<path d="M${r2(x + 1)} ${base}V${r2(yy + r)}q0 -${r2(r)} ${r2(r)} -${r2(r)}h${r2(bw - 2 * r)}q${r2(r)} 0 ${r2(r)} ${r2(r)}V${base}Z" ${c.rayado ? `fill="url(#${o.id})" class="rayada"` : 'class="serie"'}/>`;
+      s += `<path d="M${r2(cx - bw / 2)} ${base}V${r2(yy + r)}q0 -${r2(r)} ${r2(r)} -${r2(r)}h${r2(bw - 2 * r)}q${r2(r)} 0 ${r2(r)} ${r2(r)}V${base}Z" ${c.rayado ? `fill="url(#${o.id})" class="rayada"` : c.pico ? 'class="serie pico"' : c.provisional ? 'class="serie provisional"' : 'class="serie"'}/>`;
     }
     // La cifra de cada día con dato, también el 0; un día sin dato no lleva cifra (I-4).
     if (c.valor !== null) {
       const yy = y(c.valor);
       const texto = formato(c.valor);
       cifras.push(rotulo.vertical
-        ? `<text x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
+        ? `<text data-centro="${r2(cx)}" x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
         : `<text x="${r2(cx)}" y="${r2(yy - 5)}" text-anchor="middle" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`);
     }
     if (visibles.has(c)) s += `<text x="${r2(cx)}" y="${H - 6}" text-anchor="middle" class="eje">${escapar(c.rotulo)}</text>`;
@@ -128,13 +132,16 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
       d += `${abierto ? 'L' : 'M'}${r2(izq + k * cw + cw / 2)} ${r2(y(v))}`;
       abierto = true;
     });
+    o.linea.forEach((v,k) => {
+      if (v !== null) s += `<circle class="media" cx="${r2(izq+(k+.5)*cw)}" cy="${r2(y(v))}" r="3"/>`;
+    });
     if (d) s += `<path d="${d}" class="linea" fill="none"/>`;
   }
   // Las cifras van encima de la línea de la media, con un halo del color del fondo.
   s += cifras.join('');
   // Zonas de ayuda emergente más anchas que la marca.
   columnas.forEach((c, k) => {
-    s += `<rect x="${r2(izq + k * cw)}" y="${arriba}" width="${r2(cw)}" height="${H - arriba}" fill="transparent"><title>${escapar(c.titulo)}</title></rect>`;
+    s += `<rect x="${r2(izq + k * cw)}" y="${arriba}" width="${r2(cw)}" height="${H - arriba}" fill="transparent" data-punto="${k}"><title>${escapar(c.titulo)}</title></rect>`;
   });
   return `${s}</svg>`;
 }

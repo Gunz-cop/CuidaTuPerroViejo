@@ -1,6 +1,9 @@
 ---
-// Panel de visitas del contador propio (SDD §11, fase 3). Solo lectura; sin JavaScript de
-// interfaz: la ventana del gráfico y el mes de los desgloses se eligen con enlaces.
+import '../../../styles/panel-visitas.css';
+import Grafico from '../../../components/visitas/Grafico.astro';
+import { getCollection } from 'astro:content';
+import { sumarDias, inicioDiaTs } from '../../../lib/visitas/dia';
+import { variacion } from '../../../lib/visitas/panel';
 import { env } from 'cloudflare:workers';
 import TarjetasVisitas from '../../../components/visitas/TarjetasVisitas.astro';
 import ListaBarras from '../../../components/visitas/ListaBarras.astro';
@@ -8,7 +11,7 @@ import { guardAdmin, privateHeaders } from '../../../lib/admin/access';
 import { countryName } from '../../../lib/admin/country-name';
 import { renovarMarcaAdmin } from '../../../lib/visitas/dueno';
 import { cargarPanel, fechaCorta, mesCorto, TEXTO, ultimos7Completos, type PuntoDia, type PuntoMes } from '../../../lib/visitas/panel';
-import { anchoParaColumnas, columnasSvg, COLUMNA_MIN, type Columna } from '../../../lib/visitas/graficos';
+import { type Columna } from '../../../lib/visitas/graficos';
 import { numero, textoValor, textoVariacion, signoVariacion } from '../../../lib/visitas/formato';
 
 export const prerender = false;
@@ -18,14 +21,18 @@ for (const [key, value] of Object.entries(privateHeaders)) Astro.response.header
 await renovarMarcaAdmin(Astro.request, Astro.response.headers, env);
 
 const url = new URL(Astro.request.url);
-const p = await cargarPanel(env.VISITAS_DB, { ventana: url.searchParams.get('dias'), mes: url.searchParams.get('mes') });
+const p = await cargarPanel(env.VISITAS_DB, { desde:url.searchParams.get('desde'), hasta:url.searchParams.get('hasta'), limite:url.searchParams.get('limite'), ventana: url.searchParams.get('dias'), mes: url.searchParams.get('mes') });
 
-const enlace = (cambios: { dias?: number; mes?: string }, ancla: string) => {
-  const q = new URLSearchParams();
-  const dias = cambios.dias ?? p.ventana;
-  const mes = cambios.mes ?? p.mesDesglose.slice(0, 7);
-  if (dias !== 30) q.set('dias', String(dias));
-  if (mes !== p.meses.at(-1)?.inicio.slice(0, 7)) q.set('mes', mes);
+// El gráfico conserva su intervalo aunque los desgloses pasen a un mes independiente.
+const personalizado = !p.errorRango && url.searchParams.has('desde') && url.searchParams.has('hasta');
+const rangoGrafico = personalizado
+  ? [['desde', p.dias[0].dia], ['hasta', p.dias.at(-1)!.dia]]
+  : [['dias', String(p.ventana)]];
+const enlace = (cambios: { dias: number } | { mes: string }, ancla: string) => {
+  const q = 'mes' in cambios ? new URLSearchParams(rangoGrafico) : new URLSearchParams();
+  if (p.limite !== 10) q.set('limite', String(p.limite));
+  if ('mes' in cambios) q.set('mes', cambios.mes);
+  else q.set('dias', String(cambios.dias));
   const s = q.toString();
   return `/admin/visitas${s ? `?${s}` : ''}#${ancla}`;
 };
@@ -36,42 +43,51 @@ const ESTADO_DIA: Record<PuntoDia['estado'], string> = {
   en_curso: 'En curso',
   sin_dato: TEXTO.noDisponible,
 };
+const titulos = new Map((await getCollection('blog')).map(e => ['/'+e.data.pilar+'/'+e.id,e.data.title] as const));
+const nombrePagina = (ruta:string) => titulos.get(ruta) ?? (ruta === '/' ? 'Inicio' : (ruta.split('/').filter(Boolean).pop() ?? ruta).replaceAll('-',' ').replace(/^./,c=>c.toUpperCase()));
+const mejor = p.dias.filter(d=> d.vistas !== null && d.estado !== 'en_curso').sort((a,b)=>b.vistas!-a.vistas!)[0];
+const disponibles = p.dias.filter(d=>d.vistas !== null);
+const primero = p.dias[0]?.dia ?? p.hoy;
+const ultimo = p.dias.at(-1)?.dia ?? p.hoy;
+const resumen = disponibles.reduce((n,d)=>n+d.vistas!,0);
+const periodo = fechaCorta(primero)+' – '+fechaCorta(ultimo);
+const hora = new Date(p.ahora).toLocaleTimeString('es-CR',{timeZone:'America/Costa_Rica',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
+const mesActual = p.meses.at(-1);
+const inicioMedido = mesActual && mesActual.inicio > p.contadorDesde ? mesActual.inicio : p.contadorDesde;
+const diasMes = 1+(inicioDiaTs(p.hoy)-inicioDiaTs(inicioMedido))/86400000;
+const anio = p.hoy.slice(0,4);
 const lunes = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay() === 1;
 const corto = (dia: string) => fechaCorta(dia).replace(/ \d{4}$/, '');
 
 // Serie diaria: columnas de páginas vistas y la línea de «últimos 7 días» (media diaria).
 const columnasDias: Columna[] = p.dias.map((d, k) => ({
   clave: d.dia,
-  rotulo: lunes(d.dia) || k === 0 ? corto(d.dia) : '',
+  rotulo: d.dia.endsWith('-01-01') ? d.dia.slice(0,4) : lunes(d.dia) || k === 0 || p.dias.length <= 7 ? corto(d.dia) : '',
+  pico: mejor === d, provisional: d.estado === 'provisional', cambioAnio: d.dia.endsWith('-01-01'),
   valor: d.vistas,
   rayado: d.estado === 'en_curso',
   titulo: `${fechaCorta(d.dia)} · ${d.vistas === null ? TEXTO.noDisponible : `${numero(d.vistas)} páginas vistas`} · ${ESTADO_DIA[d.estado]}${d.media7 !== null ? ` · media 7 días ${numero(d.media7)}` : ''}`,
 }));
+for (const [i,c] of columnasDias.entries()) {
+  const previo = columnasDias[i-1]?.valor;
+  if (previo != null && c.valor != null && !c.rayado) c.titulo += ' · ' + textoVariacion(variacion(c.valor,previo)) + ' frente al día anterior';
+}
 const linea = p.dias.map((d) => d.media7);
 const conMedia = linea.some((v) => v !== null);
-const etiquetaDias = `Páginas vistas por día, últimos ${p.ventana} días${conMedia ? ', con la media de los últimos 7 días' : ''}. El detalle está en la tabla.`;
-// Cada día lleva su cifra. Con 90 días las columnas no caben a lo ancho: el gráfico crece y se
-// desplaza en horizontal (empieza por los días más recientes) en vez de encoger las cifras.
-const anchoDias = anchoParaColumnas(columnasDias.length, 820, COLUMNA_MIN.ancho);
-const anchoDiasMovil = anchoParaColumnas(columnasDias.length, 340, COLUMNA_MIN.angosto);
-const diasAncho = columnasSvg(columnasDias, { ancho: anchoDias, alto: 240, id: 'rayado-dias-ancho', etiqueta: etiquetaDias, linea });
-const diasAngosto = columnasSvg(columnasDias, { ancho: anchoDiasMovil, alto: 220, id: 'rayado-dias-angosto', etiqueta: etiquetaDias, linea });
+const etiquetaDias = `Páginas vistas por día, ${periodo}${conMedia ? ', con la media de los últimos 7 días' : ''}. El detalle está en la tabla.`;
 // El día de inicio del contador es parcial: si entra en la suma, se rotula (SDD §11).
-const { suma: suma7, nota: nota7 } = ultimos7Completos(p.dias, p.contadorDesde);
+const { suma: suma7, nota: nota7 } = ultimos7Completos(p.recientes, p.contadorDesde);
 
 // Serie mensual con todo el histórico desde el mes de CONTADOR_DESDE.
 const ESTADO_MES: Record<PuntoMes['estado'], string> = { ...ESTADO_DIA, cerrado: 'Cerrado', provisional: 'Provisional', en_curso: 'En curso' };
 const columnasMeses: Columna[] = p.meses.map((m) => ({
-  clave: m.inicio,
+  clave: m.inicio, cambioAnio:m.inicio.endsWith('-01-01'),
   rotulo: mesCorto(m.inicio).replace(/ (\d{2})(\d{2})$/, ' $2'),
   valor: m.vistas,
   rayado: m.estado === 'provisional' || m.estado === 'en_curso',
   titulo: `${mesCorto(m.inicio)} · ${m.vistas === null ? TEXTO.noDisponible : `${numero(m.vistas)} páginas vistas`} · ${ESTADO_MES[m.estado]}${m.parcial ? ' · parcial' : ''}`,
 }));
 const etiquetaMeses = 'Páginas vistas por mes, todo el histórico. Los meses provisionales y el actual van rayados. El detalle está en la tabla.';
-const mesesAncho = columnasSvg(columnasMeses, { ancho: 820, alto: 220, id: 'rayado-meses-ancho', etiqueta: etiquetaMeses });
-const mesesAngosto = columnasSvg(columnasMeses, { ancho: 340, alto: 220, id: 'rayado-meses-angosto', etiqueta: etiquetaMeses });
-
 const REF_TIPO: Record<string, string> = { directo: 'Directo o sin procedencia', interno: 'Interno (desde el propio sitio)', buscador: 'Buscadores', social: 'Redes sociales', otro: 'Otros sitios' };
 const DISPOSITIVO: Record<string, string> = { movil: 'Móvil', tableta: 'Tableta', escritorio: 'Escritorio', otro: 'Otro' };
 const pais = (c: string) => (c === 'XX' ? 'Desconocido' : c === 'T1' ? 'Tor' : `${countryName(c)} (${c})`);
@@ -79,6 +95,11 @@ const mesElegido = p.meses.find((m) => m.inicio === p.mesDesglose);
 const avisoPendiente = p.avisoDesde === null;
 /** Las cuatro cifras de personas con el mismo rótulo (p. ej. «Antes del aviso de cookies»): una sola celda. */
 const mismoTexto = (m: PuntoMes) => [m.personas, m.nuevas, m.recurrentes, m.aceptacion].every((v) => v.tipo === 'texto' && v.texto === textoValor(m.personas));
+const mensual = (m:PuntoMes,k:number) => {
+  const base = p.meses[k-1];
+  if (!base || m.parcial || base.parcial || m.vistas == null || base.vistas == null) return '—';
+  return m.estado === 'en_curso' ? textoVariacion(p.tarjetas[3].variacion.vistas) : textoVariacion(variacion(m.vistas,base.vistas));
+};
 const c28 = p.comparacion28;
 ---
 <!doctype html>
@@ -96,26 +117,48 @@ const c28 = p.comparacion28;
       <header>
         <div><p class="eyebrow">CuidaTuPerroViejo · Administración</p><h1>Visitas</h1></div>
         <nav class="cabecera" aria-label="Panel">
-          <a href="/admin/visitas/ajustes">Ajustes: no contar mis visitas</a>
-          <a href="/admin">Volver al escritorio <span aria-hidden="true">←</span></a>
+          <a href="/admin/visitas/ajustes">Excluir mis visitas</a>
+          <a href="/admin">Escritorio <span aria-hidden="true">←</span></a>
         </nav>
       </header>
-      <p class="intro">Contador propio. Días de Costa Rica. Las páginas vistas excluyen los bots identificables y tus propias visitas.</p>
+      <div class="tools">
+        <span>Actualizado a las {hora} · Costa Rica</span>
+        <label hidden data-tools>Actualizar <select id="refresh"><option value="0">Manualmente</option>{[1,5,15].map(n=><option value={n}>Cada {n} min</option>)}</select></label>
+        <a class="action" href={url.pathname+url.search}>↻ Actualizar</a>
+      </div>
+      <nav class="atajos" aria-label="Secciones"><a href="#diario">Evolución</a><a href="#personas">Audiencia</a><a href="#desgloses">Contenido y origen</a><a href="#transparencia">Exclusiones</a></nav>
+      <p class="intro">Páginas vistas sin bots identificables ni visitas propias. Los períodos en curso se calculan al abrir el panel.</p>
       {avisoPendiente && <p class="notice" role="status">Personas, visitas y aceptación aparecerán cuando se active el aviso de cookies. Hasta entonces solo se cuentan páginas vistas anónimas: ninguna cifra de personas se deduce de ellas.</p>}
 
       <section aria-labelledby="como-vamos">
         <h2 id="como-vamos">¿Cómo vamos?</h2>
-        <TarjetasVisitas tarjetas={p.tarjetas} sinBase={p.sinBase} />
+        <TarjetasVisitas dias={p.recientes} pendiente={p.pendientes && hora < "02:00"} tarjetas={p.tarjetas} sinBase={p.sinBase} />
+        {p.tarjetas[3].notas.length > 0 && <p class="muted">{p.tarjetas[3].notas.map(n=>n.replace("parcial: ","")).join(" · ")}</p>}
+        {p.meses.at(-2)?.parcial && <p class="muted">El mes anterior se midió solo en parte. La comparación mensual estará disponible el {fechaCorta(p.tarjetas[3].fin)}.</p>}
       </section>
 
       <section class="bloque" id="diario" aria-labelledby="crece">
         <div class="titulo-bloque">
           <h2 id="crece">¿Crece el sitio?</h2>
           <nav class="pills" aria-label="Días del gráfico">
-            <a href={enlace({ dias: 30 }, 'diario')} aria-current={p.ventana === 30 ? 'page' : undefined}>30 días</a>
-            <a href={enlace({ dias: 90 }, 'diario')} aria-current={p.ventana === 90 ? 'page' : undefined}>90 días</a>
+            {[7,14,30,90].map(n=><a href={enlace({dias:n},'diario')} aria-current={p.ventana===n && !personalizado?'page':undefined}>{n} días</a>)}
           </nav>
         </div>
+        <form class="tools" action="/admin/visitas#diario">
+          <label>Desde <input type="date" name="desde" required min={p.contadorDesde} max={p.hoy} value={primero}/></label>
+          <label>Hasta <input type="date" name="hasta" required min={p.contadorDesde} max={p.hoy} value={ultimo}/></label>
+          <input type="hidden" name="limite" value={p.limite}/><button>Aplicar a gráfico y desgloses</button>
+        </form>
+        {p.errorRango && <p role="alert">Elige fechas en orden desde el {fechaCorta(p.contadorDesde)} hasta hoy, máximo 366 días.</p>}
+        <p class="muted">{periodo} · {disponibles.length} de {p.ventana} días con datos</p>
+        <div class="metricas">
+          <div>Vistas registradas<strong>{disponibles.length?numero(resumen):'—'}</strong></div>
+          <div>Media por día con datos<strong>{disponibles.length?numero(resumen/disponibles.length):'—'}</strong></div>
+          <div>Mejor día finalizado<strong>{mejor?numero(mejor.vistas!)+' · '+corto(mejor.dia):'—'}</strong></div>
+          <div>Acumulado {anio} hasta ayer<strong>{p.anual.actual===null?'—':numero(p.anual.actual)}</strong>
+          {p.contadorDesde.startsWith(anio) ? 'Parcial desde '+corto(p.contadorDesde) : p.anual.anterior!=null && p.anual.actual!=null ? textoVariacion(variacion(p.anual.actual,p.anual.anterior))+' interanual':'Sin base interanual'}</div>
+        </div>
+        <details class="comparar"><summary>Comparar los últimos 28 días y consultar los últimos 7</summary>
         <div class="cifras-28">
           <div>
             <p class="etiqueta">Últimos 28 días <span>· {corto(c28.desde)}–{corto(c28.hasta)}</span></p>
@@ -137,39 +180,37 @@ const c28 = p.comparacion28;
         </div>
         {c28.notas.map((n) => <p class="nota">{n}</p>)}
 
-        <h3>Páginas vistas por día</h3>
+        <p class="muted">Primera comparación con 56 días completos desde el {fechaCorta(sumarDias(p.contadorDesde,57))} si hay datos de todos los días.</p></details>
         {p.dias.length === 0 ? <p class="vacio">Sin días que mostrar.</p> : <>
-          <div class:list={['grafico ancho', { desplaza: anchoDias > 820 }]} set:html={diasAncho} />
-          <div class:list={['grafico angosto', { desplaza: anchoDiasMovil > 340 }]} set:html={diasAngosto} />
-          {anchoDiasMovil > 340 && <p class="desliza solo-movil">Desliza el gráfico para ver los días anteriores.</p>}
+          <Grafico titulo="Páginas vistas por día" columnas={columnasDias} linea={linea} etiqueta={etiquetaDias} id="dias">
           <p class="leyenda">
-            <span><i class="k-serie"></i>Día guardado</span>
+            <span><i class="k-serie"></i>Cerrado</span><span><i class="k-serie" style="opacity:.68"></i>Provisional</span>
             <span><i class="k-rayado"></i>Hoy, en curso</span>
             {conMedia && <span><i class="k-linea"></i>Media de los últimos 7 días</span>}
             <span><i class="k-hueco"></i>{TEXTO.noDisponible}</span>
           </p>
-          <details>
+          </Grafico><details>
             <summary>Ver tabla de días</summary>
             <div class="tabla"><table>
               <thead><tr><th scope="col">Día</th><th scope="col" class="num">Páginas vistas</th><th scope="col" class="num">Media 7 días</th><th scope="col">Estado</th></tr></thead>
-              <tbody>{[...p.dias].reverse().map((d) => <tr><th scope="row">{fechaCorta(d.dia)}</th><td class="num">{d.vistas === null ? TEXTO.noDisponible : numero(d.vistas)}</td><td class="num">{d.media7 === null ? '—' : numero(d.media7)}</td><td>{ESTADO_DIA[d.estado]}{d.dia === p.contadorDesde ? ` · inicio del contador (parcial)` : ''}</td></tr>)}</tbody>
+              <tbody>{[...p.dias].reverse().map((d) => <tr><th scope="row" data-number={d.dia}>{fechaCorta(d.dia)}</th><td class="num" data-number={d.vistas}>{d.vistas === null ? TEXTO.noDisponible : numero(d.vistas)}</td><td class="num" data-number={d.media7}>{d.media7 === null ? '—' : numero(d.media7)}</td><td>{ESTADO_DIA[d.estado]}{d.dia === p.contadorDesde ? ` · inicio del contador (parcial)` : ''}</td></tr>)}</tbody>
             </table></div>
           </details>
         </>}
 
-        <h3>Páginas vistas por mes</h3>
-        <div class="grafico ancho" set:html={mesesAncho} />
-        <div class="grafico angosto" set:html={mesesAngosto} />
+        <Grafico titulo="Páginas vistas por mes" columnas={columnasMeses} etiqueta={etiquetaMeses} id="meses">
         <p class="leyenda">
           <span><i class="k-serie"></i>Mes cerrado</span>
           <span><i class="k-rayado"></i>Provisional o en curso</span>
           <span><i class="k-hueco"></i>{TEXTO.noDisponible}</span>
         </p>
+        </Grafico>
+        <p class="muted">Media diaria del mes en curso, incluido hoy · {mesActual?.vistas!=null ? numero(mesActual.vistas/diasMes) : '—'} vistas</p>
         <details>
           <summary>Ver tabla de meses</summary>
           <div class="tabla"><table>
-            <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Páginas vistas</th><th scope="col">Estado</th></tr></thead>
-            <tbody>{[...p.meses].reverse().map((m) => <tr><th scope="row">{mesCorto(m.inicio)}</th><td class="num">{m.vistas === null ? TEXTO.noDisponible : numero(m.vistas)}</td><td>{ESTADO_MES[m.estado]}{m.notas.length ? ` · ${m.notas.join(' · ')}` : ''}</td></tr>)}</tbody>
+            <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Páginas vistas</th><th scope="col">Variación mensual</th><th scope="col">Estado</th></tr></thead>
+            <tbody>{[...p.meses].reverse().map((m) => <tr><th scope="row" data-number={m.inicio}>{mesCorto(m.inicio)}</th><td class="num" data-number={m.vistas}>{m.vistas === null ? TEXTO.noDisponible : numero(m.vistas)}</td><td>{mensual(m,p.meses.indexOf(m))}</td><td>{ESTADO_MES[m.estado]}{m.notas.length ? ` · ${m.notas.join(' · ')}` : ''}</td></tr>)}</tbody>
           </table></div>
         </details>
       </section>
@@ -178,10 +219,13 @@ const c28 = p.comparacion28;
         <h2 id="titulo-personas">Personas (aceptaron cookies)</h2>
         <p class="muted">Solo cuentan quienes aceptaron la medición. Nuevas: su primera vista cae en ese mes. Recurrentes: ya habían venido antes. No se extrapolan desde las páginas vistas anónimas.</p>
         {avisoPendiente ? <p class="pendiente" role="status">{TEXTO.avisoPendiente}. Personas nuevas, recurrentes y aceptación se mostrarán aquí por mes desde el día de su activación.</p> : <>
+        {p.meses.slice(-6).map(m=>m.nuevas.tipo==='numero' && m.recurrentes.tipo==='numero' && (m.nuevas.valor+m.recurrentes.valor)>0 && <div class="segmentos">
+          <span>{mesCorto(m.inicio)}</span><div aria-hidden="true"><i style={`width:${100*m.nuevas.valor/(m.nuevas.valor+m.recurrentes.valor)}%`}></i></div>
+          <span>{m.nuevas.valor} nuevas · {m.recurrentes.valor} recurrentes</span></div>)}
         <div class="tabla"><table class="apilable">
           <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Personas</th><th scope="col" class="num">Nuevas</th><th scope="col" class="num">Recurrentes</th><th scope="col" class="num">Aceptación</th></tr></thead>
           <tbody>{[...p.meses].reverse().map((m) => <tr>
-            <th scope="row">{mesCorto(m.inicio)}{m.estado === 'en_curso' && <span class="chip">en curso</span>}{m.notas.map((n) => <small class="nota-fila">{n}</small>)}</th>
+            <th scope="row" data-number={m.inicio}>{mesCorto(m.inicio)}{m.estado === 'en_curso' && <span class="chip">en curso</span>}{m.notas.map((n) => <small class="nota-fila">{n}</small>)}</th>
             {mismoTexto(m) ? <td colspan="4" class="texto todo">{textoValor(m.personas)}</td> : <>
               <td class="num" data-rotulo="Personas">{textoValor(m.personas)}</td><td class="num" data-rotulo="Nuevas">{textoValor(m.nuevas)}</td><td class="num" data-rotulo="Recurrentes">{textoValor(m.recurrentes)}</td><td class="num" data-rotulo="Aceptación">{textoValor(m.aceptacion)}</td>
             </>}
@@ -194,13 +238,22 @@ const c28 = p.comparacion28;
         <div class="titulo-bloque">
           <h2 id="que-se-lee">¿Qué se lee y de dónde llega la gente?</h2>
           <nav class="pills" aria-label="Mes de los desgloses">
-            {p.mesesDisponibles.slice(0, 6).map((m) => <a href={enlace({ mes: m.slice(0, 7) }, 'desgloses')} aria-current={m === p.mesDesglose ? 'page' : undefined}>{mesCorto(m)}</a>)}
+            {p.mesesDisponibles.slice(0, 6).map((m) => <a href={enlace({ mes: m.slice(0, 7) }, 'desgloses')} aria-current={!p.rango && m === p.mesDesglose ? 'page' : undefined}>{mesCorto(m)}</a>)}
           </nav>
         </div>
-        <p class="muted">{mesCorto(p.mesDesglose)}{mesElegido?.estado === 'en_curso' ? ', hasta ahora' : ''} · páginas vistas de lectores · los diez primeros y el resto en «Otros».{mesElegido?.parcial ? ` ${mesElegido.notas[0]}.` : ''}</p>
-        {!p.desgloses.ok ? <p class="error">{TEXTO.noDisponible}.</p> : (
+        <form class="tools" action="/admin/visitas#desgloses">
+          <label>Período <select name="mes">
+            <option value="" selected={p.rango}>Intervalo del gráfico</option>
+            {p.mesesDisponibles.map(m=><option value={m.slice(0,7)} selected={!p.rango && m===p.mesDesglose}>{mesCorto(m)}</option>)}
+          </select></label>
+          {rangoGrafico.map(([name, value]) => <input type="hidden" name={name} value={value}/>)}
+          <label>Filas <select name="limite">{[10,25,50,0].map(n=><option value={n} selected={p.limite===n}>{n||'Todas'}</option>)}</select></label>
+          <button>Mostrar</button>
+        </form>
+        <p class="muted">{p.rango ? periodo : mesCorto(p.mesDesglose)+(mesElegido?.parcial?' · '+mesElegido.notas[0]:'')} · «Otros» incluye las vistas agrupadas al guardar los datos. Cada porcentaje usa el total de su tabla.</p>
+        {!p.desgloses.ok ? <p class="error">{TEXTO.noDisponible}. {p.rango && p.dias.some(d=>d.vistas===null) && "Faltan resúmenes diarios. Prueba un intervalo más corto o elige el mes en curso."}</p> : (
           <div class="desgloses">
-            <ListaBarras titulo="Páginas" filas={p.desgloses.valor.ruta} />
+            <ListaBarras titulo="Páginas" etiqueta={nombrePagina} filas={p.desgloses.valor.ruta} />
             <ListaBarras titulo="Procedencia" filas={p.desgloses.valor.ref_tipo} etiqueta={(v) => REF_TIPO[v] ?? v} />
             <ListaBarras titulo="Sitios de procedencia" filas={p.desgloses.valor.ref_host} vacio="Sin sitios de procedencia en este periodo." />
             <ListaBarras titulo="Países" filas={p.desgloses.valor.pais} etiqueta={pais} />
@@ -211,7 +264,7 @@ const c28 = p.comparacion28;
       </section>
 
       <section class="bloque" id="transparencia" aria-labelledby="titulo-transparencia">
-        <h2 id="titulo-transparencia">Transparencia · lo que no se cuenta</h2>
+        <details><summary id="titulo-transparencia">Transparencia · lo que no se cuenta</summary>
         <p class="muted">{mesCorto(p.mesDesglose)}{mesElegido?.estado === 'en_curso' ? ', hasta ahora' : ''}. Estas vistas se guardan aparte y no suman a la audiencia.</p>
         {!p.transparencia.ok ? <p class="error">{TEXTO.noDisponible}.</p> : !p.transparencia.valor ? <p class="vacio">{TEXTO.noDisponible}: ese mes no tiene resumen.</p> : (
           <dl class="transparencia">
@@ -222,16 +275,22 @@ const c28 = p.comparacion28;
             <div><dt>Vistas tuyas excluidas</dt><dd>{numero(p.transparencia.valor.dueno)}</dd></div>
           </dl>
         )}
+        </details>
       </section>
-
+      <dialog aria-labelledby="dialog-title">
+        <div class="dialog-bar"><strong id="dialog-title"></strong><button data-close autofocus>Cerrar ×</button></div>
+        <div class="contenido-dialog"></div>
+      </dialog>
       <footer>
         <p>Contador activo desde el <time datetime={p.contadorDesde}>{fechaCorta(p.contadorDesde)}</time>; ese primer día es parcial. Los días cerrados no cambian; un día se cierra 3 días después de terminar. Hoy, esta semana y este mes se calculan en vivo al abrir la página.</p>
         <p>Páginas vistas «sin bots identificables»: algunos bots que imitan navegadores pueden colarse. Recarga la página para actualizar.</p>
       </footer>
     </main>
+    <script src="../../../scripts/panel-visitas.ts"></script>
   </body>
 </html>
 <style>
+
   :global(body) { margin: 0; background: #f6f5ef; color: #1f2933; font-family: system-ui, sans-serif; line-height: 1.55; }
   * { box-sizing: border-box; }
   main { max-width: 1140px; margin: auto; padding: 36px 24px 48px; }
@@ -257,20 +316,6 @@ const c28 = p.comparacion28;
   .grande-texto { font-size: 1rem; font-weight: 500; padding-top: 6px; }
   .var-sube { color: #2b6a3c; } .var-baja { color: #8a3b2c; }
   .nota { display: inline-block; font-size: .78rem; padding: 3px 8px; border-radius: 6px; background: #fbf3e2; color: #6a4a12; }
-  .grafico :global(svg) { display: block; width: 100%; height: auto; overflow: visible; }
-  .grafico :global(.serie) { fill: var(--serie); } .grafico :global(.superficie) { fill: var(--superficie); }
-  .grafico :global(.rayada) { stroke: var(--serie); stroke-width: 1; }
-  .grafico :global(.linea) { stroke: var(--linea); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .grafico :global(.rejilla) { stroke: var(--rejilla); }
-  .grafico :global(.hueco) { stroke: var(--tinta-suave); stroke-width: 2; stroke-dasharray: 3 3; }
-  .grafico :global(.eje) { font-size: 11px; fill: var(--tinta-suave); }
-  /* Cifra de cada columna, con un halo del color del fondo para leerse sobre la rejilla y la línea. */
-  .grafico :global(.valor) { fill: currentColor; font-variant-numeric: tabular-nums; stroke: var(--superficie); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
-  /* Gráfico más ancho que la pantalla: se desplaza y arranca a la derecha, en los días recientes. */
-  .grafico.desplaza { overflow-x: auto; direction: rtl; padding-top: 2px; }
-  .grafico.desplaza :global(svg) { direction: ltr; width: auto; max-width: none; }
-  .desliza { font-size: .78rem; color: #526154; margin: 4px 0 0; } .solo-movil { display: none; }
-  .angosto { display: none; } @media (max-width: 600px) { .ancho { display: none; } .angosto { display: block; } .solo-movil { display: block; } }
   .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: #526154; margin: 8px 0; }
   .leyenda i { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 6px; border-radius: 2px; }
   .k-serie { background: var(--serie); }
