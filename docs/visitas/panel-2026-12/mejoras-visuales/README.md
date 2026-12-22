@@ -36,6 +36,14 @@ Igual que en el [README del panel](../README.md). En un contenedor con locale PO
 - Safari en iPhone y Chrome en Windows reales. El código de país se comprobó forzándolo en Chromium.
 - Producción: el panel autenticado no se abrió.
 
+## Correcciones tras la auditoría del PR #239
+
+Auditoría sobre `a94c497e`: apto, sin bloqueantes. Informe: `auditoria-pr-239.md`, en la rama `claude/blissful-darwin-kuqix5`.
+
+- **H-1:** el CSV de países exporta siempre `México (MX)`, igual en Windows y fuera de él. Se leyó un CSV descargado con el código de país forzado.
+- **H-2:** la cifra también esquiva la línea de la media cuando el navegador la gira. El verificador recorre la línea en las escalas de 7, 14, 30 y 90 días, a 390 y 1280 px, en el gráfico normal y en el ampliado, y exige cero cifras tachadas. Sin el arreglo, falla.
+- **C-1:** el primer día del contador deja de servir de base también en la comparación con el día anterior.
+
 ## Idea pendiente de decisión
 
 Mapa de calor por hora y día de la semana, para saber cuándo te leen. Necesita una consulta nueva sobre `eventos`, así que queda fuera de este cambio de presentación.

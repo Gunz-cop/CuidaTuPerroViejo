@@ -35,7 +35,7 @@ const max = Math.max(1, ...filas.map((f) => f.vistas));
       <tbody>
         {filas.map((f) => (
           <tr class:list={{ otros: f.valor === 'Otros' }}>
-            <th scope="row">{!anillo && <span class="barra" style={`--w:${((f.vistas / max) * 100).toFixed(1)}%`} aria-hidden="true"></span>}<span class="nombre" title={f.valor}>
+            <th scope="row" data-exporta={titulo==='Países' && bandera(f.valor) ? `${etiqueta(f.valor)} (${f.valor})` : undefined}>{!anillo && <span class="barra" style={`--w:${((f.vistas / max) * 100).toFixed(1)}%`} aria-hidden="true"></span>}<span class="nombre" title={f.valor}>
               {anillo && <i style={`background:${color(f.valor)}`}></i>}
               {titulo==='Países' && bandera(f.valor) && <span class:list={{ codigo: sinBanderas }} aria-hidden="true">{sinBanderas ? f.valor : bandera(f.valor)} </span>}
               {titulo==='Dispositivo' && iconos[f.valor] && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">

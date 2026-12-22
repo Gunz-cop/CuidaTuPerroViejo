@@ -128,9 +128,11 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
       const media = o.linea?.[k];
       if (media != null && !rotulo.vertical && y(media) <= yy + 3 && y(media) >= yy - 20) yy = y(media) - 3;
       const texto = formato(c.valor);
+      // Altura de la línea en esta columna: el navegador la usa si tiene que girar la cifra.
+      const dato = media != null ? ` data-media="${r2(y(media))}"` : '';
       cifras.push(rotulo.vertical
-        ? `<text data-centro="${r2(cx)}" x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
-        : `<text x="${r2(cx)}" y="${r2(yy - 5)}" text-anchor="middle" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`);
+        ? `<text${dato} data-centro="${r2(cx)}" x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
+        : `<text${dato} x="${r2(cx)}" y="${r2(yy - 5)}" text-anchor="middle" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`);
     }
     if (c.inicial) s += `<text x="${r2(cx)}" y="${base + 15}" text-anchor="middle" class="eje inicial${c.finde ? ' finde' : ''}">${escapar(c.inicial)}</text>`;
     if (visibles.has(c)) s += `<text x="${r2(cx)}" y="${H - 6}" text-anchor="middle" class="eje">${escapar(c.rotulo)}</text>`;

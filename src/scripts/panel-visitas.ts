@@ -83,6 +83,18 @@ for (const visor of elementos('[data-chart]')) {
     if (t.dataset.centro) t.setAttribute('x', t.dataset.centro);
     t.removeAttribute('transform');
   }
+  const alturas = cifras.map((t) => Number(t.getAttribute('y')));
+  const medias = cifras.map((t) => (t.dataset.media ? Number(t.dataset.media) : null));
+  /** Altura de una cifra girada: si la línea de la media la cruzaría, sube justo por encima. */
+  function alturaGirada(i: number, fy: number) {
+    const m = medias[i];
+    if (m === null) return alturas[i];
+    // La línea llega inclinada: contar también su altura en los bordes de la cifra.
+    const cruces = [m, ...[medias[i - 1], medias[i + 1]].map((v) => (v == null ? m : m + (v - m) * 0.4))];
+    const alta = Math.min(...cruces);
+    const fin = alturas[i] - cifras[i].getComputedTextLength() * fy;
+    return Math.max(...cruces) > fin - 3 * fy && alta < alturas[i] + 3 * fy ? Math.min(alturas[i], alta - 3 * fy) : alturas[i];
+  }
   function escala() {
     const visibles = Math.min(puntos.length, Number(zoom.value));
     const minimo = diario
@@ -122,6 +134,7 @@ for (const visor of elementos('[data-chart]')) {
       p.style.transformOrigin = p.getAttribute('cx') + 'px ' + p.getAttribute('cy') + 'px';
       p.style.transform = 'scale(' + factor + ',' + fy + ')';
     });
+    cifras.forEach((t, i) => t.setAttribute('y', String(vertical ? alturaGirada(i, fy) : alturas[i])));
     svg.querySelectorAll('text').forEach((t) => {
       const x = Number(t.getAttribute('x'));
       if (t.classList.contains('valor')) {
@@ -183,7 +196,7 @@ function csv(tabla: HTMLTableElement, nombre: string) {
     .map((r) =>
       Array.from(r.cells)
         .map((c) => {
-          const texto = (c.innerText + (c.querySelector('a') ? ' ' + c.querySelector('a')!.pathname : ''))
+          const texto = ((c.dataset.exporta ?? c.innerText) + (c.querySelector('a') ? ' ' + c.querySelector('a')!.pathname : ''))
             .trim()
             .replace(/\s+/g, ' ');
           const seguro = /^[=+@\-]/.test(texto) ? "'" + texto : texto;

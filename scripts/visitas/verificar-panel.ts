@@ -299,6 +299,8 @@ try {
           const archivo = page.waitForEvent('download');
           await page.click('.lista [data-csv]');
           assert.match((await archivo).suggestedFilename(),/\.csv$/);
+          // El CSV de países es igual con banderas (iPhone) y con códigos (Windows).
+          assert.match(await page.evaluate<string>('[...document.querySelectorAll(".lista")].find(l=>l.querySelector("h3").textContent==="Países").querySelector("tbody th").dataset.exporta'),/^.+ \([A-Z]{2}\)$/);
           await page.click('.lista th.num button');
           assert.equal(await page.evaluate('document.querySelector(".lista th.num").ariaSort'),'ascending');
           // Con histórico suficiente, exigir rotación y cambiar de mes por ambas vías.
@@ -333,6 +335,19 @@ try {
                 }).length];
               })()`);
               assert.deepEqual(resultado, [90,90], '90 cifras visibles en vertical y sin recorte');
+              for (const escala of ['7','14','30','90']) {
+                await page.selectOption(`${selector} [data-zoom]`, escala);
+                assert.deepEqual(await page.evaluate(`(() => {
+                  const svg = document.querySelector('${selector} .grafico svg');
+                  const linea = svg.querySelector('.linea');
+                  const m = linea.getScreenCTM(), n = 4000, largo = linea.getTotalLength();
+                  const puntos = Array.from({length:n+1}, (_,i) => linea.getPointAtLength(largo*i/n).matrixTransform(m));
+                  return [...svg.querySelectorAll('.valor')].filter(t => {
+                    const r = t.getBoundingClientRect();
+                    return puntos.some(p => p.x > r.left+2 && p.x < r.right-2 && p.y > r.top+2 && p.y < r.bottom-2);
+                  }).map(t => t.textContent);
+                })()`), [], `la media no tacha cifras (${selector}, ${escala} días)`);
+              }
             };
             await comprobarCifras('#diario');
             await page.click('#diario [data-expand]');

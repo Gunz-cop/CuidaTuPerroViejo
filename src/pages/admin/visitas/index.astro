@@ -71,10 +71,11 @@ const columnasDias: Columna[] = p.dias.map((d, k) => ({
   rayado: d.estado === 'en_curso',
   titulo: `${SEMANA[diaSemana(d.dia)]} ${fechaCorta(d.dia)} · ${d.vistas === null ? TEXTO.noDisponible : `${numero(d.vistas)} páginas vistas`} · ${ESTADO_DIA[d.estado]}${d.media7 !== null ? ` · media 7 días ${numero(d.media7)}` : ''}`,
 }));
-// Mismo día de la semana anterior: descuenta el vaivén de los fines de semana. El primer día del contador es parcial y no sirve de base.
+// Frente al día anterior y al mismo día de la semana anterior, que descuenta el vaivén de los fines de semana.
+// El primer día del contador es parcial y no sirve de base en ninguna de las dos.
 const vistasDia = new Map([...p.recientes, ...p.dias].map((d) => [d.dia, d.vistas]));
 for (const [i,c] of columnasDias.entries()) {
-  const previo = columnasDias[i-1]?.valor;
+  const previo = columnasDias[i-1]?.clave === p.contadorDesde ? null : columnasDias[i-1]?.valor;
   if (previo != null && c.valor != null && !c.rayado) c.titulo += ' · ' + textoVariacion(variacion(c.valor,previo)) + ' frente al día anterior';
   const claveBase = sumarDias(c.clave, -7);
   const base = claveBase > p.contadorDesde ? vistasDia.get(claveBase) : null;
