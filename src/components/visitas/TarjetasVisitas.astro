@@ -2,33 +2,46 @@
 // Tarjetas Hoy · Ayer · Esta semana · Este mes (SDD §11). Se usan en /admin (resumidas) y en
 // /admin/visitas. Sin JavaScript. Un valor que no existe nunca se pinta como 0 (I-4).
 import type { PuntoDia, Tarjeta, Valor, Variacion } from '../../lib/visitas/panel';
-import { textoValor, textoVariacion, signoVariacion } from '../../lib/visitas/formato';
+import { sumarDias } from '../../lib/visitas/dia';
+import { numero, textoValor, textoVariacion, signoVariacion } from '../../lib/visitas/formato';
 
 interface Props { dias?: PuntoDia[]; pendiente?: boolean; tarjetas: Tarjeta[]; resumidas?: boolean; sinBase?: boolean }
 const { dias = [], pendiente, tarjetas, resumidas = false, sinBase = false } = Astro.props;
+/**
+ * Barras de la tarjeta. Semana y mes reservan un hueco por cada día del período, así se ve
+ * cuánto falta; hoy y ayer enseñan los 7 días que terminan en ellos. Un día sin dato (o futuro)
+ * no lleva barra, solo la marca de la base (I-4).
+ */
 function tendencia(t: Tarjeta) {
-  const valores = t.id === 'mes' || t.id === 'semana'
-    ? dias.filter(d=>d.dia>=t.inicio)
-    : dias.filter(d=>d.dia<t.fin).slice(-7);
-  if (valores.length < 3 || valores.some(d => d.vistas === null)) return '';
-  const max = Math.max(1, ...valores.map(d => d.vistas!));
-  return valores.map((d,i) => `${2+i*76/(valores.length-1)},${24-21*d.vistas!/max}`).join(' ');
+  const porDia = new Map(dias.map((d) => [d.dia, d.vistas]));
+  const claves: string[] = [];
+  const desde = t.id === 'mes' || t.id === 'semana' ? t.inicio : sumarDias(t.fin, -7);
+  for (let d = desde; d < t.fin; d = sumarDias(d, 1)) claves.push(d);
+  const actual = t.id === 'ayer' ? t.inicio : dias.at(-1)?.dia;
+  const max = Math.max(1, ...claves.map((d) => porDia.get(d) ?? 0));
+  if (!claves.some((d) => porDia.get(d) != null)) return null;
+  return claves.map((d, i) => {
+    const v = porDia.get(d) ?? null;
+    const alto = v === null ? 0 : Math.max(1.5, (30 * v) / max);
+    return { x: i * 10 + 1.5, y: 32 - alto, alto, actual: d === actual, vacio: v === null };
+  });
 }
 const esNumero = (v: Valor) => v.tipo !== 'texto';
+const rotuloBarras = (t: Tarjeta) => (t.id === 'semana' || t.id === 'mes' ? 'Vistas de cada día del período' : `Últimos 7 días hasta ${t.titulo.toLowerCase()}`);
 const clase = (v: Variacion) => `var var-${signoVariacion(v)}`;
 /** Personas, aceptación y visitas con el mismo rótulo (p. ej. aviso pendiente): una sola línea. */
 const mismoRotulo = (t: Tarjeta) => t.personas.tipo === 'texto' && [t.aceptacion, t.visitas].every((v) => v.tipo === 'texto' && v.texto === (t.personas as { texto: string }).texto);
 ---
 <div class:list={['tarjetas', { resumidas }]}>
   {sinBase && <p class="aviso-error" role="alert"><strong>No disponible.</strong> La base del contador no está conectada a este entorno.</p>}
-  {tarjetas.map((t) => (
+  {tarjetas.map((t) => { const barras = resumidas ? null : tendencia(t); return (
     <article class="tarjeta" data-card={resumidas ? undefined : t.titulo} aria-labelledby={`tarjeta-${t.id}`}>
       <h3 id={`tarjeta-${t.id}`}>{t.titulo}{t.enCurso && <span class="en-curso">en curso</span>}</h3>
-      {!resumidas && esNumero(t.vistas) && tendencia(t) && <svg class="mini" viewBox="0 0 80 28" role="img" aria-label="Tendencia diaria reciente"><title>{t.id === 'semana' || t.id === 'mes' ? 'Vistas diarias en el período, incluido hoy' : 'Últimos 7 días hasta '+t.titulo.toLowerCase()}</title><polyline points={tendencia(t)} fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>}
       <p class="etiqueta">Páginas vistas <span>· sin bots identificables</span></p>
       <p class:list={['cifra', { 'cifra-texto': !esNumero(t.vistas) }]}>{textoValor(t.vistas)}</p>
       {pendiente && t.id === "ayer" && <small>Resumen pendiente · actualización prevista a las 02:00</small>}
-      <p class={clase(t.variacion.vistas)}>{textoVariacion(t.variacion.vistas)}{!resumidas && t.diferencia != null && t.diferencia !== 0 && ` (${t.diferencia > 0 ? "+" : ""}${t.diferencia})`} <span class="frente">{t.comparaCon}</span></p>
+      <p class={clase(t.variacion.vistas)}><span class:list={{ pastilla: !resumidas && t.variacion.vistas.tipo === 'porcentaje' }}>{textoVariacion(t.variacion.vistas)}{!resumidas && t.diferencia != null && t.diferencia !== 0 && ` (${t.diferencia > 0 ? '+' : '−'}${numero(Math.abs(t.diferencia))})`}</span> <span class="frente">{t.comparaCon}</span></p>
+      {!resumidas && esNumero(t.vistas) && barras && <svg class="mini" viewBox={`0 0 ${barras.length * 10} 32`} preserveAspectRatio="none" role="img" aria-label={rotuloBarras(t)}><title>{rotuloBarras(t)}</title>{barras.map((b) => b.vacio ? <rect x={b.x} y="31" width="7" height="1" class="falta"/> : <rect x={b.x} y={b.y} width="7" height={b.alto} class:list={{ actual: b.actual }}/>)}</svg>}
       {t.notas.length > 0 && <p class="nota">{t.notas.join(' · ')}</p>}
       {!resumidas && <button hidden type="button" data-detail aria-label={`Ver detalle de ${t.titulo}`}>Ver detalle ↗</button>}
       {mismoRotulo(t) ? (
@@ -59,7 +72,7 @@ const mismoRotulo = (t: Tarjeta) => t.personas.tipo === 'texto' && [t.aceptacion
       </dl>
       )}
     </article>
-  ))}
+  ); })}
 </div>
 <style>
   .tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -92,21 +105,30 @@ const mismoRotulo = (t: Tarjeta) => t.personas.tipo === 'texto' && [t.aceptacion
     .aviso-error { background: #492b29; color: #ffcec5; }
   }
   .tarjeta[data-card] { position:relative; border-radius:18px; padding:18px; box-shadow:0 3px 12px #12342108 }
-  .mini { width:62px; position:absolute; right:16px; top:87px; color:light-dark(#257454,#8ad4b4) }
+  .mini { display:block; width:100%; height:38px; margin:auto 0 14px; fill:light-dark(#b5d3c4,#46705d) }
+  .mini .actual { fill:light-dark(#257454,#8ad4b4) }
+  .mini .falta { fill:light-dark(#cfd6cd,#56675b) }
+  .pastilla { display:inline-block; padding:1px 9px; border-radius:999px; font-weight:650; background:#7f8f8420 }
+  .var-sube .pastilla { background:light-dark(#dff0e2,#2c4a35) }
+  .var-baja .pastilla { background:light-dark(#fae5df,#54342d) }
+  [data-card] .pastilla + .frente { display:block; margin-top:4px }
   .cifra-texto { max-width: 70% }
   [data-card] .cifra:not(.cifra-texto) {font-size:2.55rem}
   [data-card] .etiqueta span {display:none}
-  [data-card] .var-sube:before {content:"↗ "}
-  [data-card] .var-baja:before {content:"↘ "}
+  [data-card] .var-sube .pastilla:before, [data-card] dd.var-sube:before {content:"↗ "}
+  [data-card] .var-baja .pastilla:before, [data-card] dd.var-baja:before {content:"↘ "}
+  [data-card] .mini ~ .secundarias {margin-top:0}
   [data-card] .secundarias {margin-top:auto; gap:6px; border-color:#818e8044}
   [data-card] .secundarias div {display:grid;grid-template-columns:1fr auto; align-items:baseline;gap:0 6px}
   [data-card] dd.var, [data-card] dd.texto {grid-column:1/-1;font-size:.77rem}
   [data-card] > .var, [data-card] .nota {margin-bottom:12px}
   [data-detail] {display:none}
+  @media(min-width:1001px) { [data-card] .secundarias {min-height:136px;align-content:start} }
   @media(max-width:760px) {
     .tarjetas:not(.resumidas):has([data-detail]:not([hidden])) {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .tarjetas .tarjeta:has([data-detail]:not([hidden])) {padding:12px}
-    .tarjetas [data-card]:has([data-detail]:not([hidden])) :is(.mini,.secundarias,.nota,.frente,small,.en-curso) {display:none}
+    .tarjetas [data-card]:has([data-detail]:not([hidden])) :is(.secundarias,.nota,.frente,small,.en-curso) {display:none}
+    .tarjetas [data-card] .mini {height:28px;margin:4px 0 10px}
     .tarjetas [data-card] h3 {margin:0;font-size:.93rem}
     .tarjetas [data-card] .cifra-texto {max-width:none;font-size:.95rem}
     .tarjetas [data-card] > .var {margin-bottom:4px;font-size:.76rem}
