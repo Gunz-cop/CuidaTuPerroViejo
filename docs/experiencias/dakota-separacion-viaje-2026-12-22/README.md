@@ -37,3 +37,11 @@ Fotos del dueño desde el suelo, a la altura de una alfombra:
 | `foto-01.jpg` | Dakota echada en el piso, en el marco de una puerta, mirando hacia él con los ojos entrecerrados |
 | `foto-02.jpg` | Igual, más cerca, con los ojos abiertos mirándolo |
 | `foto-03.jpg` | Vista de cuerpo entero: tumbada boca abajo, patas adelante, la cabeza en el piso, mirándolo |
+
+## 22 dic, 11:32 a. m. — Se le acerca
+
+| Archivo | Qué muestra |
+| --- | --- |
+| `foto-04.jpg` | Dakota sentada en la cama gris, de frente, mirando hacia arriba a la cámara |
+| `foto-05.jpg` | Él le acaricia la cabeza; Dakota con los ojos cerrados y el hocico en alto, junto al sillón |
+| `foto-06.jpg` | Dakota sentada pegada al sillón, de lado, con la mano de él en el pecho |
