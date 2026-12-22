@@ -9,6 +9,9 @@ export interface Columna {
   provisional?: boolean;
   pico?: boolean;
   cambioAnio?: boolean;
+  /** Inicial del día de la semana, en una segunda fila bajo el eje. */
+  inicial?: string;
+  finde?: boolean;
   /** Rótulo del eje X; vacío para no rotular. */
   rotulo: string;
   valor: number | null;
@@ -33,13 +36,17 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export const formato = (n: number) => Math.round(n).toLocaleString('es-CR');
 
 /**
- * Escala «redonda» del eje: tope 1, 2, 2,5 o 5 por potencia de diez, con divisiones que dan
- * marcas redondas (0,2 · 0,5 · 0,5 · 1 por potencia).
+ * Escala «redonda» del eje: el menor tope de la lista (por potencia de diez) que cubre el máximo,
+ * con divisiones que dan marcas redondas y enteras. Los topes intermedios (3, 4, 6, 8) evitan que
+ * un máximo de 5 100 deje medio gráfico vacío bajo un tope de 10 000.
  */
 export function escalaRedonda(max: number): { tope: number; divisiones: number } {
   if (max <= 0) return { tope: 1, divisiones: 1 };
   const p = 10 ** Math.floor(Math.log10(max));
-  for (const [m, divisiones] of [[1, 5], [2, 4], [2.5, 5], [5, 5], [10, 5]] as const) if (m * p >= max) return { tope: m * p, divisiones };
+  for (const [m, divisiones] of [[1, 5], [2, 4], [2.5, 5], [3, 3], [4, 4], [5, 5], [6, 3], [8, 4], [10, 5]] as const) {
+    const tope = m * p;
+    if (tope >= max && Number.isInteger(tope)) return { tope, divisiones: Math.min(divisiones, tope) };
+  }
   return { tope: 10 * p, divisiones: 5 };
 }
 
@@ -72,7 +79,8 @@ export function disposicionValores(columnas: Columna[], cw: number) {
 
 export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
   const izq = o.ancho < 500 ? 36 : 44;
-  const abajo = 24;
+  // La segunda fila del eje solo existe si las columnas traen la inicial del día.
+  const abajo = columnas.some((c) => c.inicial) ? 40 : 24;
   const { ancho: W, alto: H } = o;
   const cw = (W - izq) / Math.max(1, columnas.length);
   // Cada columna con dato lleva su cifra; el espacio de arriba depende de cómo quepan.
@@ -98,16 +106,16 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
     s += `<line x1="${r2(izq + i * cw + 2)}" x2="${r2(izq + (j + 1) * cw - 2)}" y1="${base - 2}" y2="${base - 2}" class="hueco"/>`;
     i = j + 1;
   }
-  // Cada 5 rótulos como mucho en móvil y 10 en escritorio, para que no se pisen.
+  // Con columnas anchas caben todos; si no, 5 rótulos como mucho en móvil y 10 en escritorio.
   const rotuladas = columnas.filter((c) => c.rotulo);
-  const cada = Math.max(1, Math.ceil(rotuladas.length / (W < 500 ? 5 : 10)));
+  const cada = cw >= 40 ? 1 : Math.max(1, Math.ceil(rotuladas.length / (W < 500 ? 5 : 10)));
   const visibles = new Set(rotuladas.filter((_, i) => i % cada === 0));
   const cifras: string[] = [];
   columnas.forEach((c, k) => {
     const x = izq + k * cw;
     const bw = Math.min(68, Math.max(2, cw * .74));
     const cx = x + cw / 2;
-    if (c.cambioAnio) s += `<line x1="${x}" x2="${x}" y1="4" y2="${base}" stroke="currentColor" stroke-dasharray="4 4"/>`;
+    if (c.cambioAnio && k > 0) s += `<line x1="${x}" x2="${x}" y1="4" y2="${base}" stroke="currentColor" stroke-dasharray="4 4"/>`;
     if (c.valor !== null && c.valor > 0) {
       const yy = y(c.valor);
       const r = Math.min(4, bw / 2, base - yy);
@@ -115,12 +123,16 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
     }
     // La cifra de cada día con dato, también el 0; un día sin dato no lleva cifra (I-4).
     if (c.valor !== null) {
-      const yy = y(c.valor);
+      let yy = y(c.valor);
+      // Si la línea de la media cruzaría la cifra, la cifra sube justo por encima de la línea.
+      const media = o.linea?.[k];
+      if (media != null && !rotulo.vertical && y(media) <= yy + 3 && y(media) >= yy - 20) yy = y(media) - 3;
       const texto = formato(c.valor);
       cifras.push(rotulo.vertical
         ? `<text data-centro="${r2(cx)}" x="${r2(cx + rotulo.cuerpo * 0.35)}" y="${r2(yy - 4)}" transform="rotate(-90 ${r2(cx + rotulo.cuerpo * 0.35)} ${r2(yy - 4)})" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`
         : `<text x="${r2(cx)}" y="${r2(yy - 5)}" text-anchor="middle" font-size="${rotulo.cuerpo}" class="valor">${texto}</text>`);
     }
+    if (c.inicial) s += `<text x="${r2(cx)}" y="${base + 15}" text-anchor="middle" class="eje inicial${c.finde ? ' finde' : ''}">${escapar(c.inicial)}</text>`;
     if (visibles.has(c)) s += `<text x="${r2(cx)}" y="${H - 6}" text-anchor="middle" class="eje">${escapar(c.rotulo)}</text>`;
   });
   if (o.linea) {
@@ -132,8 +144,11 @@ export function columnasSvg(columnas: Columna[], o: OpcionesGrafico): string {
       d += `${abierto ? 'L' : 'M'}${r2(izq + k * cw + cw / 2)} ${r2(y(v))}`;
       abierto = true;
     });
-    o.linea.forEach((v,k) => {
-      if (v !== null) s += `<circle class="media" cx="${r2(izq+(k+.5)*cw)}" cy="${r2(y(v))}" r="3"/>`;
+    // Un punto solo donde la línea no llega a dibujarse (valor aislado) y en el último valor.
+    const ultimo = o.linea.findLastIndex((v) => v !== null);
+    o.linea.forEach((v, k) => {
+      const aislado = o.linea![k - 1] == null && o.linea![k + 1] == null;
+      if (v !== null && (aislado || k === ultimo)) s += `<circle class="media" cx="${r2(izq+(k+.5)*cw)}" cy="${r2(y(v))}" r="3"/>`;
     });
     if (d) s += `<path d="${d}" class="linea" fill="none"/>`;
   }

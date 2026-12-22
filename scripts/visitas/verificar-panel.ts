@@ -286,11 +286,18 @@ try {
           assert.equal(await page.evaluate('document.querySelector("dialog .fijo").clientHeight === document.querySelector("dialog .grafico svg").clientHeight'),true,'altura de eje y gráfico');
           await page.screenshot({path:`${SALIDA}/ampliado-${v.nombre}.png`});
           await cerrar();
+          await page.click('.lista [data-buscar]');
           await page.fill('.lista input[type=search]','zzz-inexistente');
           assert.equal(await page.evaluate('document.querySelector(".lista").querySelectorAll("tbody tr:not([hidden])").length'),0);
-          await page.fill('.lista input[type=search]','');
+          await page.click('.lista [data-buscar]');
+          assert.ok(await page.evaluate<number>('document.querySelector(".lista").querySelectorAll("tbody tr:not([hidden])").length')>0,'cerrar el buscador devuelve las filas');
+          const visibles = '[...document.querySelectorAll("[data-tabs] > .lista")].filter(l=>!l.hidden).map(l=>l.querySelector("h3").textContent)';
+          assert.deepEqual(await page.evaluate(visibles),['Procedencia','Dispositivo']);
+          await page.click('#pestana-0-0');
+          await page.keyboard.press('ArrowRight');
+          assert.deepEqual(await page.evaluate(visibles),['Sitios de procedencia','Dispositivo'],'pestañas con teclado');
           const archivo = page.waitForEvent('download');
-          await page.click('.lista .filtros button');
+          await page.click('.lista [data-csv]');
           assert.match((await archivo).suggestedFilename(),/\.csv$/);
           await page.click('.lista th.num button');
           assert.equal(await page.evaluate('document.querySelector(".lista th.num").ariaSort'),'ascending');
@@ -339,6 +346,7 @@ try {
             await elegirMes(actual);
             await verificar(sumarDias(hoy,-89), hoy, actual, 90);
             const desde = sumarDias(hoy,-45), hasta = sumarDias(hoy,-15);
+            await page.click('#diario .fechas summary');
             await page.fill('#diario input[name=desde]', desde);
             await page.fill('#diario input[name=hasta]', hasta);
             await page.click('#diario form button');

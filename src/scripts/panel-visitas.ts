@@ -33,6 +33,19 @@ for (const b of elementos('[data-detail]')) {
     dialogo.addEventListener('close', () => copia.remove(), { once: true });
   };
 }
+/** «fecha · cifra · detalles»: la cifra destaca y las variaciones llevan flecha y color. */
+function pintarSalida(salida: HTMLElement, texto: string) {
+  salida.replaceChildren(
+    ...texto.split(' · ').flatMap((parte, i) => {
+      const el = document.createElement(i === 1 ? 'b' : 'span');
+      const sube = /^\+\d/.test(parte);
+      const baja = /^−\d/.test(parte);
+      el.textContent = (sube ? '↗ ' : baja ? '↘ ' : '') + parte;
+      if (sube || baja) el.className = sube ? 'sube' : 'baja';
+      return i ? [' ', el] : [el];
+    }),
+  );
+}
 for (const el of elementos('[data-tools]')) el.hidden = false;
 for (const visor of elementos('[data-chart]')) {
   const area = visor.querySelector<HTMLElement>('.grafico')!;
@@ -57,7 +70,7 @@ for (const visor of elementos('[data-chart]')) {
     indice = Math.max(0, Math.min(ultimo, i));
     const punto = puntos[indice];
     punto.classList.add('activo');
-    salida.textContent = punto.textContent;
+    pintarSalida(salida, punto.textContent ?? '');
     if (mover) {
       const rect = punto.getBoundingClientRect(),
         marco = area.getBoundingClientRect();
@@ -122,7 +135,7 @@ for (const visor of elementos('[data-chart]')) {
         return;
       }
       t.style.transformOrigin = x + 'px ' + t.getAttribute('y') + 'px';
-      const rotulo = t.classList.contains('eje');
+      const rotulo = t.classList.contains('eje') && !t.classList.contains('inicial');
       const px = (x - 44) / factor;
       const dx = rotulo ? Math.max(24 - px, Math.min(0, w - 44 - px - 24)) : 0;
       t.style.transform = 'translateX(' + dx * factor + 'px) scale(' + factor + ',' + fy + ')';
@@ -190,6 +203,7 @@ for (const tabla of document.querySelectorAll('table')) {
     tabla.closest('section')!.querySelector('h3,h2')!.textContent!;
   const controles = document.createElement('div');
   controles.className = 'filtros';
+  controles.hidden = true;
   const buscar = document.createElement('input');
   buscar.type = 'search';
   buscar.placeholder = 'Buscar en la tabla';
@@ -206,10 +220,36 @@ for (const tabla of document.querySelectorAll('table')) {
   };
   const boton = document.createElement('button');
   boton.textContent = '↓ CSV';
+  boton.dataset.csv = '';
   boton.setAttribute('aria-label', 'Exportar ' + nombre + ' a CSV');
   boton.onclick = () => csv(tabla, nombre);
-  for (const el of [buscar, boton, mensaje]) controles.appendChild(el);
-  const contenedor = tabla.closest('.tabla') || tabla;
+  const acciones = document.createElement('div');
+  acciones.className = 'acciones';
+  // En una tabla que se lee de un vistazo, el buscador solo estorba.
+  if (filas.length > 7) {
+    const lupa = document.createElement('button');
+    lupa.dataset.buscar = '';
+    lupa.setAttribute('aria-label', 'Buscar en ' + nombre);
+    lupa.setAttribute('aria-expanded', 'false');
+    lupa.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
+    lupa.onclick = () => {
+      controles.hidden = !controles.hidden;
+      lupa.setAttribute('aria-expanded', String(!controles.hidden));
+      if (controles.hidden) {
+        // Cerrar el buscador nunca deja filas ocultas sin que se note.
+        buscar.value = '';
+        buscar.dispatchEvent(new Event('input'));
+      } else buscar.focus();
+    };
+    acciones.appendChild(lupa);
+  }
+  acciones.appendChild(boton);
+  for (const el of [buscar, mensaje]) controles.appendChild(el);
+  const contenedor = tabla.closest('.con-anillo') || tabla.closest('.tabla') || tabla;
+  const cabecera = tabla.closest('.lista')?.querySelector('.cab-lista');
+  if (cabecera) cabecera.appendChild(acciones);
+  else contenedor.parentNode!.insertBefore(acciones, contenedor);
   contenedor.parentNode!.insertBefore(controles, contenedor);
   const orden = new Intl.Collator('es', { numeric: true });
   Array.from(tabla.tHead!.rows[0].cells).forEach((th, i) => {
@@ -226,6 +266,45 @@ for (const tabla of document.querySelectorAll('table')) {
     th.replaceChildren(b);
   });
 }
+// Listas hermanas en pestañas. Sin JavaScript se ven todas, una debajo de otra.
+elementos('[data-tabs]').forEach((grupo, g) => {
+  const paneles = Array.from(grupo.children) as HTMLElement[];
+  const barra = document.createElement('div');
+  barra.className = 'pestanas';
+  barra.setAttribute('role', 'tablist');
+  barra.setAttribute('aria-label', grupo.dataset.tabs!);
+  const botones = paneles.map((panel, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = `pestana-${g}-${i}`;
+    b.textContent = panel.querySelector('h3')!.textContent;
+    b.setAttribute('role', 'tab');
+    panel.id = `panel-${g}-${i}`;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', b.id);
+    panel.removeAttribute('aria-label');
+    b.setAttribute('aria-controls', panel.id);
+    b.onclick = () => activar(i);
+    barra.appendChild(b);
+    return b;
+  });
+  const activar = (i: number) => {
+    paneles.forEach((panel, k) => (panel.hidden = k !== i));
+    botones.forEach((b, k) => {
+      b.setAttribute('aria-selected', String(k === i));
+      b.tabIndex = k === i ? 0 : -1;
+    });
+  };
+  barra.onkeydown = (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const i = (botones.indexOf(document.activeElement as HTMLButtonElement) + (e.key === 'ArrowRight' ? 1 : -1) + botones.length) % botones.length;
+    activar(i);
+    botones[i].focus();
+  };
+  activar(0);
+  grupo.insertBefore(barra, grupo.firstChild);
+});
 const refresco = Array.from(document.getElementsByTagName('select')).find((s) => s.id === 'refresh')!;
 let timer = 0;
 function programar() {

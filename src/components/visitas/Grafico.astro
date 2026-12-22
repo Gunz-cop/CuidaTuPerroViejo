@@ -3,12 +3,14 @@ import { columnasSvg, type Columna } from '../../lib/visitas/graficos';
 interface Props { titulo:string; columnas:Columna[]; linea?:(number|null)[]; etiqueta:string; id:string }
 const { titulo, columnas, linea, etiqueta, id } = Astro.props;
 const ancho = Math.max(560, 44 + columnas.length * (linea ? 44 : 84));
+// Con pocos meses, el gráfico no se estira a todo el ancho.
+const tope = linea ? undefined : `max-width:${Math.max(420, 44 + columnas.length * 130)}px`;
 const svg = columnasSvg(columnas,{ancho,alto:292,id,etiqueta,linea});
 ---
-<div class="visor" data-chart>
+<div class="visor" data-chart style={tope}>
   <div class="fila"><h3>{titulo}</h3><button hidden data-expand>⛶ Ampliar</button></div>
   <div class="fila opciones" hidden data-tools>
-    <label>Vista <select data-zoom aria-label={`Escala de ${titulo}`}>
+    <label><span class="rotulo-vista">Vista</span> <select data-zoom aria-label={`Escala de ${titulo}`}>
       {(linea ? [7,14,30,90] : [3,6,12]).map(n=><option value={n}>{n} {linea?'días':'meses'}</option>)}
     </select></label>
     {linea?.some(v=>v!==null) && <label><input type="checkbox" checked data-mean/> Media 7 días</label>}
@@ -23,6 +25,8 @@ const svg = columnasSvg(columnas,{ancho,alto:292,id,etiqueta,linea});
 h3{margin:0;font-size:1.08rem}
 .fila,.opciones label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .fila{justify-content:space-between}
+.opciones{justify-content:flex-start;gap:8px 18px}
+.opciones [data-end]{margin-left:auto}
 .opciones{font-size:.85rem;margin:8px 0}
 input{width:19px;height:19px;accent-color:var(--serie)}
 .grafico{position:relative;overflow-x:auto;direction:rtl;scrollbar-width:thin;overscroll-behavior-x:contain}
@@ -33,16 +37,23 @@ input{width:19px;height:19px;accent-color:var(--serie)}
 .grafico :global(.rayada){stroke:var(--serie)}
 .grafico :global(.superficie){fill:var(--superficie)}
 .grafico :global(.rejilla){stroke:var(--rejilla)}
+.grafico :global(:is(.rejilla,.linea,.media)){vector-effect:non-scaling-stroke}
 .grafico :global(.hueco){stroke:currentColor;stroke-width:2;stroke-dasharray:3 3}
 .grafico :global(.eje){fill:var(--tinta-suave);font-size:11px}
-.grafico :global(.valor){fill:currentColor;stroke:var(--superficie);paint-order:stroke;stroke-width:3}
+.grafico :global(.valor){fill:currentColor;stroke:var(--superficie);paint-order:stroke;stroke-width:4}
 .grafico :global(.linea),.grafico :global(.media){stroke:var(--linea);stroke-width:2.5}
 .grafico :global(.media){fill:var(--superficie)}
 .grafico :global([data-punto]){cursor:pointer}
-.grafico :global([data-punto]:hover),.grafico :global(.activo){fill:#8394bc24;stroke:currentColor;stroke-width:1}
+.grafico :global([data-punto]:hover){fill:#8394bc1c}
+.grafico :global(.activo){fill:light-dark(#175a441c,#a4e8c924)}
+.grafico :global(.inicial){opacity:.72}
+.grafico :global(.finde){opacity:1;font-weight:700}
 .sin-media :global(:is(.linea,.media)){display:none}
-output{display:block;padding:10px 12px;border-radius:10px;background:#719b851c;font-size:.86rem;font-variant-numeric:tabular-nums}
-@media(max-width:600px){.visor{--alto:235px}.opciones{font-size:.8rem}}
-:global(dialog) .visor{margin:0;--alto:clamp(170px,calc(100dvh - 302px),590px)}
+output{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;min-height:44px;padding:10px 12px;margin-top:6px;border-radius:10px;background:#719b851c;font-size:.86rem;font-variant-numeric:tabular-nums}
+output :global(b){font-size:1.05rem}
+output :global(.sube){color:light-dark(#2b6a3c,#9fd3a6)}
+output :global(.baja){color:light-dark(#8a3b2c,#ffb4a6)}
+@media(max-width:600px){.visor{--alto:245px}.opciones{font-size:.8rem;flex-wrap:nowrap;gap:10px}.rotulo-vista{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+:global(dialog) .visor{margin:0;max-width:none!important;--alto:clamp(170px,calc(100dvh - 302px),590px)}
 @media(max-height:500px){:global(dialog) .visor{--alto:max(145px,calc(100dvh - 180px))}.opciones{margin:2px 0}output{padding:6px}}
 </style>

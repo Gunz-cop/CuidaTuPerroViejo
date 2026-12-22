@@ -4,21 +4,28 @@
 import type { FilaDesglose } from '../../lib/visitas/panel';
 import { numero } from '../../lib/visitas/formato';
 
-interface Props { titulo: string; filas: FilaDesglose[]; etiqueta?: (valor: string) => string; vacio?: string }
-const { titulo, filas, etiqueta = (v: string) => v, vacio = 'Sin páginas vistas en este periodo.' } = Astro.props;
+interface Props { titulo: string; filas: FilaDesglose[]; etiqueta?: (valor: string) => string; vacio?: string;
+  /** Windows no dibuja las banderas emoji: allí se enseña el código del país. */
+  sinBanderas?: boolean }
+const { titulo, filas, etiqueta = (v: string) => v, vacio = 'Sin páginas vistas en este periodo.', sinBanderas = false } = Astro.props;
 const total = filas.reduce((s, f) => s + f.vistas, 0);
 const anillo = ['Procedencia','Dispositivo'].includes(titulo);
-const paleta = ['#328469','#8770ce','#cf8730','#508bc1','#c66483','#839384'];
+// El color sigue a la categoría, no a su posición: «Buscadores» es verde aunque deje de ser el primero.
+const colores: Record<string,string> = { buscador:'#1f8f5f', directo:'#8770ce', interno:'#c47a26', social:'#508bc1', otro:'#c66483',
+  movil:'#1f8f5f', escritorio:'#8770ce', tableta:'#c47a26' };
+const color = (v:string) => colores[v] ?? '#839384';
+const parte = (f:FilaDesglose) => 100*f.vistas/total;
 const iconos: Record<string,string> = { movil:'M8 2h8v20H8z M11 19h2', escritorio:'M2 4h20v13H2z M12 17v4 M7 21h10', tableta:'M5 2h14v20H5z M11 19h2' };
 const pagina = (r:string) => titulo==='Páginas' && /^\/[a-z0-9_/-]*$/i.test(r) && !r.startsWith('//');
 const bandera = (c:string) => /^[A-Z]{2}$/.test(c) && c!=='XX' ? String.fromCodePoint(...Array.from(c,x=>127397+x.charCodeAt(0))) : '';
 const max = Math.max(1, ...filas.map((f) => f.vistas));
 ---
 <section class="lista" aria-label={titulo}>
-  <h3>{titulo}</h3>
-  {total>0 && <p class="base">{numero(total)} vistas {titulo==='Sitios de procedencia'?'con procedencia conocida':''}</p>}
+  <div class="cab-lista"><div><h3>{titulo}</h3>
+  {total>0 && <p class="base">{numero(total)} vistas {titulo==='Sitios de procedencia'?'con procedencia conocida':''}</p>}</div></div>
+  <div class:list={{ 'con-anillo': anillo && total>0 }}>
   {anillo && total>0 && <svg class="anillo" aria-hidden="true" viewBox="0 0 110 110">
-    {filas.map((f,i)=><circle r="45" cx="55" cy="55" transform="rotate(-90 55 55)" fill="none" stroke={paleta[i%6]} stroke-width="13" pathLength="100" stroke-dasharray={`${100*f.vistas/total} 100`} stroke-dashoffset={-100*filas.slice(0,i).reduce((n,item)=>n+item.vistas,0)/total}/>)}
+    {filas.map((f,i)=><circle r="45" cx="55" cy="55" transform="rotate(-90 55 55)" fill="none" stroke={color(f.valor)} stroke-width="13" pathLength="100" stroke-dasharray={`${filas.length>1 ? Math.max(.4,parte(f)-.9) : 100} 100`} stroke-dashoffset={-100*filas.slice(0,i).reduce((n,item)=>n+item.vistas,0)/total}/>)}
     <text x="55" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">{Math.round(filas[0].vistas*100/total)}%</text>
     <text x="55" y="69" text-anchor="middle" font-size="9" fill="currentColor">{etiqueta(filas[0].valor).slice(0,14)}</text>
   </svg>}
@@ -26,15 +33,15 @@ const max = Math.max(1, ...filas.map((f) => f.vistas));
     <table>
       <thead><tr><th scope="col">{titulo}</th><th scope="col" class="num">Vistas</th><th scope="col" class="num">%</th></tr></thead>
       <tbody>
-        {filas.map((f,i) => (
+        {filas.map((f) => (
           <tr class:list={{ otros: f.valor === 'Otros' }}>
             <th scope="row">{!anillo && <span class="barra" style={`--w:${((f.vistas / max) * 100).toFixed(1)}%`} aria-hidden="true"></span>}<span class="nombre" title={f.valor}>
-              {anillo && <i style={`background:${paleta[i%6]}`}></i>}
-              {titulo==='Países' && <span aria-hidden="true">{bandera(f.valor)} </span>}
-              {(titulo==='Navegador'||titulo==='Dispositivo') && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                {iconos[f.valor] ? <path d={iconos[f.valor]}/> : <><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" stroke="none" fill="currentColor" font-size="12">{f.valor[0]}</text></>}
+              {anillo && <i style={`background:${color(f.valor)}`}></i>}
+              {titulo==='Países' && bandera(f.valor) && <span class:list={{ codigo: sinBanderas }} aria-hidden="true">{sinBanderas ? f.valor : bandera(f.valor)} </span>}
+              {titulo==='Dispositivo' && iconos[f.valor] && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d={iconos[f.valor]}/>
               </svg>}
-              {pagina(f.valor)?<a href={f.valor} target="_blank" rel="noopener noreferrer">{etiqueta(f.valor)}</a>:f.valor==='Otros'?'Otros':etiqueta(f.valor)}
+              {pagina(f.valor)?<a href={f.valor} target="_blank" rel="noopener noreferrer">{etiqueta(f.valor)}</a>:f.valor==='Otros'?'Otros':etiqueta(f.valor)}{titulo==='Países' && !sinBanderas && bandera(f.valor) && <small class="iso"> {f.valor}</small>}
             </span></th>
             <td class="num" data-number={f.vistas}>{numero(f.vistas)}</td>
             <td class="num pct" data-number={f.vistas}>{total ? `${Math.round((f.vistas / total) * 100)} %` : '—'}</td>
@@ -43,6 +50,7 @@ const max = Math.max(1, ...filas.map((f) => f.vistas));
       </tbody>
     </table>
   )}
+  </div>
 </section>
 <style>
   .lista { min-width: 0; }
@@ -62,13 +70,17 @@ const max = Math.max(1, ...filas.map((f) => f.vistas));
     thead th, .pct, .vacio { color: #bdc9bd; } thead th { border-color: #47594b; }
     .barra { background: #2f4a37; } .otros .barra { background: #333d36; }
   }
-  .lista {border:1px solid #82978644;border-radius:16px;padding:16px}
-  .base{font-size:.82rem;margin:0 0 12px}
+  .lista {border:1px solid var(--borde);border-radius:16px;padding:16px;container-type:inline-size}
+  .cab-lista{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .cab-lista h3{margin:0}
+  .base{font-size:.82rem;margin:2px 0 0;color:light-dark(#526154,#bdc9bd)}
+  .codigo{display:inline-block;margin-right:5px;min-width:26px;padding:0 4px;border-radius:5px;background:#7f8f8430;font-size:.68rem;font-weight:700;text-align:center;line-height:1.5}
+  .iso{color:light-dark(#526154,#bdc9bd);font-size:.72rem}
+  @container (min-width:400px){.con-anillo{display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;align-items:center}}
   .nombre i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
   .nombre svg{vertical-align:middle;margin-right:4px}
   .nombre:has(a){white-space:normal;overflow-wrap:anywhere}
   a{color:inherit;text-underline-offset:3px}
   .anillo{display:block;margin:8px auto;width:132px}
-  .lista:first-child {grid-column:1/-1}
   @media(max-width:600px){.lista{padding:10px}.lista thead th.num{width:3.25rem}.lista thead th.num:last-child{width:3rem}.nombre{white-space:normal}}
 </style>
