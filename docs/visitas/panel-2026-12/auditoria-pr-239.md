@@ -82,3 +82,43 @@ El PR #239 no tenía auditorías ni comentarios de revisión. De la [auditoría 
 - Lector de pantalla.
 - La validación de la paleta para daltonismo que declara el PR.
 - El cambio de año en el navegador. Los tests cubren el cálculo, no las tarjetas ni el detalle nuevos.
+
+# Verificación de las correcciones · `a94c497e` → `f106c80`
+
+Fecha: 2026-12-22. Alcance: solo los cambios entre esos dos commits. No se ha corregido código. Las líneas se refieren a `f106c80`.
+
+**Veredicto: H-1, H-2 y C-1 resueltas, sin regresiones encontradas. Apto para fusionar**, con la autorización expresa del propietario.
+
+| Observación | Estado | Comprobación |
+| --- | --- | --- |
+| H-1, CSV de países | **Resuelta** | CSV descargado con User-Agent normal y de Windows: en ambos `México (MX)`, con las mismas cifras. Los de Páginas y Procedencia salen bien en ambos |
+| H-2, cifras tachadas | **Resuelta** | 0 tachadas a 390, 844 y 1280 px, en 7, 14, 30 y 90 días, normal y ampliado. En `a94c497e`, con la misma medición, hasta 10 de 90 |
+| C-1, primer día parcial | **Resuelta** | El detalle del 10 de diciembre ya no se compara con el día 9. Es el único detalle que cambia |
+
+## Problemas de fondo
+
+Ninguno encontrado. El diff solo toca presentación, el verificador y documentación: no cambia consultas, D1, configuración ni dependencias.
+
+## Contradicciones
+
+Ninguna encontrada. El README describe lo que hace el código, y la comparación diaria cumple ya la SDD §11 (`src/pages/admin/visitas/index.astro:78`).
+
+## Incoherencias
+
+Ninguna encontrada. Se confirmó que la comprobación nueva del verificador detecta H-2: sobre el código anterior falla con «la media no tacha cifras (#diario, 14 días)».
+
+## Bloqueantes
+
+Ninguno encontrado para el merge.
+
+## Regresiones revisadas
+
+- **Cifras:** `a94c497e` y `f106c80` servidos a la vez con los mismos datos ficticios, en cuatro juegos (13 días, 13 meses y dos irregulares con días sin dato) y cinco URL. El texto y los valores son idénticos, salvo el cambio esperado de C-1.
+- **`/admin`:** tarjetas idénticas píxel a píxel a `a94c497e`, a 390 y 1280 px, en claro y oscuro.
+- **Gráfico:** ninguna cifra cortada ni solapada, también al volver de 90 a 7 días.
+- **390 px, claro y oscuro:** sin desbordamiento ni errores de consola.
+- **Pruebas:** 344 tests pasan; `npm run check`, 0 errores; compilación correcta; verificador, 10 comprobaciones con 13 días y 12 con 13 meses. Los dos checks de GitHub están en verde.
+
+## No verificado
+
+Sigue igual que en la auditoría: iPhone, Safari y Windows reales, panel autenticado en producción, lector de pantalla, paleta para daltonismo, cambio de año en el navegador y cierre de diciembre por el cron.
