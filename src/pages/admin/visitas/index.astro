@@ -209,7 +209,6 @@ const c28 = p.comparacion28;
         {c28.notas.map((n) => <p class="nota">{n}</p>)}
 
         <p class="muted">Primera comparación con 56 días completos desde el {fechaCorta(sumarDias(p.contadorDesde,57))} si hay datos de todos los días.</p></details>
-        {p.meses.length > 1 ? <>
         <Grafico titulo="Páginas vistas por mes" columnas={columnasMeses} etiqueta={etiquetaMeses} id="meses">
         <p class="leyenda">
           <span><i class="k-serie"></i>Mes cerrado</span>
@@ -217,8 +216,6 @@ const c28 = p.comparacion28;
           <span><i class="k-hueco"></i>{TEXTO.noDisponible}</span>
         </p>
         </Grafico>
-        </> : <><h3>Páginas vistas por mes</h3>
-        <p class="muted">Solo hay un mes medido. El gráfico para comparar meses aparece desde el {fechaCorta(p.tarjetas[3].fin)}.</p></>}
         <p class="muted">Media diaria del mes en curso, incluido hoy · {mesActual?.vistas!=null ? numero(mesActual.vistas/diasMes) : '—'} vistas</p>
         <details>
           <summary>Ver tabla de meses</summary>

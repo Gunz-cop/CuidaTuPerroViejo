@@ -12,7 +12,7 @@ Segunda pasada de presentación sobre el panel del PR #238. No cambia consultas,
 | Solo se rotulaban los lunes | Inicial del día bajo cada barra, con el fin de semana en negrita |
 | Un día se comparaba con el anterior | Además, con el mismo día de la semana anterior. El primer día del contador es parcial y no sirve de base |
 | Eje mensual hasta 10 000 con un máximo de 5 100 | Topes intermedios (3, 4, 6 y 8); el máximo ocupa al menos la mitad del gráfico |
-| Gráfico mensual de una sola barra | Frase mientras haya un solo mes; el gráfico aparece con el segundo |
+| Gráfico mensual estirado a todo el ancho con una sola barra | Tamaño compacto que crece con los meses. El propietario pidió conservarlo también con un solo mes |
 | Un buscador fijo en cada tabla | Lupa que lo despliega en tablas de más de 7 filas. Al cerrarla vuelven todas las filas |
 | Seis desgloses seguidos | Procedencia/Sitios y Dispositivo/Navegador en pestañas. Sin JavaScript se ven todos |
 | Color según la posición en la lista | Color fijo por categoría |
