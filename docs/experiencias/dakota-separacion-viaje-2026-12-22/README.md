@@ -27,3 +27,13 @@ Experiencia propia aportada por el dueño el 2026-12-22, el día que sale de via
 - Fotos o videos que mande su novia.
 
 Nota: son observaciones del dueño y de su familia, no una valoración veterinaria.
+
+## 22 dic, 11:31 a. m. — «No se me despega»
+
+Fotos del dueño desde el suelo, a la altura de una alfombra:
+
+| Archivo | Qué muestra |
+| --- | --- |
+| `foto-01.jpg` | Dakota echada en el piso, en el marco de una puerta, mirando hacia él con los ojos entrecerrados |
+| `foto-02.jpg` | Igual, más cerca, con los ojos abiertos mirándolo |
+| `foto-03.jpg` | Vista de cuerpo entero: tumbada boca abajo, patas adelante, la cabeza en el piso, mirándolo |
