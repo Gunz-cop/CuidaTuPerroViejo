@@ -26,8 +26,8 @@
 | Citología | De la pata delantera de Dakota y de un bultito de grasa. No encontraron nada malo |
 | Verruga del codo (07 y 08) | Salió después de esa citología. Unos 8 meses sin cambios. **Sin muestra** |
 
-**La foto del codo (07 y 08) queda sin nombre de perra**
-Él dijo primero que la del codo es de Dakota. Al preguntarle por la comparación con el video contestó «Sí, eso de luna, si no mal recuerdo…», que puede referirse solo a la marca del video. Pie, alt, archivo y texto dicen «una de nuestras perras». El artículo no puede decir a la vez que esa es de Dakota y que Luna tiene otra en el mismo sitio.
+**La foto del codo (07 y 08) es de Dakota**
+Lo dijo Gonzalo el primer día. La duda venía del video de Luna, que tiene una marca plana en el mismo sitio: un callito que le dejó otra verruga. La foto de la pata sana de Dakota, del 2026-12-25, muestra el mismo bulto rojizo, en la misma pata y a la misma altura. El artículo no menciona la marca de Luna en el codo, para no confundir.
 
 **Este artículo y el futuro de «bultos» no compiten**
 
@@ -136,7 +136,7 @@ Ningún «PENDIENTE» puede llegar al `.mdx`.
 | H11 | Citología de la pata delantera: no encontraron nada malo | H2-4 |
 | H12 | En la consulta les dijeron que el pelo pudo caerse de tanto lamerse | H2-5 |
 | H13 | Él ha leído que muchos perros, en vez de quejarse, se lamen. Dakota se lamía mucho | H2-5 |
-| H14 | Se cuenta como «una de nuestras perras». La del codo empezó como un puntito y creció como una florecita o un hongo. Se la arrancó y volvió a crecer. Lleva unos 8 meses igual y ya no se la muerde | H2-2, H2-3 |
+| H14 | De Dakota. La del codo empezó como un puntito y creció como una florecita o un hongo. Se la arrancó y volvió a crecer. Lleva unos 8 meses igual y ya no se la muerde | H2-2, H2-3 |
 | H16 | A Dakota le está saliendo otro bultito, chiquito y rosadito, entre el pelo negro. Él piensa que será una verruga | H2-1 |
 | H17 | La marca que se le ve a Luna en el video, si no recuerda mal, fue una verruga que se arrancó y le quedó un callito, sin pelo. Con esa reserva y sin diagnóstico | H2-5 |
 | H18 | Lo que él ha visto en casa: se las arrancan, sangran, se sellan y no se ven más. Es su experiencia, nunca un consejo ni lo que cabe esperar. Contraste: la pata de Dakota tardó casi dos meses | H2-5, justo antes de «Que no se lama» |
@@ -342,7 +342,8 @@ Originales intactos en `fotos-originales/`. Copias de prueba en `fotos-publicabl
 | Foto 03 | Dakota echada de perfil, zona oscura y rojiza sin pelo en la pata delantera | H2-5, antes del cierre. El pie dice que hoy ya le sanó | `dakota-echada-pata-delantera.webp` |
 | Foto 02 | Pata delantera de Dakota, zona roja y húmeda sin pelo | H2-5, pequeña y no al principio | `dakota-pata-delantera-herida.webp` |
 | Fotos 04 a 06 | Pata trasera de Dakota, bultito rosado, liso y ovalado en el dorso, encima de los dedos | H2-3: usar una | `dakota-pata-trasera-bultito-rosado-1`, `-2` y `-3.webp` |
-| Fotos 07 y 08 | Crecimiento rojizo e irregular cerca del codo | H2-2. Pie: «una de nuestras perras» | `codo-crecimiento-por-confirmar.webp` |
+| Fotos 07 y 08 | Crecimiento rojizo e irregular cerca del codo | H2-2. Pie: Dakota | `codo-crecimiento-por-confirmar.webp` |
+| Foto 14 | Dakota echada, con la misma pata delantera ya cubierta de pelo y un puntito negro | H2-5, cierre, después de contar cómo quedó | `dakota-pata-delantera-sana.webp` (1200 × 1150) |
 | Foto 11 | Bultito rosado entre pelo negro, dedos apartando el pelo | H2-1: así se esconden. Pie: «Fotografía real. Un bultito nuevo que apareció entre el pelo de Dakota; todavía sin diagnóstico» | `dakota-bultito-rosado-entre-pelo-negro.webp` |
 | Video de 49 s | Luna mira a la cámara; se ve una marca rosada cerca del codo | Introducción o H2-1, retrato. El pie no explica la marca | `luna-mira-camara-cuadro-video.webp` (720 × 780) |
 | Video de 6 s | Muslo y cadera de Luna con pequeñas marcas | H2-1. Pie: «puntitos que solo se ven de cerca». **No llamarlos verrugas**: él «cree» que salen algunas | `luna-muslo-cadera-cuadro-video.webp` |
@@ -398,14 +399,14 @@ Recortes y animaciones: no aplica.
 
 **4. Historia**
 - [ ] Repartida por los H2 según la tabla de la sección 2. Ningún H2 dedicado a ella.
-- [ ] Solo H1 a H18. H14, sin nombre de perra.
+- [ ] Solo H1 a H18.
 - [ ] El desenlace (H8) cierra H2-5.
 
 **5. No negociables**
 - [ ] El matiz virus/edad aparece en la respuesta corta y en H2-1.
 - [ ] La citología se atribuye solo a la pata delantera de Dakota. La del codo y la de la pata trasera no se presentan como diagnosticadas.
 - [ ] El buen resultado de Dakota no se convierte en «las verrugas son inofensivas».
-- [ ] La foto del codo no lleva nombre de perra.
+- [ ] La foto del codo va a nombre de Dakota, sin diagnóstico.
 - [ ] Ningún medicamento, dosis ni producto recomendado; el tratamiento es el caso de Dakota.
 - [ ] «Puede perder la pata» lleva la condición del perro, sin «es raro» ni «es frecuente», y la siguen las señales de infección.
 - [ ] Los tres pasos del bultito nuevo están en H2-3, y la historia del codo no los contradice.
@@ -421,7 +422,7 @@ Recortes y animaciones: no aplica.
 - [x] Suma de targets: 2.770.
 - [x] Todas las fuentes tienen H2.
 - [x] Tres prompts con el mismo sujeto y los cinco rasgos.
-- [x] Codo: resuelto sin nombre de perra.
+- [x] Codo: resuelto, es de Dakota.
 - [x] Correcciones de la ronda 1 aplicadas.
 - [x] Ronda 2 de 3: PASA. R1 y R2 aplicados aquí.
 - [x] Copiar a `briefings/briefing-verrugas-perros-viejos.md` y actualizar `INVENTARIO_CONTENIDO.md` (la línea 305 junta verrugas y bultos: separarlas) en la rama del artículo, cuando la auditoría lo apruebe.
@@ -442,6 +443,8 @@ Recortes y animaciones: no aplica.
 **Tras la auditoría del artículo (ronda 1):** F3 corregida (la edad es de todos los papilomas por virus), aviso de no quitarla en H2-4, celda del colgajo y lugar de la foto 03.
 
 **Pedido de Gonzalo del 2026-12-25 (23:38 UTC):** «el nombre lo pone la muestra» no se entendió. Pasa a «solo con un examen se sabe qué es», y las demás menciones a la muestra dicen que es para analizar. Se suma un video animado de 16 segundos en H2-3, antes de los tres pasos, con transcripción; el pie dice que es una ilustración hecha con IA y que no es Luna ni Dakota. H2-3 queda por encima de su objetivo por esa transcripción y el pie. El pie de la foto 03 dice «Hoy ya le sanó»: lo confirmó Gonzalo el mismo día.
+
+**Foto de la pata sana (2026-12-25, 23:48 UTC):** Gonzalo mandó tres y se eligió la horizontal. Cierra el antes y después, y confirma que la del codo es de Dakota.
 
 **De la v1 a la v2:**
 
