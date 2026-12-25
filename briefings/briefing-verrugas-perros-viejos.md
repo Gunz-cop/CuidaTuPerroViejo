@@ -339,7 +339,7 @@ Originales intactos en `fotos-originales/`. Copias de prueba en `fotos-publicabl
 | Origen | Qué se ve, sin diagnosticar | Uso propuesto | Copia |
 |---|---|---|---|
 | Foto 01 | Beagle de cuerpo entero mirando a la cámara, sin herida a la vista. Por el pelaje parece la de la foto 03 (Dakota): confirmar antes de publicar | **Portada**, 1200 × 675 | `beagle-cuerpo-entero.webp` |
-| Foto 03 | Dakota echada de perfil, zona oscura y rojiza sin pelo en la pata delantera | H2-5, antes del cierre. Pie neutro, sin decir en qué etapa estaba | `dakota-echada-pata-delantera.webp` |
+| Foto 03 | Dakota echada de perfil, zona oscura y rojiza sin pelo en la pata delantera | H2-5, antes del cierre. El pie dice que hoy ya le sanó | `dakota-echada-pata-delantera.webp` |
 | Foto 02 | Pata delantera de Dakota, zona roja y húmeda sin pelo | H2-5, pequeña y no al principio | `dakota-pata-delantera-herida.webp` |
 | Fotos 04 a 06 | Pata trasera de Dakota, bultito rosado, liso y ovalado en el dorso, encima de los dedos | H2-3: usar una | `dakota-pata-trasera-bultito-rosado-1`, `-2` y `-3.webp` |
 | Fotos 07 y 08 | Crecimiento rojizo e irregular cerca del codo | H2-2. Pie: «una de nuestras perras» | `codo-crecimiento-por-confirmar.webp` |
@@ -441,7 +441,7 @@ Recortes y animaciones: no aplica.
 
 **Tras la auditoría del artículo (ronda 1):** F3 corregida (la edad es de todos los papilomas por virus), aviso de no quitarla en H2-4, celda del colgajo y lugar de la foto 03.
 
-**Pedido de Gonzalo del 2026-12-25 (23:38 UTC):** «el nombre lo pone la muestra» no se entendió. Pasa a «solo con un examen se sabe qué es», y las demás menciones a la muestra dicen que es para analizar. Se suma un video animado de 16 segundos en H2-3, antes de los tres pasos, con transcripción; el pie dice que es una ilustración hecha con IA y que no es Luna ni Dakota. H2-3 queda por encima de su objetivo por esa transcripción y el pie. El pie de la foto 03 no dice en qué etapa estaba la pata, porque Gonzalo no lo confirmó.
+**Pedido de Gonzalo del 2026-12-25 (23:38 UTC):** «el nombre lo pone la muestra» no se entendió. Pasa a «solo con un examen se sabe qué es», y las demás menciones a la muestra dicen que es para analizar. Se suma un video animado de 16 segundos en H2-3, antes de los tres pasos, con transcripción; el pie dice que es una ilustración hecha con IA y que no es Luna ni Dakota. H2-3 queda por encima de su objetivo por esa transcripción y el pie. El pie de la foto 03 dice «Hoy ya le sanó»: lo confirmó Gonzalo el mismo día.
 
 **De la v1 a la v2:**
 
