@@ -164,7 +164,7 @@ Ningún «PENDIENTE» puede llegar al `.mdx`.
 |---|---|---|---|---|
 | F1 | Villalobos, *Epidermal and Hair Follicle Tumors in Animals*, Manual Merck, versión profesional (revisión 2021, actualizada 2026) — https://www.merckvetmanual.com/integumentary-system/tumors-of-the-skin-and-soft-tissues/epidermal-and-hair-follicle-tumors-in-animals | Papilomas: en la boca, perros jóvenes. En la piel, más a menudo solitarios y en perros mayores, sin causa viral establecida; se confunden con colgajos. Rara vez avanzan a carcinoma | H2-1, H2-2 | Obra de referencia, no estudio |
 | F2 | Villalobos, *Tumors of the Skin in Dogs*, Manual Merck para dueños (revisión 2018, actualizada 2026) — https://www.merckvetmanual.com/dog-owners/skin-disorders-of-dogs/tumors-of-the-skin-in-dogs | «Single warts are more frequent in older animals, but they may not always be caused by viral infection». Hiperplasia sebácea en perros viejos, rara vez de más de 1 cm; colgajos en perros mayores, con biopsia recomendada para confirmar; el carcinoma escamoso puede crecer «with a surface like a wart»; identificar es del veterinario; cirugía opcional en lo sebáceo benigno, salvo que esté inflamado o infectado | H2-1, H2-2, H2-3, H2-4 | Obra de referencia |
-| F3 | Munday y Knight (2024), *Papillomaviruses and Papillomaviral Disease in Dogs and Cats: A Comprehensive Review*, Pathogens 13(12):1057, doi 10.3390/pathogens13121057 — https://pmc.ncbi.nlm.nih.gov/articles/PMC11728566/ | Papilomas de piel por virus: sobre todo entre 6 meses y 2 años. La mayoría se resuelve en 3 a 6 meses, a veces hasta 2 años. Ningún tipo canino con potencial zoonótico conocido. Brotes raros en guarderías | H2-1, H2-4, FAQ | Revisión; se leyó sin su tramo final (referencias) |
+| F3 | Munday y Knight (2024), *Papillomaviruses and Papillomaviral Disease in Dogs and Cats: A Comprehensive Review*, Pathogens 13(12):1057, doi 10.3390/pathogens13121057 — https://pmc.ncbi.nlm.nih.gov/articles/PMC11728566/ | Papilomas por virus en general, incluidos los de la boca: sobre todo entre 6 meses y 2 años. No separa los de la piel. La mayoría se resuelve en 3 a 6 meses, a veces hasta 2 años. Ningún tipo canino con potencial zoonótico conocido. Brotes raros en guarderías | H2-1, H2-4, FAQ | Revisión; se leyó sin su tramo final (referencias) |
 | F4 | Bianchi et al. (2012), *Canine papillomatosis: a retrospective study of 24 cases*, Pesq. Vet. Bras. 32(7):653-657, doi 10.1590/S0100-736X2012000700012 — https://www.scielo.br/j/pvb/a/Xc6yVqpF9FckXwcwRsxx4Vw/?format=html&lang=en | 24 perros con papilomatosis: edad media 3,1 años; rango de 6 meses a 10 años | H2-1 | Muestra pequeña; 25 % sin edad registrada |
 | F5 | Pakhrin et al. (2007), *Retrospective study of canine cutaneous tumors in Korea*, J Vet Sci 8(3):229-236, doi 10.4142/jvs.2007.8.3.229 — https://vetsci.org/DOIx.php?id=10.4142%2Fjvs.2007.8.3.229 | Edad media: adenoma sebáceo 10,3 años (50 casos); hiperplasia sebácea 8,6 (38 casos) | H2-1 | Muestras de laboratorio: no dice cuántos perros de la calle los tienen |
 | F6 | Martins et al. (2022), *Retrospective study of canine cutaneous tumors… Northern Portugal*, Canine Med Genet 9:2, doi 10.1186/s40575-022-00113-w — https://pmc.ncbi.nlm.nih.gov/articles/PMC8875941/ | Tumores de glándula sebácea (96 casos): mediana de 12 años, rango 4 a 18 | H2-1 | Igual que F5. **No** usar aquí el 62,9 %: es del artículo de bultos |
@@ -267,13 +267,13 @@ No tocar URL, plantillas ni `internal-links.ts` en este artículo mientras AdSen
 |---|---|---|---|
 | Papiloma (verruga por virus) | Coliflor pequeña, superficie dura | Sobre todo jóvenes | Muchas veces, sobre todo en jóvenes; puede tardar meses |
 | Crecimiento sebáceo | Rosado o amarillento, sin pelo, a veces ceroso | De mediana edad a viejos | No suele |
-| Colgajo de piel | Cuelga de un tallito, puede tener superficie de verruga | Mayores | El veterinario decide si quitarlo y si lo confirma con una muestra |
+| Colgajo de piel | Cuelga de un tallito, puede tener superficie de verruga | Mayores | No cuentes con eso: el veterinario decide si quitarlo |
 | Un tumor que se disfraza | Puede parecerse a cualquiera de los anteriores | Más en mayores | No: necesita muestra |
 
 - Las fotos reales van junto a la tabla, con alt fiel. No se colocan dentro de una fila: parecería un diagnóstico.
 - `### Por qué una foto no alcanza`: F10 (mastocitoma) y F2 (carcinoma con superficie de verruga). Es la salvedad de este H2; no repetirla.
 - `### ¿Verruga o garrapata?`: F31, dos frases. Mirar con luz si tiene patas antes de tirar de nada.
-- `### Si es negra`: F30, dos frases. El color no dice si es buena o mala: que la vean.
+- `### Si la verruga es negra`: F30, dos frases. El color no dice si es buena o mala: que la vean.
 - `### ¿Callo, herida o verruga?`: una frase con los dos enlaces, codo y úlceras.
 
 ### H2-3 — Cuándo preocuparse por una verruga — ~400 palabras
@@ -307,7 +307,7 @@ No tocar URL, plantillas ni `internal-links.ts` en este artículo mientras AdSen
   - Con respaldo: hay amputaciones por infecciones que no respondieron (F27, con su límite); los perros con diabetes resisten peor las infecciones (F21, que sostiene la frase; F18 solo acompaña); una infección grave de tejidos puede costar la vida (F18); un vendaje que corta el riego también ha acabado en amputación (F26).
   - Sin fuente: con qué frecuencia empieza en una verruga arrancada, y la gangrena por diabetes con pérdida de la pata en perros. Lo segundo va como preocupación de Gonzalo, no como dato veterinario, y sin negarlo.
 - `### Señales de que se está infectando` (lista corta): pus o mal olor; hinchazón que sube; calor; mucho dolor, más del que parece por la herida; cojera; fiebre o decaimiento; herida que no cierra. **Hinchazón que avanza, mucho dolor o decaimiento: urgencias el mismo día.** Con diabetes o defensas bajas, consulta antes. Respaldo: F16, F18, F28. El plazo «el mismo día» es criterio prudente: no atribuirlo a una fuente.
-- `AlertBox warning`, «No la quites en casa»: no atar, cortar, quemar ni reventar; nada de líquidos para verrugas de personas (F20); puede no ser una verruga y se pierde la muestra. Ni analgésicos de personas ni los de otro perro (F24).
+- `AlertBox warning`, «No la quites en casa» (en el artículo va al final de «¿Hay que quitarla?», en H2-4, por la auditoría del artículo): no atar, cortar, quemar ni reventar; nada de líquidos para verrugas de personas (F20); puede no ser una verruga y se pierde la muestra. Ni analgésicos de personas ni los de otro perro (F24).
 - Cierre con H15 y H8: el puntito negro y el pedacito sin pelo.
 
 ### CONCLUSIÓN Y FAQ — ~340 palabras
@@ -339,7 +339,7 @@ Originales intactos en `fotos-originales/`. Copias de prueba en `fotos-publicabl
 | Origen | Qué se ve, sin diagnosticar | Uso propuesto | Copia |
 |---|---|---|---|
 | Foto 01 | Beagle de cuerpo entero mirando a la cámara, sin herida a la vista. Por el pelaje parece la de la foto 03 (Dakota): confirmar antes de publicar | **Portada**, 1200 × 675 | `beagle-cuerpo-entero.webp` |
-| Foto 03 | Dakota echada de perfil, zona oscura y rojiza sin pelo en la pata delantera | H2-5, cierre | `dakota-echada-pata-delantera.webp` |
+| Foto 03 | Dakota echada de perfil, zona oscura y rojiza sin pelo en la pata delantera | H2-5, antes del cierre. El pie aclara que la pata aún no había sanado | `dakota-echada-pata-delantera.webp` |
 | Foto 02 | Pata delantera de Dakota, zona roja y húmeda sin pelo | H2-5, pequeña y no al principio | `dakota-pata-delantera-herida.webp` |
 | Fotos 04 a 06 | Pata trasera de Dakota, bultito rosado, liso y ovalado en el dorso, encima de los dedos | H2-3: usar una | `dakota-pata-trasera-bultito-rosado-1`, `-2` y `-3.webp` |
 | Fotos 07 y 08 | Crecimiento rojizo e irregular cerca del codo | H2-2. Pie: «una de nuestras perras» | `codo-crecimiento-por-confirmar.webp` |
@@ -391,7 +391,7 @@ Recortes y animaciones: no aplica.
 | F14 Minnesota · F15 Blue Cross · F16 VCA vendajes · F17 AVSAB · F18 Buriko · F19 VCA sangrado · F20 Merck tópicos · F21 Merck diabetes · F22 Cornell · F23 Merck pérdida de pelo · F24 FDA · F26 Anderson y White · F27 Pryjmak · F28 Fraser y Schaer | H2-5 | ☐ |
 
 **3. Componentes**
-- [ ] 3 `AlertBox`: `info` (introducción), `danger` (H2-3), `warning` (H2-5).
+- [ ] 3 `AlertBox`: `info` (introducción), `danger` (H2-3), `warning` (H2-4, F20 y F24).
 - [ ] 1 `TablaApilable` de 4 filas con `data-label`.
 - [ ] 1 `FAQ` de 7 preguntas, plegada.
 - [ ] Enlaces de la sección 5.
@@ -438,6 +438,8 @@ Recortes y animaciones: no aplica.
 ## 12. QUÉ CAMBIÓ
 
 **De la v2 a la v3 (ronda 2):** F18 corregida a 9 de 47 (R1). H17, H18 y la foto del codo sin nombre de perra (R2). Opcionales: menos nombres en H2-5, plazo en el paso 1, «enséñaselo al veterinario» en la conclusión, frase del párpado, y F28 sin «poco común».
+
+**Tras la auditoría del artículo (ronda 1):** F3 corregida (la edad es de todos los papilomas por virus), aviso de no quitarla en H2-4, celda del colgajo y pie de la foto 03.
 
 **De la v1 a la v2:**
 
