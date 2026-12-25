@@ -103,6 +103,7 @@ Registro de razas usadas (actualizar al cerrar cada brief):
 | Perro viejo se cree cachorro (brief, 2026-11-18) | Dos beagles senior ilustrativas inspiradas en Luna (tricolor delgada) y Dakota (robusta, manto negro) + fotografías reales (repetición justificada por el caso) |
 | Temblores en perros mayores (brief, 2026-11-30) | Beagle tricolor senior ilustrativo; el brief pedía hembra y el modelo generó un macho, aceptado por el propietario el 2026-11-30 con alt y pies en masculino + videos reales de Luna (repetición justificada por el caso) |
 | Huevo en las croquetas (publicado, 2026-12-11) | Fotografías y video reales de Luna y Dakota + una ilustración con dos beagles senior (repetición justificada por el caso) |
+| Verrugas en perros mayores (en rama, 2026-12-25) | Fotografías y cuadros de video reales de Luna y Dakota, beagles, sin ilustraciones (repetición justificada por el caso) |
 
 ## Revisión de la imagen generada
 

@@ -252,6 +252,7 @@ Para alcanzar el objetivo de **mínimo 10 artículos por cada pilar de texto**, 
 - [ ] *Diabetes canina en la tercera edad: control de glucosa, síntomas y tratamiento*
 - [ ] *Cáncer y tumores geriátricos: señales de advertencia física que no debes pasar por alto*
 - [x] *Picadura de abeja en perros mayores: qué hacer en casa y cuándo ir al veterinario* (Publicado y verificado en producción el 2026-11-12 — URL: `/salud-perros-mayores/picadura-abeja-perros-mayores`; brief R4/5 y artículo R2/5 con reservas aplicadas, en `docs/contenido/picadura-abeja-perros-mayores/`; experiencia propia de Dakota, `perros: ["dakota"]`)
+- [~] *Verrugas en perros mayores: por qué salen y cuándo preocuparse* (Redactado el 2026-12-25, en rama y sin publicar; pendiente de auditoría y del sí del propietario. URL prevista: `/salud-perros-mayores/verrugas-perros-viejos`; brief: `briefings/briefing-verrugas-perros-viejos.md`, ronda 2 PASA; experiencia propia, `perros: ["luna", "dakota"]`)
 
 ### Pilar 3: Alimentación de Perros Senior (11 artículos totales propuestos)
 *Estado: 1 publicado, 10 por redactar*
@@ -302,7 +303,7 @@ Para alcanzar el objetivo de **mínimo 10 artículos por cada pilar de texto**, 
 - [x] *Incontinencia urinaria en perros mayores: causas y soluciones* (Publicado)
 - [x] *Incontinencia fecal en perros senior: manejo de higiene, alimentación y consejos de limpieza* (Publicado)
 - [x] *Cómo bañar y asear a un perro viejo con movilidad reducida* (Publicado — comprobado en web pública 2026-10-16. Brief: `briefings/briefing-banar-perro-viejo-movilidad-reducida.md`)
-- [~] *Verrugas, bultos y quistes cutáneos en la vejez: guía visual de dermatología geriátrica* (En Briefing — ver `briefings/briefing-verrugas-bultos-quistes-perros-mayores.md`)
+- [~] *Bultos y quistes bajo la piel en perros mayores* (En Briefing — ver `briefings/briefing-verrugas-bultos-quistes-perros-mayores.md`; las verrugas ya tienen su propio artículo en el Pilar 2, así que hay que rehacer el slug y el alcance antes de redactar)
 - [~] *Cuidado de la piel y el pelo del perro senior: sequedad, descamación y callos de apoyo* (En Briefing — ver `briefings/briefing-cuidado-piel-pelo-perro-senior.md`)
 - [x] *Limpieza segura de ojos y oídos en perros ancianos con secreciones frecuentes* (Publicado — 2026-10-16; auditoría editorial final3/3 aprobada, Cloudflare correcto y URL/imágenes/sitemap comprobados en producción. Brief: `briefings/briefing-limpieza-ojos-oidos-perros-ancianos.md`)
 - [~] *Productos de higiene indispensables: empapadores, pañales y limpiadores enzimáticos* (En Briefing — ver `briefings/briefing-empapadores-panales-limpiadores-enzimaticos-perros.md`)
