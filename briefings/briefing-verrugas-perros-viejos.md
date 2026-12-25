@@ -441,6 +441,8 @@ Recortes y animaciones: no aplica.
 
 **Tras la auditoría del artículo (ronda 1):** F3 corregida (la edad es de todos los papilomas por virus), aviso de no quitarla en H2-4, celda del colgajo y pie de la foto 03.
 
+**Pedido de Gonzalo del 2026-12-25 (23:38 UTC):** «el nombre lo pone la muestra» no se entendió. Pasa a «solo con un examen se sabe qué es», y las demás menciones a la muestra dicen que es para analizar. Se suma un video animado de 16 segundos en H2-3, antes de los tres pasos, con transcripción; el pie dice que es una ilustración hecha con IA y que no es Luna ni Dakota. H2-3 queda por encima de su objetivo por esa transcripción y el pie.
+
 **De la v1 a la v2:**
 
 
