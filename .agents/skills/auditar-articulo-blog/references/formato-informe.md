@@ -13,6 +13,9 @@ Estructura:
 ## Hallazgos
 Agrupados por P0 / P1 / P2, cada uno con ubicación exacta y evidencia.
 
+## Lectura limpia
+Las frases que no se entienden a la primera, o por qué no se hizo la lectura.
+
 ## Lo que sí funciona
 Qué no hay que romper al corregir.
 
@@ -69,6 +72,23 @@ la de densidad se leen de un vistazo y ahorran párrafos.
 
 **No infles la lista.** Cinco hallazgos ubicados y verificados valen más que
 quince genéricos.
+
+---
+
+## Lectura limpia
+
+Sección obligatoria. Primero una línea con lo que se hizo: cuántos lectores
+nuevos, qué versión leyeron, cuántas frases marcaron y cuántas descartaste.
+Después, las que quedan, con las obligatorias primero:
+
+| Nivel | Frase tal cual | Dónde | Por qué no se entiende | Propuesta |
+|---|---|---|---|---|
+
+Debajo, las obligatorias descartadas, cada una con su motivo. Una obligatoria va
+como P0 si puede llevar a hacer algo peligroso o a no ir al veterinario, y como
+P1 en los demás casos. Las opcionales no bloquean.
+
+Si la lectura no se hizo, esta sección lo dice y el veredicto queda incompleto.
 
 ---
 

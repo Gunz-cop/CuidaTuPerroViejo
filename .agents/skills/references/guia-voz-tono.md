@@ -22,7 +22,36 @@ Límite del dato: Search Console mide posición y clics, no la lectura. El tono 
 6. **Empatía breve y sin culpa.** Reconoce lo que siente el cuidador una vez, al abrir un H2 difícil. Nada de melodrama ni de frases que sugieran que lo hizo mal.
 7. **Experiencia propia, con procedencia.** La del equipo (Luna y Dakota) es el activo diferencial del sitio. Se usa en primera persona del plural cuando está documentada según la §3 de calidad editorial y nunca se presenta como prueba clínica: «Con Luna nos funcionó X; consúltalo antes de probarlo con el tuyo». Inventar un caso sigue bloqueando la publicación.
 8. **Fuentes como respaldo, no como ritual.** Enlaza la fuente donde sostiene una afirmación concreta, una vez por sección. No abras párrafos con «Según X…» en cadena.
-9. **Ritmo.** De 12 a 20 palabras por frase de media. Párrafos de 3 líneas en el móvil como máximo. Alguna pregunta retórica está bien; los signos de exclamación, casi nunca.
+9. **Ritmo.** De 12 a 20 palabras por frase de media. Es una media, no un tope: si acortar deja la idea a medias, gana la frase completa. Párrafos de 3 líneas en el móvil como máximo. Alguna pregunta retórica está bien; los signos de exclamación, casi nunca.
+
+## Que se entienda a la primera
+
+Pedido del propietario del 2026-12-26. El artículo de verrugas pasó dos rondas de auditoría y, al leerlo ya publicado en el celular, encontró frases que no se entendían.
+
+**La prueba:** alguien que no sabe del tema lee la frase una sola vez, después de la anterior, y puede decir qué significa y qué tiene que hacer. Si tiene que volver atrás o adivinar, se reescribe. Vale para todo lo que se lee o se oye: títulos, avisos, tablas, pies de foto, preguntas frecuentes y la voz o los subtítulos de un video.
+
+Qué buscar:
+
+1. **Frase cortada:** le falta el sujeto, el verbo o la idea que la une con la anterior.
+2. **Acción sin destinatario:** «enséñala», «que la vean», «pregunta». Di a quién: «al veterinario».
+3. **Referencia suelta:** «lo suyo», «las dos cosas», «el aviso rojo», cuando hay que buscar a qué apunta. También una sigla o un término que todavía no se explicó.
+4. **Doble sentido o frase hecha** que se puede tomar al pie de la letra: «ponerle nombre», «cortarle el paso».
+5. **Gramática:** concordancia, tiempos, preposiciones, puntuación que cambia el sentido.
+
+| Se publicó | Se corrigió |
+|---|---|
+| «En lo que se ve, la idea es buena. En el nombre, no tanto.» | «Y sí, con la edad les salen más bultitos. Pero muchos solo se parecen a una verruga y son otra cosa.» |
+| «Si la verruga está en el ojo, en el borde del párpado, enséñala aunque sea pequeña» | «…lleva a tu perro al veterinario aunque sea pequeña» |
+| «Aquí somos más prudentes: con una de las dos cosas ya preguntas.» | «Nosotros preferimos no esperar a que se cumplan las dos cosas: si ya mide 1 cm o si lleva un mes, pregúntale al veterinario.» |
+| «La ficha acompaña lo que el veterinario ya vio.» | «La ficha no reemplaza la revisión: le ayuda al veterinario a ver qué cambió.» |
+| «lo decide el veterinario cuando ya le puso nombre» | «lo decide el veterinario después de examinarlo» |
+| «Funciona mejor cortarle el paso» | «Funciona mejor impedir que llegue a la herida» |
+
+**Dos niveles.** *Obligatoria*: el lector no supo qué significa o qué hacer, o entendió otra cosa. *Opcional*: la entendió, pero tuvo que releerla. Una acción sin destinatario es siempre obligatoria.
+
+**Al corregir:** di quién hace qué, con palabras corrientes. Usa solo las palabras que falten y no cambies datos, fuentes ni advertencias de salud.
+
+**No es un error:** una frase corta que se entiende («Dakota se lamía mucho»), una respuesta breve debajo de su pregunta o de su rótulo, un término explicado al lado, ni algo que tú dirías de otra manera. Tampoco se vuelve a proponer una frase que el propietario ya decidió dejar.
 
 ## Excepción: serie España (P1) — español de España
 

@@ -519,6 +519,7 @@ for (const slug of targets) {
   p(`  PENDIENTES MANUALES (sin esto el veredicto está incompleto):`);
   for (const m of [...new Set(v.manuales)]) p(`    - ${m}`);
   p(`    - leer el artículo entero buscando instrucciones del brief filtradas al texto`);
+  p(`    - lectura limpia (paso 6): dos lectores nuevos marcan las frases que no se entienden a la primera`);
   p();
 }
 p(`Resumen: ${targets.length} artículo(s), ${totalBloq} bloqueante(s).`);

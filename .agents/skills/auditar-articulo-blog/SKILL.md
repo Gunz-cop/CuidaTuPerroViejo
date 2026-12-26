@@ -1,6 +1,6 @@
 ---
 name: Auditar Artículo de Blog - Cuida Tu Perro Viejo
-description: Audita un artículo .mdx ya redactado contra el brief que lo encargó, como lo haría un revisor externo — volumen y distribución por H2, densidad de párrafo, fuentes que respalden de verdad la afirmación que sostienen, autoría real frente a inventada, enlazado interno, imágenes y coherencia del frontmatter. Úsala siempre que el usuario pida revisar, auditar, validar o "ver si cumple" un artículo; cuando pregunte si un borrador está listo para publicar; o cuando pase el reporte de otra sesión pidiendo que lo compruebes — incluso si no dice la palabra auditoría. Es una skill de EVALUACIÓN: produce un veredicto y hallazgos ubicados, no corrige el artículo salvo que el usuario lo pida aparte.
+description: Audita un artículo .mdx ya redactado contra el brief que lo encargó, como lo haría un revisor externo — volumen y distribución por H2, densidad de párrafo, frases que se entiendan a la primera, fuentes que respalden de verdad la afirmación que sostienen, autoría real frente a inventada, enlazado interno, imágenes y coherencia del frontmatter. Úsala siempre que el usuario pida revisar, auditar, validar o "ver si cumple" un artículo; cuando pregunte si un borrador está listo para publicar; o cuando pase el reporte de otra sesión pidiendo que lo compruebes — incluso si no dice la palabra auditoría. Es una skill de EVALUACIÓN: produce un veredicto y hallazgos ubicados, no corrige el artículo salvo que el usuario lo pida aparte.
 ---
 
 # Habilidad: Auditoría de Artículos de Blog (Astro/MDX)
@@ -176,7 +176,45 @@ negociable no es tu papel; detectar que se incumplió tal como está escrito, s�
   las feromonas es débil, que cortar las uñas no mejora la marcha— y por eso son
   exactamente los que se ablandan al redactar.
 
-### 6. Escribe el veredicto
+### 6. Lectura limpia: ¿se entiende a la primera? (obligatoria)
+
+Tú ya leíste el brief, así que sabes lo que el artículo quiso decir y no puedes
+hacer esta prueba. La hacen **dos lectores nuevos, por separado**: subagentes o
+sesiones que no vieron el brief, el informe ni la conversación. Dos, porque uno
+solo se salta frases que el otro ve.
+
+1. Saca el texto como lo ve el lector:
+   `python3 .agents/skills/references/scripts/lectura.py <archivo.mdx> > /tmp/lectura.txt`.
+   Si avisa de componentes con texto propio, añade al archivo ese texto visible,
+   y también la voz o los subtítulos de un video que no tenga transcripción.
+2. Copia a otro archivo la sección [Que se entienda a la primera](../references/guia-voz-tono.md#que-se-entienda-a-la-primera).
+3. Da a cada lector solo esos dos archivos y este encargo:
+
+   > Eres una persona que cuida a un perro viejo. No sabes de veterinaria ni de
+   > este sitio, y lees el artículo en el celular. Lee la regla y después el
+   > artículo, de arriba abajo, una sola vez y sin saltarte nada, tampoco el
+   > final. No abras ningún otro archivo. Marca cada frase que no entiendes a la
+   > primera según la regla; si el fallo se repite, cita cada frase. No juzgues
+   > datos, fuentes ni estilo. Devuelve una tabla: nivel (obligatoria u opcional)
+   > | frase tal cual | qué entendiste o qué no pudiste saber | propuesta con el
+   > mismo dato. No hay un número esperado: puede no haber ninguna.
+
+4. Junta las dos listas y decide tú. Es **obligatoria** si alguno la puso así, si
+   la marcaron los dos o si es una acción sin destinatario. Puedes descartarla
+   solo con un motivo escrito: se entiende y es cuestión de gusto, o el
+   propietario ya decidió dejarla. Comprueba que ninguna propuesta cambie un
+   dato, una fuente o una advertencia de salud.
+
+**Sin esta lectura hecha, o con una obligatoria sin resolver, el veredicto no
+puede ser «Publicable»** (ni «PASA»). Si no puedes abrir un lector nuevo, dilo,
+entrega el encargo para otra sesión y deja el veredicto incompleto.
+
+Se hace una vez por artículo. No la repitas buscando una lista vacía: un lector
+nuevo siempre encuentra alguna frase más. Si después cambia el texto, un lector
+nuevo relee solo lo cambiado, con el párrafo anterior y el siguiente; esa
+relectura no gasta una ronda de auditoría.
+
+### 7. Escribe el veredicto
 
 El formato exacto está en `references/formato-informe.md`.
 

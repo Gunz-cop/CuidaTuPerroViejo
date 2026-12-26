@@ -122,6 +122,24 @@ comercial aunque nadie lo decida.
 
 ---
 
+## P1 — Frases que no se entienden a la primera
+
+El artículo de verrugas (2026-12-25) pasó dos rondas de auditoría y una revisión
+final, y se publicó con 20 líneas que hubo que reescribir. Las encontró el
+propietario leyéndolo en el celular: «En la lectura no se entiende», «"Ya
+preguntas"???». Los datos y las fuentes estaban bien.
+
+**Por qué se escapó:** quien audita ya leyó el brief y completa la frase sin
+darse cuenta. Además, era el artículo con las frases más cortas del blog (11,5
+palabras de media, por debajo de las 12 a 20 de la guía).
+
+**Cómo detectarlo:** la lectura limpia del paso 6, con lectores que no vieron el
+brief. Sube a P0 si la confusión puede llevar a hacer algo peligroso o a no ir al
+veterinario. Los ejemplos y lo que no cuenta como error están en la
+[guía de voz y tono](../../references/guia-voz-tono.md#que-se-entienda-a-la-primera).
+
+---
+
 ## P1 — Densidad de párrafo al doble
 
 Media de 56 palabras por párrafo frente a un spec de 30–40, con dos tercios de

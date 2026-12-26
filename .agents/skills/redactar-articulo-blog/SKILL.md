@@ -13,6 +13,8 @@ Esta habilidad es la continuación natural de **`generar-briefing-contenido`**: 
 
 Redacta con la [guía de voz y tono](../references/guia-voz-tono.md): de tú, primero lo afirmativo, una salvedad por H3 como máximo, experiencia propia solo con procedencia. Antes de entregar, corre `python3 .agents/skills/references/scripts/tono.py <archivo>`: el resultado debe ser ≤ 3 muletillas por cada 1000 palabras.
 
+Cada frase cumple [Que se entienda a la primera](../references/guia-voz-tono.md#que-se-entienda-a-la-primera). Antes de entregar, saca el texto con `python3 .agents/skills/references/scripts/lectura.py <archivo>`, léelo entero como en el celular y reescribe lo que falle, sin cambiar datos, fuentes ni advertencias. Esta lectura no sustituye la de la auditoría.
+
 ## Control obligatorio de calidad editorial (2026-10-16)
 
 Lee y aplica [calidad-editorial-adsense.md](../references/calidad-editorial-adsense.md) antes de ejecutar esta skill. Verifica utilidad propia, correspondencia fuente→afirmación, procedencia narrativa, coherencia con la política editorial y entrega real de cada recurso anunciado. Ni el conteo de palabras ni un APTO mecánico sustituyen esos controles. Máximo tres rondas por documento; al fallar la tercera, detenerse y presentar el bloqueo al usuario.
@@ -215,6 +217,7 @@ Antes de dar el artículo por terminado, recorre la Sección 9 del brief contra 
 *   [ ] ¿Las fuentes que el brief documentó (en la cantidad justificada por su cobertura) están citadas por nombre en los H2 a los que fueron asignadas?
 *   [ ] ¿Existe el cuadro `<AlertBox type="info" title="Fuentes científicas y de autoridad">` de cierre, con enlaces reales y texto ancla descriptivo (no genérico, no URL en crudo)?
 *   [ ] ¿El cuerpo está sin firma `Autoría` manual (la pone `ArticleByline`) y las fechas del frontmatter son las reales?
+*   [ ] ¿Se leyó entero el texto que saca `lectura.py`, incluidos tablas, avisos, pies, FAQ y videos, y cada frase se entiende a la primera?
 *   [ ] ¿Los párrafos se mantienen en ~3 líneas de pantalla móvil (aprox. 30-40 palabras) y hay un `H3` cada 150-200 palabras dentro de cada `H2`? ¿Se midió la densidad real con el comando de Fase 4 (media/mediana/%>50), no a ojo?
 *   [ ] ¿El conteo real de palabras del cuerpo está dentro del rango pactado en el brief, **y cada H2 individual está dentro de su propio target de la Sección 6** (no solo el total agregado), con el último H2 práctico especialmente protegido?
 *   [ ] ¿Se construyó la Tabla de Verificación (H2/real/target/desviación + densidad) y se mostró junto con el artículo, en vez de resumir "está dentro de rango" sin desglose?
