@@ -252,7 +252,7 @@ Para alcanzar el objetivo de **mínimo 10 artículos por cada pilar de texto**, 
 - [ ] *Diabetes canina en la tercera edad: control de glucosa, síntomas y tratamiento*
 - [ ] *Cáncer y tumores geriátricos: señales de advertencia física que no debes pasar por alto*
 - [x] *Picadura de abeja en perros mayores: qué hacer en casa y cuándo ir al veterinario* (Publicado y verificado en producción el 2026-11-12 — URL: `/salud-perros-mayores/picadura-abeja-perros-mayores`; brief R4/5 y artículo R2/5 con reservas aplicadas, en `docs/contenido/picadura-abeja-perros-mayores/`; experiencia propia de Dakota, `perros: ["dakota"]`)
-- [~] *Verrugas en perros mayores: por qué salen y cuándo preocuparse* (Redactado el 2026-12-25, en rama y sin publicar; pendiente de auditoría y del sí del propietario. URL prevista: `/salud-perros-mayores/verrugas-perros-viejos`; brief: `briefings/briefing-verrugas-perros-viejos.md`, ronda 2 PASA; experiencia propia, `perros: ["luna", "dakota"]`)
+- [x] *Verrugas en perros mayores: por qué salen y cuándo preocuparse* (Publicado — 2026-12-25, PR #245; auditoría ronda 2 y revisión corta aprobadas, comprobado en la web pública. URL: `/salud-perros-mayores/verrugas-perros-viejos`; brief: `briefings/briefing-verrugas-perros-viejos.md`, ronda 2 PASA; experiencia propia, `perros: ["luna", "dakota"]`)
 
 ### Pilar 3: Alimentación de Perros Senior (11 artículos totales propuestos)
 *Estado: 1 publicado, 10 por redactar*
