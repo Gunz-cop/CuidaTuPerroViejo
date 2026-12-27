@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AssistantChat from '../components/AssistantChat.astro';
+import { videosDePagina } from '../data/videos';
 
 const title = 'Asistente IA gratis para perros mayores y sus cuidados';
 const description = 'Cuéntale gratis lo que notas en tu perro mayor y recibe una orientación clara con enlaces a nuestras guías. Cómo preguntar bien y cuándo ir al veterinario.';
@@ -50,6 +51,9 @@ const faqSchema = {
   })),
 };
 
+// Historieta de «Cómo funciona» (src/data/videos.ts).
+const videoSchema = { '@context': 'https://schema.org', '@graph': videosDePagina('/asistente-ia', Astro.site) };
+
 // Ejemplo real: respuesta del asistente del 15 de diciembre de 2026 a una
 // pregunta de ejemplo (no es un caso de Luna ni Dakota). Texto sin editar.
 const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace dos semanas y ahora se orina dentro de la casa. ¿Qué puede ser?';
@@ -77,6 +81,7 @@ const exampleQuestion = 'Mi perra de 12 años bebe mucha más agua desde hace do
     }
   </script>
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(videoSchema)} />
 
   <main tabindex="-1" id="main-content" class="mx-auto w-full max-w-3xl flex-1 px-4 pb-14 pt-6 sm:px-6 sm:pb-20 sm:pt-10">
     <header>

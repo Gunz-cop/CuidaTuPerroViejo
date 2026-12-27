@@ -209,6 +209,7 @@ Antes de dar el artículo por terminado, recorre la Sección 9 del brief contra 
 *   [ ] ¿El brief fue revalidado contra el `pilar` actual de `src/content.config.ts` y el estado real de `INVENTARIO_CONTENIDO.md`?
 *   [ ] ¿El frontmatter usa exclusivamente campos del schema estricto, sin campos inventados?
 *   [ ] ¿El cuerpo no incluye H1, hero image duplicada, TOC manual, JSON-LD manual, ni bloque de artículos relacionados?
+*   [ ] Si el artículo lleva un video propio, ¿tiene su ficha en `src/data/videos.ts` (datos estructurados) y pasa `tests/video-schema.test.ts`?
 *   [ ] ¿AlertBox y FAQ están importados y se usan con las props correctas (`type`, `title`, `items`)?
 *   [ ] ¿Las preguntas frecuentes están dentro de `<FAQ>` (plegadas) y no hay ningún `<details open>` ni bloque plegable abierto por defecto?
 *   [ ] ¿Hero e imágenes de cuerpo tienen referencias válidas, alt/captions y, si se encargó producción visual, binarios reales verificados en navegador?

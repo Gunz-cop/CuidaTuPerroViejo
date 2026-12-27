@@ -8,6 +8,7 @@ import ArticleByline from '../../components/ArticleByline.astro';
 import AuthorNote from '../../components/AuthorNote.astro';
 import FeedbackWidget from '../../components/FeedbackWidget.astro';
 import { buildSrcset } from '../../utils/image';
+import { videosDePagina } from '../../data/videos';
 
 
 export async function getStaticPaths() {
@@ -53,6 +54,9 @@ const dateModified = new Date(entry.data.dateModified ?? entry.data.datePublishe
 const schemaImage = heroImage
   ? new URL(heroImage, Astro.site).href
   : new URL('/images/home/perro-senior-hero-cama-ortopedica.webp', Astro.site).href;
+
+// Videos propios que se ven en el artículo (src/data/videos.ts)
+const videos = videosDePagina(`/${entry.data.pilar}/${entry.id}`, Astro.site);
 
 // Schema BlogPosting
 const blogPostingSchema = {
@@ -100,7 +104,9 @@ const blogPostingSchema = {
       'inLanguage': 'es',
       'keywords': entry.data.keywordPrincipal ?? '',
       'articleSection': pilarName,
+      ...(videos.length ? { 'video': videos.map((video) => ({ '@id': video['@id'] })) } : {}),
     },
+    ...videos,
     {
       '@type': 'BreadcrumbList',
       '@id': `${postURL}#breadcrumb`,
