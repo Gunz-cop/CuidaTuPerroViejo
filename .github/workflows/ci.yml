@@ -105,6 +105,12 @@ jobs:
           CTPV_REQUIERE_DIST: '1'
         run: node --import tsx --test tests/csp-report-only.test.ts
 
+      # Todo video propio que sale en una página lleva su VideoObject (src/data/videos.ts).
+      - name: Datos estructurados de los videos sobre dist/
+        env:
+          CTPV_REQUIERE_DIST: '1'
+        run: node --import tsx --test tests/video-schema.test.ts
+
       - name: Inventory offline del build
         run: node scripts/agent-readiness/index.mjs inventory --build-dir dist --out-dir "${RUNNER_TEMP}/agent-readiness-inventory"
 

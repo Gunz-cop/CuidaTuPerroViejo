@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleByline from '../components/ArticleByline.astro';
 import AuthorNote from '../components/AuthorNote.astro';
 import { buildSrcset } from '../utils/image';
+import { videosDePagina } from '../data/videos';
 
 export async function getStaticPaths() {
   const pilaresEntries = await getCollection('pilares');
@@ -46,6 +47,9 @@ const schemaImage = heroImage
   ? new URL(heroImage, Astro.site).href
   : new URL('/images/home/perro-senior-hero-cama-ortopedica.webp', Astro.site).href;
 
+// Videos propios que se ven en el pilar (src/data/videos.ts)
+const videos = videosDePagina(`/${pilar.id}`, Astro.site);
+
 const pilarSchema = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -65,7 +69,9 @@ const pilarSchema = {
       },
       ...(dateModified ? { dateModified } : {}),
       inLanguage: 'es',
+      ...(videos.length ? { video: videos.map((video) => ({ '@id': video['@id'] })) } : {}),
     },
+    ...videos,
     {
       '@type': 'BreadcrumbList',
       '@id': `${pilarURL}#breadcrumb`,

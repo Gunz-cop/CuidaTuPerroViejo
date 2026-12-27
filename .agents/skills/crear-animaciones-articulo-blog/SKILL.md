@@ -78,6 +78,7 @@ Para el recorte, repite el bloque de edad visible sin abreviarlo, añade fondo t
 - Guarda recursos finales en `public/images/blog/{{slug}}/`. Optimiza imágenes editoriales a WebP y crea variantes acordes con el `srcset` real del sitio; el ejemplo usa 1200/800/400 px. Conserva el canal alfa en recortes transparentes y no estires proporciones.
 - Incluye hero, imágenes de cuerpo y recursos externos usados por SVG en la comprobación de archivos. Una URL válida no garantiza que el navegador haya decodificado la imagen.
 - Inspecciona `_headers` antes de reemplazar una imagen publicada. Si hay caché larga, utiliza un nombre nuevo o versión en el nombre y actualiza referencias/variantes. Evita que el lector siga viendo el recurso viejo.
+- Si el recurso es un video, añade su ficha en `src/data/videos.ts` en el mismo cambio: de ahí salen los datos estructurados (`VideoObject`) de la página. Sin ella falla `tests/video-schema.test.ts`.
 - Conserva los originales generados si están disponibles; no borres material de referencia del usuario. En el informe, registra rutas reales y qué recurso se usó como referencia.
 
 ## 7. Verificación antes de entregar
