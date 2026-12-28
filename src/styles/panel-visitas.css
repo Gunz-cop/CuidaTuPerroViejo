@@ -7,6 +7,9 @@
 html {
   color-scheme: light dark;
   scroll-padding: 68px;
+  /* Safari agranda por su cuenta el texto al poner el teléfono de lado. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body {
   --acento: light-dark(#175a44, #a4e8c9);
@@ -255,6 +258,63 @@ dialog .grafico .fijo,
     display: none;
   }
 }
+/*
+ * Ampliar en el teléfono: el gráfico se ve siempre apaisado y entero.
+ * Safari en iPhone no deja que una página gire la pantalla, así que con el teléfono de pie
+ * gira el diálogo. Al ponerlo de lado con el giro libre, la ventana ya es apaisada y no gira nada.
+ */
+@media (pointer: coarse) and (max-width: 600px) and (orientation: portrait), (pointer: coarse) and (max-height: 500px) {
+  dialog.amplio {
+    --lado-corto: 100dvh;
+    padding: 8px 14px;
+    overflow: hidden;
+  }
+  /* Título, escala y cierre en una sola fila: el resto del alto es para el gráfico. */
+  dialog.amplio .dialog-bar {
+    flex-wrap: nowrap;
+    height: 44px;
+    margin: 0;
+  }
+  dialog.amplio .dialog-bar strong {
+    width: 96px;
+    line-height: 1.2;
+  }
+  dialog.amplio .contenido-dialog .opciones {
+    height: 44px;
+    margin: -44px 108px 4px 108px;
+  }
+  dialog.amplio .contenido-dialog .opciones select {
+    font-size: 16px;
+  }
+  dialog.amplio .contenido-dialog .visor {
+    --alto: calc(var(--lado-corto) - 118px);
+  }
+  dialog.amplio .contenido-dialog output {
+    height: 50px;
+    min-height: 0;
+    margin-top: 4px;
+    padding: 4px 10px;
+    align-content: center;
+    gap: 0 12px;
+    overflow-y: auto;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+  dialog.amplio .leyenda {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-width: 600px) and (orientation: portrait) {
+  dialog.amplio {
+    --lado-corto: 100vw;
+    inset: 0 auto auto 0;
+    margin: 0;
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: 0 0;
+    transform: translateX(100vw) rotate(90deg);
+  }
+}
 main a.action {
   color: var(--papel);
 }
@@ -263,9 +323,6 @@ main a.action:hover {
 }
 main .cabecera {
   font-size: 0.87rem;
-}
-main .pills a {
-  min-height: 44px;
 }
 main .tarjetas [data-card] > .nota {
   display: none;
@@ -288,7 +345,26 @@ main .tarjetas [data-card] .etiqueta {
   }
   main .cabecera a {
     font-size: 0.8rem;
-    padding: 4px 0;
+  }
+  /* Las cuatro columnas caben: sin esto, «Estado» quedaba a una letra por línea. */
+  main .tabla :is(th, td) {
+    overflow-wrap: normal;
+    padding-inline: 5px;
+  }
+  main .tabla thead th.num {
+    white-space: normal;
+  }
+  /* Desplegables y títulos de columna, con sitio para el dedo. */
+  main summary:not(.fechas summary) {
+    padding: 12px 0;
+  }
+  main .lista thead th.num {
+    padding: 0 0 4px;
+  }
+  main .lista thead th.num button {
+    width: 100%;
+    padding: 0 6px;
+    white-space: nowrap;
   }
   main header {
     gap: 5px;
@@ -300,12 +376,6 @@ main .tarjetas [data-card] .etiqueta {
   main .intro {
     font-size: 0.83rem;
     margin-bottom: 12px;
-  }
-  main .pills {
-    gap: 5px;
-  }
-  main .pills a {
-    padding: 5px 10px;
   }
   main .tarjetas [data-card] .cifra:not(.cifra-texto) {
     font-size: 2rem;

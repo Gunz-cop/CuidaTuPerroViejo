@@ -327,7 +327,7 @@ const c28 = p.comparacion28;
   .bloque { background: #fff; border: 1px solid #dedfd5; border-radius: 18px; padding: 24px; min-width: 0; overflow-wrap: anywhere;
     --serie: #2f7a45; --linea: #6a4fc0; --rejilla: #e6e7df; --superficie: #fff; --tinta-suave: #526154; }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pills a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1px solid #dedfd5; border-radius: 999px; color: inherit; text-decoration: none; font-size: .85rem; }
+  .pills a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid #dedfd5; border-radius: 999px; color: inherit; text-decoration: none; font-size: .85rem; }
   .pills a[aria-current] { background: var(--acento); border-color: var(--acento); color: var(--papel); font-weight: 650; }
   .cifras-28 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
   .etiqueta { font-size: .78rem; color: #526154; margin: 0; } .etiqueta span { white-space: nowrap; }
@@ -360,6 +360,9 @@ const c28 = p.comparacion28;
   @media (max-width: 900px) { .cifras-28 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .transparencia { grid-template-columns: repeat(2, minmax(0, 1fr)); } .desgloses { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 650px) {
     main { padding: 24px 16px; } .bloque { padding: 18px 16px; }
+    .cabecera a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; }
+    /* Los cuatro períodos caben en una fila. */
+    .pills { gap: 6px; } .pills a { padding: 5px 11px; }
     /* Tabla de personas apilada: una tarjeta por mes, cada cifra con su rótulo (sin cortes laterales). */
     .apilable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .apilable tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid #e7e8df; }

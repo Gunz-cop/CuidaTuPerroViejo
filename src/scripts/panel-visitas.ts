@@ -1,6 +1,8 @@
 // Mejoras progresivas. El servidor entrega las cifras, enlaces, gráficos y tablas.
 const dialogo = document.querySelector('dialog')!;
 const contenido = dialogo.querySelector<HTMLElement>('.contenido-dialog')!;
+/** Teléfono: ahí el gráfico ampliado se ve siempre apaisado (los mismos límites que en panel-visitas.css). */
+const telefono = matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px)');
 const elementos = (s: string, root: ParentNode = document) => Array.from(root.querySelectorAll<HTMLElement>(s));
 function abrir(titulo: string, nodo: HTMLElement, amplio = false) {
   const origen = document.activeElement;
@@ -57,6 +59,8 @@ for (const visor of elementos('[data-chart]')) {
   const salida = visor.querySelector('output')!;
   const ultimo = puntos.length - 1;
   let indice = ultimo;
+  let paso = 0;
+  const fin = visor.querySelector<HTMLElement>('[data-end]')!;
   const eje = document.createElementNS(svg.namespaceURI, 'svg') as SVGSVGElement;
   eje.setAttribute('viewBox', '0 0 44 292');
   eje.setAttribute('preserveAspectRatio', 'none');
@@ -72,9 +76,10 @@ for (const visor of elementos('[data-chart]')) {
     punto.classList.add('activo');
     pintarSalida(salida, punto.textContent ?? '');
     if (mover) {
-      const rect = punto.getBoundingClientRect(),
-        marco = area.getBoundingClientRect();
-      area.scrollLeft += rect.left + rect.width / 2 - marco.left - marco.width / 2 - 22;
+      // Medidas propias del gráfico, no de la pantalla: ampliado en el teléfono está girado.
+      // El área va de derecha a izquierda, así que su posición 0 es el final.
+      const centro = 44 + paso * (indice + 0.5);
+      area.scrollLeft = centro - area.clientWidth / 2 - 22 - (area.scrollWidth - area.clientWidth);
     }
   }
   // El SVG del servidor puede venir rotado. Recuperar el centro real antes de medir.
@@ -96,6 +101,8 @@ for (const visor of elementos('[data-chart]')) {
     return Math.max(...cruces) > fin - 3 * fy && alta < alturas[i] + 3 * fy ? Math.min(alturas[i], alta - 3 * fy) : alturas[i];
   }
   function escala() {
+    // Ampliado en el teléfono cabe el período entero, hasta 90 días, sin deslizar.
+    const entero = telefono.matches && dialogo.contains(visor);
     const visibles = Math.min(puntos.length, Number(zoom.value));
     const minimo = diario
       ? Number(zoom.value) <= 7
@@ -108,8 +115,8 @@ for (const visor of elementos('[data-chart]')) {
       : 68;
     // Ajustar un número entero de barras para que el eje no corte la primera cifra.
     const disponible = Math.max(1, area.clientWidth - 44);
-    const caben = Math.max(1, Math.floor(disponible / Math.max(17, minimo - 1)));
-    const paso = disponible / Math.min(visibles, caben);
+    const caben = Math.max(1, Math.floor(disponible / (entero ? 6 : Math.max(17, minimo - 1))));
+    paso = disponible / Math.min(visibles, caben);
     const w = 44 + paso * puntos.length;
     // Dejar exactamente 44 px para el eje incluso al comprimir 90 columnas.
     const base = Number(svg.getAttribute('width')) - 44;
@@ -117,6 +124,12 @@ for (const visor of elementos('[data-chart]')) {
     svg.style.width = w + 'px';
     const alto = svg.clientHeight || 292;
     const factor = (base + margen) / w;
+    // Con columnas muy estrechas, la cifra girada se ajusta a su columna para no pisar la de al lado.
+    const letra = Math.min(11, Math.max(8, paso * 1.12));
+    for (const t of cifras) {
+      t.style.fontSize = letra + 'px';
+      t.style.strokeWidth = letra < 11 ? '2' : '';
+    }
     const largo = Math.max(0, ...cifras.map((t) => t.getComputedTextLength()));
     const vertical = largo + 5 > paso;
     // Reservar espacio sobre la barra más alta y mantener la misma escala en el eje fijo.
@@ -140,7 +153,7 @@ for (const visor of elementos('[data-chart]')) {
       if (t.classList.contains('valor')) {
         t.setAttribute('text-anchor', vertical ? 'start' : 'middle');
         t.style.transformOrigin = x + 'px ' + t.getAttribute('y') + 'px';
-        t.style.transform = `scale(${factor}, ${fy})` + (vertical ? ' translateX(3.5px) rotate(-90deg)' : '');
+        t.style.transform = `scale(${factor}, ${fy})` + (vertical ? ` translateX(${letra * 0.32}px) rotate(-90deg)` : '');
         return;
       }
       if (t.getAttribute('text-anchor') === 'end') {
@@ -148,11 +161,23 @@ for (const visor of elementos('[data-chart]')) {
         return;
       }
       t.style.transformOrigin = x + 'px ' + t.getAttribute('y') + 'px';
+      // Las iniciales del día solo caben a partir de unos 11 px; las fechas de los lunes siguen.
+      if (t.classList.contains('inicial')) t.style.visibility = paso < 11 ? 'hidden' : '';
       const rotulo = t.classList.contains('eje') && !t.classList.contains('inicial');
       const px = (x - 44) / factor;
       const dx = rotulo ? Math.max(24 - px, Math.min(0, w - 44 - px - 24)) : 0;
       t.style.transform = 'translateX(' + dx * factor + 'px) scale(' + factor + ',' + fy + ')';
     });
+    // Con el período entero comprimido, dos fechas pueden pisarse en los extremos: queda la más reciente.
+    let siguiente = Infinity;
+    for (const t of Array.from(svg.querySelectorAll<SVGTextElement>('text.eje[text-anchor="middle"]:not(.inicial)')).reverse()) {
+      const px = (Number(t.getAttribute('x')) - 44) / factor;
+      const centro = Math.max(24, Math.min(w - 44 - 24, px));
+      const cabe = !entero || siguiente - centro >= 36;
+      t.style.visibility = cabe ? '' : 'hidden';
+      if (cabe) siguiente = centro;
+    }
+    fin.hidden = entero && area.scrollWidth <= area.clientWidth + 1;
     elegir(indice, true);
   }
   for (const option of zoom.options) {
@@ -179,13 +204,27 @@ for (const visor of elementos('[data-chart]')) {
       if (e.pointerType === 'mouse') elegir(i);
     };
   });
-  visor.querySelector<HTMLElement>('[data-end]')!.onclick = () => elegir(ultimo, true);
+  fin.onclick = () => elegir(ultimo, true);
   const media = visor.querySelector<HTMLInputElement>('[data-mean]');
   if (media) media.onchange = () => area.classList.toggle('sin-media', !media.checked);
   const ampliar = visor.querySelector<HTMLButtonElement>('[data-expand]')!;
   ampliar.hidden = false;
   ampliar.onclick = () => {
+    const previo = zoom.value;
     abrir(visor.querySelector('h3')!.innerText, visor, true);
+    if (telefono.matches) {
+      zoom.value = Array.from(zoom.options)
+        .filter((o) => !o.disabled)
+        .at(-1)!.value;
+      dialogo.addEventListener(
+        'close',
+        () => {
+          zoom.value = previo;
+          escala();
+        },
+        { once: true },
+      );
+    }
     escala();
   };
   escala();
