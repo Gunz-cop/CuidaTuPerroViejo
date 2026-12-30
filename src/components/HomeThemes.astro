@@ -1,0 +1,29 @@
+---
+// Todos los artículos, detrás de seis fotos de la casa. Cada foto es un
+// <details> nativo: se abre sin JavaScript. #pilares es un destino histórico.
+import { hrefDe, type HomeEntry, type indicePorTema } from '../lib/home';
+
+interface Props { indice: ReturnType<typeof indicePorTema<HomeEntry>> }
+const { grupos, total } = Astro.props.indice;
+---
+
+<section id="pilares" class="c-temas" aria-labelledby="pilares-titulo">
+  <div class="c-temas-cab">
+    <h2 id="pilares-titulo" data-destino>{total === 0 ? 'Explorar temas' : `Los ${total} artículos`}</h2>
+    {total > 0 && <button type="button" data-indice-todos hidden>Expandir todos</button>}
+  </div>
+  <div class="c-temas-lista">
+    {grupos.map(({ pilar, nombre, guia, foto, alt, articulos }) => (
+      <details>
+        <summary>
+          <img src={`/images/home/casa/${foto}.webp`} alt={alt} width="800" height="560" loading="lazy" decoding="async" />
+          <span class="c-tema">{nombre} <b>{articulos.length}</b></span>
+        </summary>
+        <ul>
+          {articulos.map((entry) => <li><a href={hrefDe(entry)}>{entry.data.title}</a></li>)}
+          <li><a href={`/${pilar}`} class="c-guia">{guia}</a></li>
+        </ul>
+      </details>
+    ))}
+  </div>
+</section>

@@ -1,0 +1,19 @@
+---
+// Las cuatro herramientas como cuatro baldosas del mismo piso. El orden y el
+// ancla histórica #calculadora vienen de la SDD §6.
+const baldosas = [
+  { palabra: '¿Está bien?', texto: 'Evaluar su calidad de vida', href: '/herramientas/calculadora-calidad-vida-perros' },
+  { palabra: '¿Qué edad tiene?', texto: 'Calcular su edad', href: '/herramientas/calculadora-edad-perro', id: 'calculadora' },
+  { palabra: '¿Le cuesta caminar?', texto: 'Elegir una ayuda de movilidad', href: '/herramientas/selector-movilidad-perros-mayores' },
+  { palabra: '¿Otra duda?', texto: 'Preguntar al asistente IA', href: '/asistente-ia' },
+];
+---
+
+<section id="herramientas" class="c-piso" aria-labelledby="herramientas-titulo">
+  <h2 id="herramientas-titulo" class="c-sr" data-destino>Herramientas</h2>
+  <ul>
+    {baldosas.map(({ palabra, texto, href, id }) => (
+      <li><a href={href} id={id} data-destino={id ? '' : undefined}><strong>{palabra}</strong> <span>{texto}</span></a></li>
+    ))}
+  </ul>
+</section>

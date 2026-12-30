@@ -15,7 +15,7 @@ Creada el 2026-12-03. Capturas en esta carpeta (`desk-*`, `mob-*`).
 | Gorro del logo | CSS sobre `.brand-mark` | Imagen `gorro.webp` sobre la esquina del logo. |
 | Guirnalda | `src/components/seasonal/NavidadGuirnalda.astro` | Tira `luces.webp` colgando del borde inferior de la navegación; resplandor cálido en modo oscuro. |
 | Nieve | `src/components/seasonal/NavidadNieve.astro` | Solo en la portada. 18 copos (9 en móvil), solo `transform` y `opacity`. |
-| Franja | `src/components/seasonal/NavidadFranja.astro` | Bajo el hero de la portada: petardos, cena, temblores, visitas y viajes, con rama de pino y acebo y esferas colgantes (estas solo en escritorio). Si un artículo cambia de pilar o se despublica, el build falla. |
+| Franja | `src/components/seasonal/NavidadFranja.astro` | En la portada, justo antes del índice de artículos (`#pilares`): petardos, cena, temblores, visitas y viajes, con rama de pino y acebo y esferas colgantes (estas solo en escritorio). Si un artículo cambia de pilar o se despublica, el build falla. |
 | Saludo | Pie de página | Una línea de felicitación. |
 
 Fuera de temporada, cada pieza lleva `data-season-only="navidad"` y queda en
@@ -52,8 +52,8 @@ Si se rehace el layout, conservar o volver a poner:
 
 - `<script is:inline set:html={SEASON_SCRIPT} />` en `<head>`.
 - `import '../styles/seasonal/navidad.css'`.
-- Clases `brand-mark` (logo), `site-glow-a` / `site-glow-b` (halos de fondo) y `hero-badge-dot`.
-- `<NavidadGuirnalda />` dentro de la navegación (que debe ser `position: sticky` o `relative`), `<NavidadNieve />` en la portada y `<NavidadFranja />` tras el hero.
+- Clases `brand-mark` (logo) y `site-glow-a` / `site-glow-b` (halos de fondo). `hero-badge-dot` se retiró con la portada de enero de 2027.
+- `<NavidadGuirnalda />` dentro de la navegación (que debe ser `position: sticky` o `relative`), `<NavidadNieve />` en la portada y `<NavidadFranja />` inmediatamente antes de `#pilares`, después de novedades o, si no se ven, de herramientas.
 
 ## Nueva temporada
 

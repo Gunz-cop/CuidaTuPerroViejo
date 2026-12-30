@@ -1,0 +1,31 @@
+---
+// Últimos artículos: la foto del más reciente y los dos anteriores. Solo se ve
+// con html[data-novedades] (60 días, ver src/lib/home.ts).
+import { mobileImageFor } from '../utils/image';
+import { fechaLegible, hrefDe } from '../lib/home';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { articulos: Array<CollectionEntry<'blog'>> }
+const { articulos } = Astro.props;
+---
+
+{articulos.length > 0 && (
+  <section class="c-nuevo" aria-labelledby="novedades-titulo">
+    <h2 id="novedades-titulo">Lo último</h2>
+    <ul>
+      {articulos.map((entry) => {
+        const { heroImage, title, datePublished } = entry.data;
+        const chica = heroImage && mobileImageFor(heroImage);
+        return (
+          <li>
+            <a href={hrefDe(entry)}>
+              {heroImage && <img src={chica || heroImage} srcset={chica ? `${chica} 400w, ${heroImage} 1200w` : undefined} sizes="(min-width: 900px) 33vw, 100vw" alt="" width="1200" height="675" loading="lazy" decoding="async" />}
+              <strong>{title}</strong>
+              <time datetime={datePublished}>{fechaLegible(datePublished)}</time>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+)}

@@ -115,6 +115,7 @@ const PAW = 'M12 11.2c-3.5 0-6.4 2.7-6.4 6 0 2 1.5 3.2 3.4 3.2 1.1 0 2-.5 3-.5s1
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7.2" cy="8" r="2.2"></circle><circle cx="16.8" cy="8" r="2.2"></circle><circle cx="4.8" cy="12.7" r="1.9"></circle><circle cx="19.2" cy="12.7" r="1.9"></circle><path d={PAW}></path></svg>
           Pregúntale al asistente
         </a>
+        <p class="ss-alt"><a href="/#pilares" data-ss-explore>Explorar artículos por tema</a></p>
         <p class="ss-eyebrow ss-eyebrow--spaced">O prueba con</p>
         <div class="ss-chips ss-chips--center">
           {topics.slice(0, 4).map(({ label, query }) => (
@@ -128,6 +129,7 @@ const PAW = 'M12 11.2c-3.5 0-6.4 2.7-6.4 6 0 2 1.5 3.2 3.4 3.2 1.1 0 2-.5 3-.5s1
         <p class="ss-empty-title">El buscador no pudo cargar</p>
         <p class="ss-empty-text">Revisa tu conexión y vuelve a intentarlo. Mientras tanto puedes entrar por tema.</p>
         <button type="button" class="ss-ask" data-ss-retry>Reintentar</button>
+        <p class="ss-alt"><a href="/#pilares" data-ss-explore>Explorar artículos por tema</a></p>
         <ul class="ss-sections ss-sections--spaced">
           {sections.map(({ label, href }) => (
             <li><a class="ss-section" href={href}><span>{label}</span></a></li>
@@ -402,22 +404,13 @@ const PAW = 'M12 11.2c-3.5 0-6.4 2.7-6.4 6 0 2 1.5 3.2 3.4 3.2 1.1 0 2-.5 3-.5s1
     color: var(--color-text-muted); background: var(--color-bg-base);
     border: 1px solid var(--color-brand-border); border-radius: 0.4rem;
   }
-  .ss-rotator { display: inline-grid; height: 1.5em; overflow: hidden; vertical-align: bottom; text-align: left; }
-  .ss-rotator > span { grid-area: 1 / 1; height: 1.5em; white-space: nowrap; opacity: 0; animation: ss-rotate 12s infinite; animation-delay: calc(var(--i) * 3s); }
 
   @keyframes ss-rise { from { opacity: 0; transform: translateY(0.6rem); } }
   @keyframes ss-sweep { to { background-size: 100% 100%; } }
   @keyframes ss-step { 0%, 100% { opacity: 0.12; } 35% { opacity: 0.9; } 70% { opacity: 0.12; } }
   @keyframes ss-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes ss-rotate {
-    0% { opacity: 0; transform: translateY(70%); }
-    3%, 22% { opacity: 1; transform: none; }
-    25%, 100% { opacity: 0; transform: translateY(-70%); }
-  }
 
   @media (prefers-reduced-motion: reduce) {
-    .ss-rotator > span { animation: none; }
-    .ss-rotator > span:first-child { opacity: 1; }
     .ss-trail-paw { opacity: 0.6; }
     .ss-results mark { background-size: 100% 100%; }
   }

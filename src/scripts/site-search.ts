@@ -107,6 +107,8 @@ export const initSiteSearch = () => {
   let shown = 0;
   let optionCount = 0;
   let active = -1;
+  /** Lo que abrió el buscador: recupera el foco al cancelar (Safari no enfoca los botones al pulsarlos). */
+  let activator: HTMLElement | undefined;
 
   const show = (view: View) => {
     views.forEach((node, name) => { node.hidden = name !== view; });
@@ -219,7 +221,11 @@ export const initSiteSearch = () => {
       return;
     }
 
-    const loadingTimer = window.setTimeout(() => { if (current === token) show('loading'); }, LOADING_DELAY_MS);
+    const loadingTimer = window.setTimeout(() => {
+      if (current !== token) return;
+      show('loading');
+      status.textContent = 'Buscando…';
+    }, LOADING_DELAY_MS);
     try {
       const pagefind = await loadPagefind();
       const response = await pagefind.debouncedSearch(toIndexQuery(query), {}, DEBOUNCE_MS);
@@ -235,7 +241,7 @@ export const initSiteSearch = () => {
       if (handles.length === 0) {
         term.textContent = query;
         show('empty');
-        status.textContent = `${resultSummary(0, query)}. Puedes preguntarle al asistente.`;
+        status.textContent = `${resultSummary(0, query)}. Puedes explorar los artículos por tema o preguntarle al asistente.`;
         return;
       }
 
@@ -255,6 +261,7 @@ export const initSiteSearch = () => {
 
   const open = (trigger?: HTMLElement) => {
     if (dialog.open || dialog.classList.contains('ss--morph')) return;
+    activator = trigger;
     // El hueco de la barra de desplazamiento se compensa para que la página no salte.
     document.documentElement.style.setProperty('--ss-scrollbar', `${window.innerWidth - document.documentElement.clientWidth}px`);
 
@@ -322,6 +329,15 @@ export const initSiteSearch = () => {
 
   // Un clic en el fondo (el propio <dialog>, fuera del panel) cierra.
   dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
+  dialog.addEventListener('close', () => {
+    if (activator && isVisible(activator)) activator.focus({ preventScroll: true });
+    activator = undefined;
+  });
+  // «Explorar artículos por tema» cierra y deja que el enlace lleve al índice.
+  dialog.querySelectorAll('[data-ss-explore]').forEach((link) => link.addEventListener('click', () => {
+    activator = undefined;
+    close();
+  }));
   dialog.querySelectorAll('[data-ss-close]').forEach((button) => button.addEventListener('click', close));
 
   /* --------------------------------- Escritura -------------------------------- */

@@ -10,13 +10,14 @@
  */
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { cuentaConLasPerras } from '../lib/home';
 
 const site = 'https://cuidatuperroviejo.com';
 const url = `${site}/luna-y-dakota`;
 const title = 'Luna y Dakota: las beagles senior de Cuida tu perro viejo';
 const description = 'Conoce a Luna y Dakota, las dos beagles senior con las que nació este sitio, y lee las guías que escribimos a partir de lo que vivimos con ellas.';
 
-const articulos = (await getCollection('blog', ({ data }) => data.status === 'Publicado' && (data.perros?.length ?? 0) > 0))
+const articulos = (await getCollection('blog', cuentaConLasPerras))
   .sort((a, b) => b.data.datePublished.localeCompare(a.data.datePublished))
   .map((entry) => ({
     href: `/${entry.data.pilar}/${entry.id}`,
