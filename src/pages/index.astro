@@ -2,22 +2,31 @@
 import { getCollection } from 'astro:content';
 import { seniorFrameworkText } from '../lib/dog-age';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomeAgeCalculator from '../components/HomeAgeCalculator.astro';
+import HomeArticleIndex from '../components/HomeArticleIndex.astro';
 import HomeCareDashboard from '../components/HomeCareDashboard.astro';
-import HomeCareStory from '../components/HomeCareStory.astro';
 import HomeFaqSection from '../components/HomeFaqSection.astro';
-import HomeHero from '../components/HomeHero.astro';
-import NavidadFranja from '../components/seasonal/NavidadFranja.astro';
-import HomePillarsHub from '../components/HomePillarsHub.astro';
-import HomeQuickGuide from '../components/HomeQuickGuide.astro';
-import HomeRecentPosts from '../components/HomeRecentPosts.astro';
+import HomeLunaDakota from '../components/HomeLunaDakota.astro';
+import HomeNews from '../components/HomeNews.astro';
+import HomeOpening from '../components/HomeOpening.astro';
+import HomeReadings from '../components/HomeReadings.astro';
 import HomeResources from '../components/HomeResources.astro';
-import HomeStatsBand from '../components/HomeStatsBand.astro';
+import HomeStart from '../components/HomeStart.astro';
+import HomeToolsPanel from '../components/HomeToolsPanel.astro';
+import NavidadFranja from '../components/seasonal/NavidadFranja.astro';
+import { COMERCIALES, HOME_READINGS } from '../data/home-readings';
+import { catalogo, cuentaConLasPerras, indicePorTema, novedadesScript, resolverLecturas } from '../lib/home';
+import '../styles/home.css';
 
-const blogEntries = await getCollection('blog', ({ data }) => data.status === 'Publicado');
-const recentPosts = blogEntries
-  .sort((a, b) => new Date(b.data.datePublished).getTime() - new Date(a.data.datePublished).getTime())
-  .slice(0, 3);
+const todas = await getCollection('blog');
+const articulos = catalogo(todas);
+const lecturas = resolverLecturas(todas, HOME_READINGS, COMERCIALES);
+const novedades = articulos.slice(0, 3);
+const enNovedades = new Set(novedades.map(({ id }) => id));
+const indice = indicePorTema(articulos);
+const conLasPerras = articulos.filter(cuentaConLasPerras).length;
+const scriptNovedades = novedadesScript(novedades[0]?.data.datePublished);
+// La imagen principal declarada es la que se ve junto a la primera lectura.
+const foto = lecturas[0]?.foto;
 
 const faqItems = [
   {
@@ -65,12 +74,14 @@ const structuredData = {
       name: 'Cuidados para perros senior: guía práctica y herramientas',
       description: 'Reconoce cambios, adapta su rutina y encuentra guías claras para cuidar la salud y el bienestar de tu perro senior.',
       isPartOf: { '@id': `${siteUrl}/#website` },
-      primaryImageOfPage: {
-        '@type': 'ImageObject',
-        url: `${siteUrl}/images/home/perro-senior-hero-cama-ortopedica.webp`,
-        width: 1200,
-        height: 800,
-      },
+      ...(foto && {
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: `${siteUrl}${foto.base}.webp`,
+          width: foto.width,
+          height: foto.height,
+        },
+      }),
       inLanguage: 'es',
     },
     {
@@ -115,21 +126,28 @@ const structuredData = {
   imageHeight={800}
   ogType="website"
 >
-  <slot name="head" slot="head">
+  <Fragment slot="head">
+    {scriptNovedades && <script is:inline set:html={scriptNovedades} />}
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-  </slot>
+  </Fragment>
 
-  <main tabindex="-1" id="main-content" class="w-full overflow-hidden">
-    <HomeHero />
+  <main tabindex="-1" id="main-content" class="hp w-full overflow-hidden">
+    <HomeOpening />
+    <div class="hp-wrap hp-first">
+      <HomeReadings lecturas={lecturas} enNovedades={enNovedades} totalIndice={indice.total} />
+      <HomeToolsPanel />
+    </div>
+    <HomeNews articulos={novedades} />
     <NavidadFranja />
-    <HomeStatsBand />
-    <HomePillarsHub />
-    <HomeAgeCalculator />
-    <HomeCareStory />
-    <HomeQuickGuide />
+    <HomeArticleIndex indice={indice} />
+    <HomeLunaDakota total={conLasPerras} />
+    <HomeStart />
     <HomeCareDashboard />
-    <HomeRecentPosts posts={recentPosts} />
-    <HomeFaqSection items={faqItems} />
     <HomeResources />
+    <HomeFaqSection items={faqItems} />
   </main>
 </BaseLayout>
+
+<script>
+  import '../scripts/home';
+</script>

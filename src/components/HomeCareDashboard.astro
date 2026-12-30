@@ -1,205 +1,65 @@
 ---
+// Seguimiento semanal: diez casillas que se guardan en este dispositivo, con
+// clave de semana ISO. #seguimiento y #checklist son destinos históricos.
 import HomeEmergencyAlerts from './HomeEmergencyAlerts.astro';
+
+const observaciones = [
+  { key: 'apetito', texto: 'Apetito diario e ingesta de agua estables.' },
+  { key: 'peso', texto: 'Control de peso y condición corporal (BCS).' },
+  { key: 'heces', texto: 'Heces y orina: evaluar consistencia y frecuencia.' },
+  { key: 'movilidad', texto: 'Movilidad: evaluar rigidez al levantarse.' },
+  { key: 'animo', texto: 'Ánimo y conducta general en casa.' },
+  { key: 'sueno', texto: 'Patrón del sueño: control de inquietud nocturna.' },
+  { key: 'higiene', texto: 'Higiene: cepillado y revisión dental regular.' },
+  { key: 'tratamientos', texto: 'Administración de tratamientos pautados.' },
+  { key: 'dolor', texto: 'Dolor latente: detectar jadeos o incomodidad.' },
+  { key: 'anotaciones', texto: 'Anotaciones de cambios para el veterinario.' },
+];
 ---
 
-<section
-  id="seguimiento"
-  class="border-y border-brand-border bg-brand-card/25 py-16 md:py-24"
-  aria-labelledby="seguimiento-title"
->
-  <div class="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
-    <div class="mb-10 max-w-2xl">
-      <p class="mb-2 text-sm font-bold uppercase tracking-wider text-brand-primary">
-        Seguimiento en casa
+<section id="seguimiento" class="hp-care hp-block" aria-labelledby="seguimiento-title">
+  <div class="hp-wrap hp-care-grid">
+    <div>
+      <h2 id="seguimiento-title" class="hp-h2" data-destino>Observa los cambios de esta semana</h2>
+      <p class="hp-care-intro" id="checklist-help">
+        Marca cada punto cuando lo hayas observado y comenta los cambios con tu veterinario. No es una puntuación médica.
       </p>
-      <h2 id="seguimiento-title" class="text-3xl font-bold tracking-tight text-brand-text md:text-4xl">
-        Observa los cambios de esta semana
-      </h2>
-      <p class="mt-4 text-base leading-relaxed text-brand-muted">
-        Registra diez aspectos cotidianos y lleva tus observaciones a la próxima consulta veterinaria.
-        Este registro no es una puntuación médica ni sustituye una valoración profesional.
-      </p>
-    </div>
 
-    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-      <div
-        id="checklist"
-        class="rounded-3xl border border-brand-border bg-brand-card p-5 shadow-sm sm:p-7 lg:col-span-7"
-        aria-labelledby="checklist-title"
-        aria-describedby="checklist-help"
-      >
-        <div class="mb-6 flex flex-col gap-3 border-b border-brand-border pb-5 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p class="text-sm font-bold uppercase tracking-wider text-brand-accent">Registro semanal</p>
-            <h3 id="checklist-title" class="mt-1 text-2xl font-bold text-brand-text">
-              Diez señales para revisar
-            </h3>
-          </div>
-          <span class="w-fit rounded-full border border-brand-primary/30 bg-brand-primary/10 px-3 py-2 text-sm font-semibold text-brand-primary">
-            Se guarda en este dispositivo
-          </span>
+      <div id="checklist">
+        <div class="hp-care-status">
+          <h3 id="checklist-title" data-destino>Diez señales para revisar</h3>
+          <span id="checklist-count" aria-live="polite">0 / 10</span>
+        </div>
+        <div
+          id="checklist-progress"
+          class="hp-care-progress"
+          role="progressbar"
+          aria-label="Observaciones registradas"
+          aria-valuemin="0"
+          aria-valuemax="10"
+          aria-valuenow="0"
+          aria-valuetext="0 de 10 observaciones registradas"
+        >
+          <div id="checklist-bar" style="width: 0%"></div>
         </div>
 
-        <p id="checklist-help" class="mb-5 text-sm leading-relaxed text-brand-muted">
-          Marca cada punto cuando lo hayas observado. Si detectas un cambio, anótalo para comentarlo con tu veterinario.
-        </p>
-
-        <div id="checklist-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="apetito"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Apetito diario e ingesta de agua estables.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="peso"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Control de peso y condición corporal (BCS).
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="heces"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Heces y orina: evaluar consistencia y frecuencia.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="movilidad"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Movilidad: evaluar rigidez al levantarse.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="animo"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Ánimo y conducta general en casa.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="sueno"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Patrón del sueño: control de inquietud nocturna.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="higiene"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Higiene: cepillado y revisión dental regular.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="tratamientos"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Administración de tratamientos pautados.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="dolor"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Dolor latente: detectar jadeos o incomodidad.
-            </span>
-          </label>
-
-          <label class="group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-2xl border border-brand-border bg-brand-bg/45 px-3 py-3 text-brand-text transition-colors duration-200 hover:border-brand-primary/50 hover:bg-brand-primary/5 has-[:checked]:border-brand-primary/60 has-[:checked]:bg-brand-primary/10">
-            <input
-              type="checkbox"
-              data-key="anotaciones"
-              class="checklist-item mt-1 h-6 w-6 shrink-0 cursor-pointer accent-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card"
-            />
-            <span class="text-sm leading-relaxed group-has-[:checked]:font-semibold">
-              Anotaciones de cambios para el veterinario.
-            </span>
-          </label>
+        <div id="checklist-grid" class="hp-care-items" role="group" aria-labelledby="checklist-title" aria-describedby="checklist-help">
+          {observaciones.map(({ key, texto }) => (
+            <label>
+              <input type="checkbox" data-key={key} class="checklist-item" />
+              <span>{texto}</span>
+            </label>
+          ))}
         </div>
 
-        <div class="mt-6 border-t border-brand-border pt-5">
-          <div class="mb-3 flex items-center justify-between gap-4">
-            <span id="checklist-progress-label" class="text-sm font-bold text-brand-primary">
-              Observaciones registradas
-            </span>
-            <span id="checklist-count" class="text-sm font-bold tabular-nums text-brand-text" aria-live="polite">
-              0 / 10
-            </span>
-          </div>
-
-          <div
-            id="checklist-progress"
-            class="h-3 w-full overflow-hidden rounded-full bg-brand-border"
-            role="progressbar"
-            aria-labelledby="checklist-progress-label"
-            aria-valuemin="0"
-            aria-valuemax="10"
-            aria-valuenow="0"
-            aria-valuetext="0 de 10 observaciones registradas"
-          >
-            <div
-              id="checklist-bar"
-              class="h-full rounded-full bg-brand-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
-              style="width: 0%"
-            ></div>
-          </div>
-
-          <div class="mt-4 flex justify-end">
-            <button
-              id="checklist-reset"
-              type="button"
-              class="min-h-11 rounded-xl border border-brand-border bg-brand-bg px-4 py-2 text-sm font-semibold text-brand-muted transition-colors duration-200 hover:border-brand-accent hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-card disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-brand-border disabled:hover:text-brand-muted"
-              disabled
-            >
-              Reiniciar esta semana
-            </button>
-          </div>
+        <div class="hp-care-foot">
+          <p>Se guarda solo en este dispositivo.</p>
+          <button id="checklist-reset" type="button" disabled>Reiniciar esta semana</button>
         </div>
       </div>
-
-      <div class="home-care-dashboard-emergency lg:col-span-5">
-        <HomeEmergencyAlerts />
-      </div>
     </div>
+
+    <HomeEmergencyAlerts />
   </div>
 </section>
 

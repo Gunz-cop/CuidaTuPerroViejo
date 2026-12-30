@@ -1,0 +1,19 @@
+---
+// Nota de Gonzalo, aprobada por él el 2026-12-20 (SDD §5). No la reescribas sin
+// su visto bueno. El enlace cuenta los artículos con el criterio de
+// /luna-y-dakota; no es un séptimo tema del índice.
+import { enlaceLunaYDakota } from '../lib/home';
+
+interface Props { total: number }
+---
+
+<section class="hp-home hp-block" aria-labelledby="en-casa-titulo">
+  <div class="hp-wrap">
+    <h2 id="en-casa-titulo" class="hp-h2">En casa con Luna y Dakota</h2>
+    <p class="hp-note">Soy Gonzalo. Compramos una cama para Luna y otra para Dakota. Las camas son más grandes que ellas y se tumban enteras sin tocar el suelo. A veces las encontramos a las dos apretujadas en una sola, con la otra vacía. Si estás eligiendo una cama, fíjate en cuánto espacio ocupa tu perro cuando se tumba.</p>
+    <a href="/luna-y-dakota" class="hp-more">
+      {enlaceLunaYDakota(Astro.props.total)}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+    </a>
+  </div>
+</section>
