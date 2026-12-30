@@ -1,0 +1,40 @@
+---
+// Apertura: el nombre del sitio a toda escala sobre una foto real de Dakota.
+// El H1 es la marca; debajo, qué es y quién lo escribe. Si el buscador no
+// arranca se retira su botón y quedan los accesos.
+import { hrefDe, type HomeEntry } from '../lib/home';
+
+interface Props { accesos: Array<{ id: string; rotulo: string; entry: HomeEntry }> }
+const { accesos } = Astro.props;
+---
+
+<section class="c-hero">
+  <img
+    class="c-hero-foto"
+    src="/images/home/casa/dakota-mira-1800.webp"
+    srcset="/images/home/casa/dakota-mira-900.webp 900w, /images/home/casa/dakota-mira-1800.webp 1800w"
+    sizes="(min-width: 900px) 75vw, 140vw"
+    width="1800" height="1619" fetchpriority="high"
+    alt="Dakota, beagle de cara canosa, sentada y mirando hacia arriba a la cámara"
+  />
+  <h1><span>Cuida tu</span> <span>perro viejo</span></h1>
+  <div class="c-hero-pie">
+    <p>Guías y herramientas de Gonzalo, de Costa Rica, y sus dos beagles.</p>
+    <button type="button" class="c-buscar" data-search-open data-home-search aria-haspopup="dialog">
+      ¿Qué le pasa a tu perro?
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m20 20-4.5-4.5"></path></svg>
+    </button>
+    <ul class="c-accesos">
+      {accesos.slice(0, 2).map(({ rotulo, entry }) => <li><a href={hrefDe(entry)}>{rotulo}</a></li>)}
+      <li><a href="#urgencias" class="c-alerta">Es una urgencia</a></li>
+      {accesos.slice(2).map(({ rotulo, entry }) => <li><a href={hrefDe(entry)}>{rotulo}</a></li>)}
+    </ul>
+  </div>
+</section>
+
+<script is:inline>
+  addEventListener('load', () => {
+    if (document.querySelector('[data-site-search][data-ss-ready]')) return;
+    document.querySelector('[data-home-search]')?.setAttribute('hidden', '');
+  });
+</script>

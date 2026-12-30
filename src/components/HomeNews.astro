@@ -1,28 +1,31 @@
 ---
-// «Últimos artículos». Oculto por defecto; lo muestra html[data-novedades], que
-// pone novedadesScript antes del primer pintado mientras la publicación más
-// reciente tenga 60 días o menos (SDD §3).
-import { fechaLegible, hrefDe, nombreDeTema, type HomeEntry } from '../lib/home';
+// Últimos artículos: la foto del más reciente y los dos anteriores. Solo se ve
+// con html[data-novedades] (60 días, ver src/lib/home.ts).
+import { mobileImageFor } from '../utils/image';
+import { fechaLegible, hrefDe } from '../lib/home';
+import type { CollectionEntry } from 'astro:content';
 
-interface Props { articulos: HomeEntry[] }
+interface Props { articulos: Array<CollectionEntry<'blog'>> }
 const { articulos } = Astro.props;
 ---
 
 {articulos.length > 0 && (
-  <section class="hp-news hp-block" aria-labelledby="novedades-titulo">
-    <div class="hp-wrap">
-      <h2 id="novedades-titulo" class="hp-h2">Últimos artículos</h2>
-      <ul>
-        {articulos.map((entry) => (
+  <section class="c-nuevo" aria-labelledby="novedades-titulo">
+    <h2 id="novedades-titulo">Lo último</h2>
+    <ul>
+      {articulos.map((entry) => {
+        const { heroImage, title, datePublished } = entry.data;
+        const chica = heroImage && mobileImageFor(heroImage);
+        return (
           <li>
-            <p class="hp-news-meta">
-              <time datetime={entry.data.datePublished}>{fechaLegible(entry.data.datePublished)}</time>
-              <span class="hp-topic">{nombreDeTema(entry.data.pilar)}</span>
-            </p>
-            <a href={hrefDe(entry)}>{entry.data.title}</a>
+            <a href={hrefDe(entry)}>
+              {heroImage && <img src={chica || heroImage} srcset={chica ? `${chica} 400w, ${heroImage} 1200w` : undefined} sizes="(min-width: 900px) 33vw, 100vw" alt="" width="1200" height="675" loading="lazy" decoding="async" />}
+              <strong>{title}</strong>
+              <time datetime={datePublished}>{fechaLegible(datePublished)}</time>
+            </a>
           </li>
-        ))}
-      </ul>
-    </div>
+        );
+      })}
+    </ul>
   </section>
 )}

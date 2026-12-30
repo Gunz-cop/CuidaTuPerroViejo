@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import type { HomeReading } from '../src/data/home-readings';
 import {
   DIAS_NOVEDADES, catalogo, cuentaConLasPerras, enlaceLunaYDakota, fechaLegible, indicePorTema,
-  novedadesScript, resolverLecturas, type HomeEntry,
+  edadEnAnios, novedadesScript, resolverLecturas, type HomeEntry,
 } from '../src/lib/home';
 
 const AHORA = new Date('2026-12-30T12:00:00Z');
@@ -85,4 +85,10 @@ test('las novedades se ven hasta el día 60 y desaparecen el 61', () => {
 
 test('la fecha se lee completa', () => {
   assert.equal(fechaLegible('2026-12-05'), '5 dic 2026');
+});
+
+test('la edad cumple años en el mes de nacimiento', () => {
+  assert.equal(edadEnAnios({ anio: 2014, mes: 4 }, new Date(2027, 2, 31)), 12);
+  assert.equal(edadEnAnios({ anio: 2014, mes: 4 }, new Date(2027, 3, 1)), 13);
+  assert.equal(edadEnAnios({ anio: 2015, mes: 10 }, new Date(2027, 0, 15)), 11);
 });

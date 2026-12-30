@@ -12,12 +12,12 @@ export interface HomeEntry {
 
 /** Los seis temas editoriales, en su orden fijo. `herramientas` no es un tema del índice. */
 export const TEMAS = [
-  { pilar: 'salud-perros-mayores', nombre: 'Salud', guia: 'Guía de salud' },
-  { pilar: 'alimentacion-perros-senior', nombre: 'Alimentación', guia: 'Guía de alimentación' },
-  { pilar: 'movilidad-dolor-perros-mayores', nombre: 'Movilidad y dolor', guia: 'Guía de movilidad' },
-  { pilar: 'salud-mental-emocional-perros', nombre: 'Salud mental y emocional', guia: 'Guía de salud emocional' },
-  { pilar: 'higiene-hogar-perros-senior', nombre: 'Higiene y hogar', guia: 'Guía de higiene y hogar' },
-  { pilar: 'cuidados-paliativos-perros', nombre: 'Cuidados paliativos', guia: 'Guía de cuidados paliativos' },
+  { pilar: 'salud-perros-mayores', nombre: 'Salud', guia: 'Guía de salud', foto: 'tema-salud', alt: 'Luna, beagle de cara blanca, panza arriba y mirando a la cámara' },
+  { pilar: 'alimentacion-perros-senior', nombre: 'Alimentación', guia: 'Guía de alimentación', foto: 'tema-alimentacion', alt: 'Dakota sentada espera mientras Luna come de su plato' },
+  { pilar: 'movilidad-dolor-perros-mayores', nombre: 'Movilidad y dolor', guia: 'Guía de movilidad', foto: 'tema-movilidad', alt: 'Dakota echada en el piso, junto al sillón' },
+  { pilar: 'salud-mental-emocional-perros', nombre: 'Salud mental y emocional', guia: 'Guía de salud emocional', foto: 'tema-mental', alt: 'Una mano acaricia la cabeza de Dakota, que cierra los ojos' },
+  { pilar: 'higiene-hogar-perros-senior', nombre: 'Higiene y hogar', guia: 'Guía de higiene y hogar', foto: 'tema-hogar', alt: 'Luna y Dakota dormidas sobre una alfombra, vistas desde arriba' },
+  { pilar: 'cuidados-paliativos-perros', nombre: 'Cuidados paliativos', guia: 'Guía de cuidados paliativos', foto: 'tema-paliativos', alt: 'Primer plano de Luna con la cabeza apoyada en la cama y Dakota dormida detrás' },
 ] as const;
 
 export const nombreDeTema = (pilar: string): string =>
@@ -122,4 +122,9 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 export function fechaLegible(fecha: string): string {
   const [anio, mes, dia] = fecha.split('-').map(Number) as [number, number, number];
   return `${dia} ${MESES[mes - 1]} ${anio}`;
+}
+
+/** Años cumplidos en la fecha de compilación, para las fichas de Luna y Dakota. */
+export function edadEnAnios(nacimiento: { anio: number; mes: number }, hoy: Date = new Date()): number {
+  return hoy.getFullYear() - nacimiento.anio - (hoy.getMonth() + 1 < nacimiento.mes ? 1 : 0);
 }

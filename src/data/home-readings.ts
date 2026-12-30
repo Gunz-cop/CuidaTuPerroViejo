@@ -1,8 +1,7 @@
 /**
  * Selección editorial de la portada (docs/home-enero-2027, SDD §3).
  *
- * `HOME_READINGS` es una lista ordenada: el primer puesto es la lectura con
- * foto. `id` es el identificador del artículo en la colección (el nombre del
+ * `HOME_READINGS` es una lista ordenada de accesos rápidos bajo el buscador. `id` es el identificador del artículo en la colección (el nombre del
  * archivo, sin ruta ni extensión) y `rotulo` el texto corto que se lee en la
  * portada; el título del artículo no cambia.
  *
@@ -17,18 +16,12 @@
 export interface HomeReading {
   id: string;
   rotulo: string;
-  /** Foto 3:2 en /images/home, con variantes `-400` y `-800`. Solo se usa en el primer puesto. */
-  foto?: { base: string; width: number; height: number };
 }
 
 export const HOME_READINGS: readonly HomeReading[] = [
-  {
-    id: 'cama-ortopedica-perros-mayores-displasia-artrosis',
-    rotulo: 'Cómo elegir una cama ortopédica para tu perro',
-    foto: { base: '/images/home/perro-senior-hero-cama-ortopedica', width: 1200, height: 800 },
-  },
-  { id: 'comida-casera-perros-mayores', rotulo: 'Comida casera para perros mayores' },
-  { id: 'incontinencia-urinaria-perros-mayores', rotulo: 'Incontinencia urinaria en perros mayores' },
+  { id: 'comida-casera-perros-mayores', rotulo: 'Comida casera' },
+  { id: 'incontinencia-urinaria-perros-mayores', rotulo: 'Incontinencia' },
+  { id: 'cama-ortopedica-perros-mayores-displasia-artrosis', rotulo: 'Camas ortopédicas' },
 ];
 
 /** Comparativas con enlaces de afiliado: nunca van en la selección. Actualízala al publicar otra. */

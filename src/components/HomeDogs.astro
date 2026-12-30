@@ -1,0 +1,26 @@
+---
+// Luna y Dakota con su edad. Los datos son los de /luna-y-dakota; la edad se
+// calcula al compilar (Dakota cumple en abril, Luna en octubre).
+import { edadEnAnios, enlaceLunaYDakota } from '../lib/home';
+
+interface Props { total: number }
+const perras = [
+  { nombre: 'Luna', nace: { anio: 2015, mes: 10 }, foto: 'luna', alt: 'Luna, beagle tricolor de cara blanca, echada de frente sobre las baldosas', texto: 'Salta, corre y juega, aunque ya tiene la cara blanca.' },
+  { nombre: 'Dakota', nace: { anio: 2014, mes: 4 }, foto: 'dakota', alt: 'Dakota, beagle de cara canosa, echada sobre las baldosas con una pata estirada', texto: 'Llegó adoptada, ya senior. Duerme mucho y ronca.' },
+];
+---
+
+<section class="c-perras" aria-labelledby="perras-titulo">
+  <h2 id="perras-titulo">Aquí mandan ellas</h2>
+  <ul>
+    {perras.map(({ nombre, nace, foto, alt, texto }) => (
+      <li>
+        <img src={`/images/home/casa/${foto}.webp`} alt={alt} width="756" height="780" loading="lazy" decoding="async" />
+        <p class="c-edad"><b>{edadEnAnios(nace)}</b> <span>años</span></p>
+        <h3>{nombre}</h3>
+        <p>{texto}</p>
+      </li>
+    ))}
+  </ul>
+  <a href="/luna-y-dakota" class="c-boton">{enlaceLunaYDakota(Astro.props.total)}</a>
+</section>

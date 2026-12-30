@@ -2,31 +2,26 @@
 import { getCollection } from 'astro:content';
 import { seniorFrameworkText } from '../lib/dog-age';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomeArticleIndex from '../components/HomeArticleIndex.astro';
+import HomeBed from '../components/HomeBed.astro';
 import HomeCareDashboard from '../components/HomeCareDashboard.astro';
-import HomeFaqSection from '../components/HomeFaqSection.astro';
-import HomeLunaDakota from '../components/HomeLunaDakota.astro';
+import HomeClosing from '../components/HomeClosing.astro';
+import HomeDogs from '../components/HomeDogs.astro';
+import HomeEmergencyAlerts from '../components/HomeEmergencyAlerts.astro';
+import HomeHero from '../components/HomeHero.astro';
 import HomeNews from '../components/HomeNews.astro';
-import HomeOpening from '../components/HomeOpening.astro';
-import HomeReadings from '../components/HomeReadings.astro';
-import HomeResources from '../components/HomeResources.astro';
-import HomeStart from '../components/HomeStart.astro';
-import HomeToolsPanel from '../components/HomeToolsPanel.astro';
-import NavidadFranja from '../components/seasonal/NavidadFranja.astro';
+import HomeThemes from '../components/HomeThemes.astro';
+import HomeTools from '../components/HomeTools.astro';
 import { COMERCIALES, HOME_READINGS } from '../data/home-readings';
 import { catalogo, cuentaConLasPerras, indicePorTema, novedadesScript, resolverLecturas } from '../lib/home';
 import '../styles/home.css';
 
 const todas = await getCollection('blog');
 const articulos = catalogo(todas);
-const lecturas = resolverLecturas(todas, HOME_READINGS, COMERCIALES);
+const accesos = resolverLecturas(todas, HOME_READINGS, COMERCIALES);
 const novedades = articulos.slice(0, 3);
-const enNovedades = new Set(novedades.map(({ id }) => id));
 const indice = indicePorTema(articulos);
 const conLasPerras = articulos.filter(cuentaConLasPerras).length;
 const scriptNovedades = novedadesScript(novedades[0]?.data.datePublished);
-// La imagen principal declarada es la que se ve junto a la primera lectura.
-const foto = lecturas[0]?.foto;
 
 const faqItems = [
   {
@@ -74,14 +69,12 @@ const structuredData = {
       name: 'Cuidados para perros senior: guía práctica y herramientas',
       description: 'Reconoce cambios, adapta su rutina y encuentra guías claras para cuidar la salud y el bienestar de tu perro senior.',
       isPartOf: { '@id': `${siteUrl}/#website` },
-      ...(foto && {
-        primaryImageOfPage: {
-          '@type': 'ImageObject',
-          url: `${siteUrl}${foto.base}.webp`,
-          width: foto.width,
-          height: foto.height,
-        },
-      }),
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: `${siteUrl}/images/home/casa/dakota-mira-1800.webp`,
+        width: 1800,
+        height: 1619,
+      },
       inLanguage: 'es',
     },
     {
@@ -127,24 +120,21 @@ const structuredData = {
   ogType="website"
 >
   <Fragment slot="head">
+    <link rel="preload" href="/fonts/sofia-extra-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
     {scriptNovedades && <script is:inline set:html={scriptNovedades} />}
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <main tabindex="-1" id="main-content" class="hp w-full overflow-hidden">
-    <HomeOpening />
-    <div class="hp-wrap hp-first">
-      <HomeReadings lecturas={lecturas} enNovedades={enNovedades} totalIndice={indice.total} />
-      <HomeToolsPanel />
-    </div>
+  <main tabindex="-1" id="main-content" class="casa">
+    <HomeHero accesos={accesos} />
+    <HomeTools />
+    <HomeDogs total={conLasPerras} />
+    <HomeThemes indice={indice} />
     <HomeNews articulos={novedades} />
-    <NavidadFranja />
-    <HomeArticleIndex indice={indice} />
-    <HomeLunaDakota total={conLasPerras} />
-    <HomeStart />
+    <HomeBed />
     <HomeCareDashboard />
-    <HomeResources />
-    <HomeFaqSection items={faqItems} />
+    <HomeEmergencyAlerts />
+    <HomeClosing items={faqItems} />
   </main>
 </BaseLayout>
 

@@ -1,0 +1,40 @@
+---
+// Cierre: dónde se escribe el sitio, preguntas frecuentes (mismo texto que el
+// FAQPage de la portada) y fuentes generales.
+interface Props { items: Array<{ question: string; answer: string }> }
+const { items } = Astro.props;
+const fuentes = [
+  { href: 'https://www.aaha.org/resources/2023-aaha-senior-care-guidelines-for-dogs-and-cats/', texto: 'AAHA (2023). Senior Dog & Cat Care Guidelines.' },
+  { href: 'https://www.aaha.org/resources/life-stage-canine-2019/canine-life-stage-definitions/', texto: 'AAHA (2019). Canine Life Stage Definitions.' },
+  { href: 'https://www.avma.org/resources/pet-owners/petcare/senior-pets', texto: 'AVMA. Senior pets: increased veterinary care.' },
+  { href: 'https://wsava.org/wp-content/uploads/2020/01/Body-Condition-Score-Dog.pdf', texto: 'WSAVA. Body Condition Score (Dog).' },
+  { href: 'https://www.merckvetmanual.com/dog-owners/behavior-of-dogs/behavior-problems-in-dogs', texto: 'Merck Veterinary Manual. Behavior Problems in Dogs: disfunción cognitiva.' },
+];
+---
+
+<section class="c-taller" aria-labelledby="resources-title">
+  <img
+    src="/images/home/casa/bajo-el-escritorio-900.webp"
+    srcset="/images/home/casa/bajo-el-escritorio-900.webp 900w, /images/home/casa/bajo-el-escritorio-1740.webp 1740w"
+    sizes="100vw" width="1740" height="722" loading="lazy" decoding="async"
+    alt="Dakota sentada bajo el escritorio con la boca abierta; al lado se ve la parte de atrás de Luna, echada"
+  />
+  <div>
+    <h2 id="resources-title">Se escribe aquí, con ellas debajo del escritorio</h2>
+    <p>Gonzalo, de Costa Rica. Las guías se apoyan en fuentes veterinarias como AAHA, WSAVA y AVMA. No sustituyen la consulta con tu veterinario.</p>
+    <p class="c-enlaces"><a href="/acerca-de">Sobre el sitio</a> <a href="/politica-editorial">Política editorial</a></p>
+  </div>
+</section>
+
+<section class="c-faq" aria-labelledby="home-faq-title">
+  <h2 id="home-faq-title">Lo que más se pregunta</h2>
+  <div>
+    {items.map(({ question, answer }) => (
+      <details><summary>{question}</summary><p>{answer}</p></details>
+    ))}
+    <details>
+      <summary>Fuentes veterinarias de referencia</summary>
+      <ol>{fuentes.map(({ href, texto }) => <li><a href={href} rel="noopener nofollow" target="_blank">{texto}</a></li>)}</ol>
+    </details>
+  </div>
+</section>

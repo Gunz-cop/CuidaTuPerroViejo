@@ -1,65 +1,40 @@
 ---
-// Seguimiento semanal: diez casillas que se guardan en este dispositivo, con
-// clave de semana ISO. #seguimiento y #checklist son destinos históricos.
-import HomeEmergencyAlerts from './HomeEmergencyAlerts.astro';
-
+// Repaso semanal: diez baldosas que se marcan y se guardan en este dispositivo,
+// con clave de semana ISO. #seguimiento y #checklist son destinos históricos.
 const observaciones = [
-  { key: 'apetito', texto: 'Apetito diario e ingesta de agua estables.' },
-  { key: 'peso', texto: 'Control de peso y condición corporal (BCS).' },
-  { key: 'heces', texto: 'Heces y orina: evaluar consistencia y frecuencia.' },
-  { key: 'movilidad', texto: 'Movilidad: evaluar rigidez al levantarse.' },
-  { key: 'animo', texto: 'Ánimo y conducta general en casa.' },
-  { key: 'sueno', texto: 'Patrón del sueño: control de inquietud nocturna.' },
-  { key: 'higiene', texto: 'Higiene: cepillado y revisión dental regular.' },
-  { key: 'tratamientos', texto: 'Administración de tratamientos pautados.' },
-  { key: 'dolor', texto: 'Dolor latente: detectar jadeos o incomodidad.' },
-  { key: 'anotaciones', texto: 'Anotaciones de cambios para el veterinario.' },
+  { key: 'apetito', corto: 'Come y bebe', texto: '¿Igual que siempre?' },
+  { key: 'peso', corto: 'Peso', texto: '¿Subió o bajó?' },
+  { key: 'heces', corto: 'Heces y orina', texto: '¿Cambió algo?' },
+  { key: 'movilidad', corto: 'Se levanta', texto: '¿Le cuesta o está rígido?' },
+  { key: 'animo', corto: 'Ánimo', texto: '¿Se comporta como siempre?' },
+  { key: 'sueno', corto: 'Sueño', texto: '¿Está inquieto de noche?' },
+  { key: 'higiene', corto: 'Pelo y dientes', texto: '¿Lo cepillaste?' },
+  { key: 'tratamientos', corto: 'Medicinas', texto: '¿Las tomó como indicó el veterinario?' },
+  { key: 'dolor', corto: 'Dolor', texto: '¿Jadea o se queja sin motivo?' },
+  { key: 'anotaciones', corto: 'Notas', texto: '¿Apuntaste los cambios?' },
 ];
 ---
 
-<section id="seguimiento" class="hp-care hp-block" aria-labelledby="seguimiento-title">
-  <div class="hp-wrap hp-care-grid">
-    <div>
-      <h2 id="seguimiento-title" class="hp-h2" data-destino>Observa los cambios de esta semana</h2>
-      <p class="hp-care-intro" id="checklist-help">
-        Marca cada punto cuando lo hayas observado y comenta los cambios con tu veterinario. No es una puntuación médica.
-      </p>
-
-      <div id="checklist">
-        <div class="hp-care-status">
-          <h3 id="checklist-title" data-destino>Diez señales para revisar</h3>
-          <span id="checklist-count" aria-live="polite">0 / 10</span>
-        </div>
-        <div
-          id="checklist-progress"
-          class="hp-care-progress"
-          role="progressbar"
-          aria-label="Observaciones registradas"
-          aria-valuemin="0"
-          aria-valuemax="10"
-          aria-valuenow="0"
-          aria-valuetext="0 de 10 observaciones registradas"
-        >
-          <div id="checklist-bar" style="width: 0%"></div>
-        </div>
-
-        <div id="checklist-grid" class="hp-care-items" role="group" aria-labelledby="checklist-title" aria-describedby="checklist-help">
-          {observaciones.map(({ key, texto }) => (
-            <label>
-              <input type="checkbox" data-key={key} class="checklist-item" />
-              <span>{texto}</span>
-            </label>
-          ))}
-        </div>
-
-        <div class="hp-care-foot">
-          <p>Se guarda solo en este dispositivo.</p>
-          <button id="checklist-reset" type="button" disabled>Reiniciar esta semana</button>
-        </div>
-      </div>
+<section id="seguimiento" class="c-semana" aria-labelledby="seguimiento-title">
+  <div class="c-semana-cab">
+    <h2 id="seguimiento-title" data-destino>¿Cómo va esta semana?</h2>
+    <p id="checklist-help">Toca lo que ya revisaste y cuéntale los cambios a tu veterinario. No es una puntuación médica.</p>
+  </div>
+  <div id="checklist">
+    <div id="checklist-grid" role="group" aria-labelledby="seguimiento-title" aria-describedby="checklist-help">
+      {observaciones.map(({ key, corto, texto }) => (
+        <label>
+          <input type="checkbox" data-key={key} class="checklist-item" />
+          <b>{corto}</b> <span>{texto}</span>
+        </label>
+      ))}
     </div>
-
-    <HomeEmergencyAlerts />
+    <div class="c-semana-pie">
+      <div id="checklist-progress" role="progressbar" aria-label="Observaciones registradas" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div id="checklist-bar" style="width: 0%"></div></div>
+      <span id="checklist-count" aria-live="polite">0 / 10</span>
+      <button id="checklist-reset" type="button" disabled>Reiniciar</button>
+      <p>Se guarda solo en este dispositivo.</p>
+    </div>
   </div>
 </section>
 
