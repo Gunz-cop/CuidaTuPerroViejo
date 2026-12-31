@@ -2,7 +2,6 @@
 import '../styles/global.css';
 import '../styles/seasonal/navidad.css';
 import NavidadGuirnalda from '../components/seasonal/NavidadGuirnalda.astro';
-import NavidadNieve from '../components/seasonal/NavidadNieve.astro';
 import { SEASON_SCRIPT } from '../lib/seasonal.mjs';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import CanineAiAssistant from '../components/CanineAiAssistant.astro';
@@ -433,6 +432,7 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
       Saltar al contenido principal
     </a>
 
+    <slot name="navigation">
     <!-- Decorative background elements -->
     <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
       <div class="site-glow-a absolute right-0 top-0 h-[500px] w-[500px] rounded-full bg-brand-primary/5 blur-3xl dark:bg-brand-primary/10"></div>
@@ -522,12 +522,12 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
       <NavidadGuirnalda />
     </nav>
 
-    {normalizedPath === '/' && <NavidadNieve />}
+    </slot>
 
     <!-- Main Content -->
     <slot />
 
-    <!-- Footer -->
+    <slot name="footer">
     <footer class="mt-auto border-t border-brand-border bg-brand-card/30 py-10 transition-colors sm:py-12">
       <div class="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
         <div class="grid gap-8 border-b border-brand-border pb-8 sm:grid-cols-12">
@@ -569,6 +569,7 @@ const materialSymbolsURL = 'https://fonts.googleapis.com/css2?family=Material+Sy
         </div>
       </div>
     </footer>
+    </slot>
 
     <SiteSearch />
     <script>

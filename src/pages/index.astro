@@ -1,135 +1,306 @@
 ---
-import { getCollection } from 'astro:content';
-import { seniorFrameworkText } from '../lib/dog-age';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomeAgeCalculator from '../components/HomeAgeCalculator.astro';
-import HomeCareDashboard from '../components/HomeCareDashboard.astro';
-import HomeCareStory from '../components/HomeCareStory.astro';
-import HomeFaqSection from '../components/HomeFaqSection.astro';
-import HomeHero from '../components/HomeHero.astro';
-import NavidadFranja from '../components/seasonal/NavidadFranja.astro';
-import HomePillarsHub from '../components/HomePillarsHub.astro';
-import HomeQuickGuide from '../components/HomeQuickGuide.astro';
-import HomeRecentPosts from '../components/HomeRecentPosts.astro';
-import HomeResources from '../components/HomeResources.astro';
-import HomeStatsBand from '../components/HomeStatsBand.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import HomeEmergencyAlerts from '../components/HomeEmergencyAlerts.astro';
+import { AVISO_MODO } from '../lib/visitas/config';
 
-const blogEntries = await getCollection('blog', ({ data }) => data.status === 'Publicado');
-const recentPosts = blogEntries
-  .sort((a, b) => new Date(b.data.datePublished).getTime() - new Date(a.data.datePublished).getTime())
-  .slice(0, 3);
-
-const faqItems = [
-  {
-    question: '¿A qué edad se considera senior un perro?',
-    answer: seniorFrameworkText(),
-  },
-  {
-    question: '¿Cuánto debe caminar un perro mayor al día?',
-    answer: 'Suelen funcionar mejor varios paseos cortos y tranquilos que uno largo. Ajusta el tiempo y el ritmo según su dolor, fatiga, temperatura ambiental y recuperación después de cada salida.',
-  },
-  {
-    question: '¿Qué comida es mejor para un perro senior?',
-    answer: 'La dieta debe adaptarse a su condición corporal, actividad y posibles enfermedades. Conviene priorizar proteínas de buena calidad y controlar las calorías, siempre con indicación veterinaria si existen problemas renales, digestivos u otras condiciones.',
-  },
-  {
-    question: '¿Cómo sé si mi perro mayor tiene dolor?',
-    answer: 'Fíjate en rigidez al levantarse, dificultad para subir o bajar, menor interés por pasear, jadeo sin calor, irritabilidad, aislamiento o cambios en el sueño. Un cambio persistente merece una consulta veterinaria.',
-  },
-  {
-    question: '¿Cómo adapto la casa si tiene movilidad reducida?',
-    answer: 'Añade superficies antideslizantes, evita saltos, facilita el acceso con rampas estables, coloca una cama cómoda y deja agua y comida en lugares fáciles de alcanzar.',
-  },
-  {
-    question: '¿Cuándo debo acudir a urgencias?',
-    answer: 'Busca atención inmediata ante dificultad para respirar, colapso, convulsiones, dolor intenso, sangrado que no cede, vómitos repetidos o una desorientación repentina y severa.',
-  },
+const topics = [
+  ['Salud y prevención', '/salud-perros-mayores'],
+  ['Alimentación', '/alimentacion-perros-senior'],
+  ['Movilidad y dolor', '/movilidad-dolor-perros-mayores'],
+  ['Mente y emociones', '/salud-mental-emocional-perros'],
+  ['Higiene y hogar', '/higiene-hogar-perros-senior'],
+  ['Cuidados paliativos', '/cuidados-paliativos-perros'],
 ];
-
-const siteUrl = 'https://cuidatuperroviejo.com';
+const tools = [
+  ['Calidad de vida', '/herramientas/calculadora-calidad-vida-perros', 'Evaluá su bienestar'],
+  ['Edad', '/herramientas/calculadora-edad-perro', 'Calculá su edad humana'],
+  ['Movilidad', '/herramientas/selector-movilidad-perros-mayores', 'Elegí una ayuda para caminar'],
+  ['Asistente IA', '/asistente-ia', 'Hacé una pregunta'],
+];
+const links = [
+  ['Herramientas', '#herramientas'],
+  ['Artículos por tema', '#pilares'],
+  ['Sobre mí', '/acerca-de'],
+];
+const site = 'https://cuidatuperroviejo.com';
+const title = 'Cómo cuidar a tu perro mayor | Cuida tu Perro Viejo';
+const description = 'Guías y herramientas para cuidar a tu perro mayor. Salud, alimentación, movilidad y calidad de vida, desde Costa Rica con Luna y Dakota.';
+const image = '/images/home/luna-dakota-1200.webp';
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'WebSite',
-      '@id': `${siteUrl}/#website`,
-      url: `${siteUrl}/`,
-      name: 'Cuida tu Perro Viejo',
-      description: 'Guías y herramientas para cuidar el bienestar de perros senior.',
-      inLanguage: 'es',
+      '@type': 'WebSite', '@id': site + '/#website', url: site + '/',
+      name: 'Cuida tu Perro Viejo', description, inLanguage: 'es',
     },
     {
-      '@type': 'WebPage',
-      '@id': `${siteUrl}/#webpage`,
-      url: `${siteUrl}/`,
-      name: 'Cuidados para perros senior: guía práctica y herramientas',
-      description: 'Reconoce cambios, adapta su rutina y encuentra guías claras para cuidar la salud y el bienestar de tu perro senior.',
-      isPartOf: { '@id': `${siteUrl}/#website` },
-      primaryImageOfPage: {
-        '@type': 'ImageObject',
-        url: `${siteUrl}/images/home/perro-senior-hero-cama-ortopedica.webp`,
-        width: 1200,
-        height: 800,
-      },
-      inLanguage: 'es',
+      '@type': 'WebPage', '@id': site + '/#webpage', url: site + '/',
+      name: title, description, inLanguage: 'es', isPartOf: { '@id': site + '/#website' },
+      primaryImageOfPage: { '@type': 'ImageObject', url: site + image, width: 1200, height: 800 },
     },
     {
-      '@type': 'FAQPage',
-      '@id': `${siteUrl}/#faq`,
-      mainEntity: faqItems.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
+      '@type': 'ItemList', '@id': site + '/#pilares', name: 'Artículos por tema',
+      numberOfItems: topics.length,
+      itemListElement: topics.map(([name, path], index) => ({
+        '@type': 'ListItem', position: index + 1,
+        item: { '@type': 'WebPage', name, url: site + path },
       })),
-      inLanguage: 'es',
-    },
-    {
-      '@type': 'ItemList',
-      '@id': `${siteUrl}/#guias`,
-      name: 'Guías para cuidar a un perro senior',
-      numberOfItems: 6,
-      itemListElement: [
-        ['Salud en perros mayores', '/salud-perros-mayores'],
-        ['Alimentación del perro senior', '/alimentacion-perros-senior'],
-        ['Movilidad y dolor', '/movilidad-dolor-perros-mayores'],
-        ['Salud mental y emociones', '/salud-mental-emocional-perros'],
-        ['Higiene y hogar', '/higiene-hogar-perros-senior'],
-        ['Cuidados paliativos', '/cuidados-paliativos-perros'],
-      ].map(([name, path], index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        item: { '@type': 'WebPage', name, url: `${siteUrl}${path}` },
-      })),
-      inLanguage: 'es',
     },
   ],
 };
 ---
-
-<BaseLayout
-  title="Cuidados para perros senior: guía práctica y herramientas"
-  description="Reconoce cambios, adapta su rutina y encuentra guías claras para cuidar la salud y el bienestar de tu perro senior."
-  keywords="cuidar perro senior, perro viejo, perros mayores, salud perros mayores, alimentación perro senior, movilidad perros mayores"
-  image="/images/home/perro-senior-hero-cama-ortopedica.webp"
-  imageWidth={1200}
-  imageHeight={800}
-  ogType="website"
->
-  <slot name="head" slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-  </slot>
-
-  <main tabindex="-1" id="main-content" class="w-full overflow-hidden">
-    <HomeHero />
-    <NavidadFranja />
-    <HomeStatsBand />
-    <HomePillarsHub />
-    <HomeAgeCalculator />
-    <HomeCareStory />
-    <HomeQuickGuide />
-    <HomeCareDashboard />
-    <HomeRecentPosts posts={recentPosts} />
-    <HomeFaqSection items={faqItems} />
-    <HomeResources />
+<BaseLayout {title} {description} {image} showAiAssistant={false}>
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <header slot="navigation" class="cover" id="inicio">
+    <nav class="wrap flex items-center justify-between" aria-label="Principal">
+      <a class="logo flex items-center" href="/">
+        <svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
+          <ellipse cx="6" cy="16" rx="4" ry="6" transform="rotate(-25 6 16)"/>
+          <ellipse cx="15" cy="8" rx="4.3" ry="6"/>
+          <ellipse cx="26" cy="9" rx="4.3" ry="6"/>
+          <ellipse cx="34" cy="18" rx="4" ry="6" transform="rotate(25 34 18)"/>
+          <path d="M20 16C14 16 13 21 8 26C2 34 9 39 16 36Q20 34 24 36C33 40 38 32 31 26C26 21 26 16 20 16"/>
+        </svg>
+        Cuida tu<br/>Perro Viejo
+      </a>
+      <div class="desktop-links hidden lg:flex items-center">
+        {links.map(([label,href]) => <a {href}>{label}</a>)}
+        <ThemeToggle />
+      </div>
+      <a href="#urgencias" class="emergency flex items-center" aria-haspopup="dialog" aria-label="Urgencias veterinarias">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M6 1h6v5h5v6h-5v5H6v-5H1V6h5z"/></svg>
+        Urgencias<span class="hidden sm:inline">&nbsp;veterinarias</span>
+      </a>
+      <details class="lg:hidden">
+        <summary aria-label="Menú">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </summary>
+        <div class="menu">
+          {links.map(([label,href]) => <a {href}>{label}</a>)}
+          <ThemeToggle />
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main class="cover" tabindex="-1" id="main-content">
+    <section class="hero wrap">
+      <div class="welcome">
+        <h1>Tu perro mayor, <br/><em>a su ritmo.</em></h1>
+        <p>Soy <span class="name">Gonzalo</span>. Escribo desde Costa&nbsp;Rica, donde vivo con mis dos beagles mayores, <span class="name">Luna&nbsp;y&nbsp;Dakota</span>.</p>
+        <button type="button" class="search" data-search-open aria-haspopup="dialog">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>
+          Buscar síntomas, cuidados…
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <figure>
+        <img src={image} width="1200" height="800" alt="Ilustración de Luna y Dakota juntas entre hojas y flores tropicales" fetchpriority="high"
+          srcset="/images/home/luna-dakota-750.webp 750w, /images/home/luna-dakota-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" />
+        <figcaption aria-hidden="true">
+          {['Luna', 'Dakota'].map(name => <span>{name}
+            <svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 4Q34 -1 55 23L43 21M55 23L53 11"/>
+            </svg>
+          </span>)}
+        </figcaption>
+      </figure>
+    </section>
+    <section id="herramientas">
+      <div class="wrap">
+        <h2>Herramientas</h2>
+        <div class="tools">
+          {tools.map(([name, href, hint]) => (
+            <a {href}>
+              <i aria-hidden="true"></i>
+              <span>{name} <small>{hint}</small></span>
+              <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15 15 3M4 3h11v11"/></svg>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+    <div class="wrap reading">
+      <section id="pilares">
+        <h2>Artículos por tema</h2>
+        {topics.map(([name,href],i) => (
+          <a {href}><span aria-hidden="true">0{i+1}</span>{name}<b aria-hidden="true">→</b></a>
+        ))}
+      </section>
+      <section class="story">
+        <div class="print">
+          <img loading="lazy" src="/images/blog/camas-entrada-baja-perro-mayor-comparativa/luna-dakota-juntas-una-cama-800.webp" alt="Luna y Dakota compartiendo cama" width="800" height="450" />
+          <span>Luna y Dakota ♡</span>
+        </div>
+        <div>
+          <h2>En casa</h2>
+          <p>Luna ya tiene la cara blanca y sigue corriendo y jugando. Dakota duerme mucho, ronca y le encanta salir.</p>
+          <a href="/luna-y-dakota">Conocé a las dos <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </div>
   </main>
+  <footer slot="footer" class="cover">
+    <div class="wrap">
+      <nav aria-label="Información">
+        <a href="/acerca-de">Sobre mí</a>
+        <a href="/politica-editorial">Política editorial</a>
+        <a href="/contacto">Contacto</a>
+        <a href="/politica-de-privacidad">Privacidad</a>
+        <a href="/politica-de-cookies">Cookies</a>
+        {AVISO_MODO !== null && <button type="button" data-preferencias-cookies>Preferencias de cookies</button>}
+      </nav>
+      <p>La información del sitio no sustituye una consulta veterinaria.</p>
+      <p>© 2026 Cuida tu Perro Viejo</p>
+    </div>
+    <dialog aria-labelledby="emergency-title">
+      <form method="dialog"><button aria-label="Cerrar urgencias">×</button></form>
+      <HomeEmergencyAlerts />
+    </dialog>
+  </footer>
 </BaseLayout>
+<script>
+  const menu = document.querySelector('header.cover details');
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element && !event.target.closest('header.cover summary')) {
+      menu?.removeAttribute('open');
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') menu?.removeAttribute('open');
+  });
+  const emergency = document.querySelector<HTMLDialogElement>('footer.cover dialog');
+  function checkEmergency() {
+    if (location.hash === '#urgencias') emergency?.showModal();
+    else emergency?.close();
+  }
+  emergency?.addEventListener('close', () => {
+    if (location.hash === '#urgencias') history.replaceState(null, '', location.pathname + location.search);
+  });
+  window.addEventListener('hashchange', checkEmergency);
+  checkEmergency();
+</script>
+
+<style>
+  @font-face{font-family:Fraunces;src:url(/fonts/portada/fraunces-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+  @font-face{font-family:Fraunces;src:url(/fonts/portada/fraunces-latin-wght-italic.woff2);font-style:italic;font-weight:100 900;font-display:swap}
+  @font-face{font-family:DM;src:url(/fonts/portada/dm-sans-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+  @font-face{font-family:Caveat;src:url(/fonts/portada/caveat-latin-600-normal.woff2);font-display:swap}
+  .cover {
+    --paper:#fff7e6;
+    --ink:#102f3c;
+    --green:#006a60;
+    --rule:#163c442e;
+    --gold:#ffb528;
+    color:var(--ink);
+    background:var(--paper);
+    font: 500 1rem/1.5 DM, sans-serif;
+  }
+  :global(.dark) .cover {--paper:#10242c;--ink:#fff7e6;--green:#89e5cd;--rule:#fff7e643}
+  .wrap {width:min(90%,1180px);margin:auto}
+  button,summary {cursor:pointer}
+  a:hover {text-decoration:underline;text-underline-offset:4px}
+  header {border-bottom:1px solid var(--rule);position:relative;z-index:2}
+  header nav {height:70px}
+  .logo {font:800 clamp(16px,4.6vw,21px)/.96 Fraunces,serif;letter-spacing:-.05em;gap:8px}
+  .logo svg {width:1.9em;transform:rotate(-14deg);color:var(--green)}
+  .desktop-links {gap:32px;font-weight:700}
+  .emergency {margin-left:auto;border:1.5px solid #ce402e;color:#a52717;background:#ffe5d9;border-radius:30px;padding:0 13px;height:42px;font-size:14px;font-weight:800}
+  .emergency svg {margin-right:6px}
+  summary {display:grid;place-items:center;width:44px;height:44px;margin-right:-9px;margin-left:6px}
+  summary::-webkit-details-marker {display:none}
+  .menu {position:absolute;top:100%;right:0;left:0;background:var(--paper);padding:10px 5%;box-shadow:0 16px 20px #102f3c18}
+  .menu a {display:block;padding:12px 0;border-top:1px solid var(--rule)}
+  .welcome {text-align:center;padding-top:30px}
+  h1,h2 {font:700 32px/1.05 Fraunces,Georgia,serif;letter-spacing:-.045em}
+  h1 {font-size:clamp(35px,11.4vw,64px);line-height:1.01;letter-spacing:-.055em}
+  em {font-weight:650;color:var(--green);position:relative}
+  em::after {content:'';position:absolute;left:1%;width:99%;height:.22em;bottom:-.18em;border-top:.08em solid var(--gold);border-radius:50%;transform:rotate(-2deg)}
+  .welcome p {margin:21px auto 17px;max-width:23em;text-wrap:balance;font-size:clamp(15px,4.15vw,18px);line-height:1.4}
+  .name {font-weight:800}
+  .search {display:flex;align-items:center;gap:12px;font-size:clamp(14px,4vw,17px);text-align:left;border:2px solid #102f3c;background:white;color:#44545c;border-radius:40px;padding:6px 6px 6px 18px;width:min(100%,480px);margin:auto;box-shadow:0 4px #102f3c}
+  .search span {display:grid;place-items:center;margin-left:auto;font:26px/1 Arial,sans-serif;background:var(--gold);color:#102f3c;border-radius:100%;width:40px;height:40px}
+  .search:hover span {background:#ffd269}
+  figure {position:relative;width:min(99%,510px);margin:35px auto 0;container-type:inline-size}
+  figure img {width:100%;margin-bottom:-3.15%;position:relative;z-index:1}
+  figcaption span {position:absolute;top:-5%;left:5%;font:7.3cqw/1 Caveat,cursive;transform:rotate(-10deg)}
+  figcaption span+span {left:auto;right:4%;transform:rotate(9deg)}
+  figcaption svg {width:12cqw;position:absolute;top:100%;left:38%;transform:rotate(18deg)}
+  figcaption span+span svg {left:7%;transform:scaleX(-1) rotate(18deg)}
+  #herramientas {background:#103944;color:#fff7e6;padding:33px 0 26px}
+  #herramientas h2 {display:flex;align-items:center;gap:16px;font-size:26px}
+  #herramientas h2::before,#herramientas h2::after {content:'';height:1px;background:#fff7e64d;flex:1}
+  .tools {display:grid;grid-template-columns:repeat(2,1fr);margin-top:14px}
+  .tools a {display:flex;align-items:center;justify-content:center;gap:4px 6px;flex-wrap:wrap;padding:10px 0;font-size:clamp(14px,4vw,18px);font-weight:700}
+  .tools a:nth-child(even){border-left:1px solid #ffffff38}
+  .tools a:nth-child(n+3){border-top:1px solid #ffffff38}
+  .tools i {width:50px;height:50px;background:url(/images/home/herramientas.webp) 0 0 / 200% no-repeat;margin:0 calc(50% - 25px)}
+  .tools a:nth-child(2) i {background-position:100% 0}
+  .tools a:nth-child(3) i {background-position:0 100%}
+  .tools a:nth-child(4) i {background-position:100% 100%}
+  .tools svg {color:#ffc752;flex-shrink:0;width:14px}
+  small {display:none}
+  .reading {padding:42px 0;display:grid;gap:50px}
+  #pilares h2 {margin-bottom:22px}
+  #pilares a {display:flex;align-items:center;gap:20px;border-top:1px solid var(--rule);min-height:58px;font-size:18px;font-weight:700}
+  #pilares a:last-child {border-bottom:1px solid var(--rule)}
+  #pilares span {font:italic 600 18px Fraunces,serif;color:var(--green)}
+  #pilares b {margin-left:auto;font:24px Arial,sans-serif}
+  .story {text-align:center;max-width:460px;margin:auto}
+  .print {width:85%;margin:0 auto 26px;padding:10px 10px 0;transform:rotate(-4deg);background:white;color:#102f3c;font:32px/1.5 Caveat,cursive;box-shadow:0 3px 12px #1234}
+  .print img {width:100%;aspect-ratio:2;object-fit:cover}
+  .print::before {content:'';position:absolute;width:31%;height:28px;top:-12px;left:34%;background:#ffc247ac;transform:rotate(8deg)}
+  .story p {margin:12px 0;text-wrap:balance}
+  .story a {color:var(--green);font-weight:800;display:inline-block;padding:10px}
+  footer.cover {border-top:1px solid var(--rule);text-align:center;font-size:14px;padding:24px 0}
+  footer nav {display:flex;justify-content:center;flex-wrap:wrap;gap:0 20px;font-weight:700;margin-bottom:14px}
+  footer nav a {padding:10px 0}
+  footer p+p {margin-top:12px}
+  dialog {margin:auto;background:var(--paper);text-align:left;border-radius:28px;width:min(94%,620px);max-height:90dvh}
+  dialog::backdrop {background:#071e2bd9}
+  form {position:sticky;top:8px;height:0;text-align:right;z-index:1}
+  form button {margin-right:10px;width:44px;height:44px;background:var(--ink);color:var(--paper);border-radius:50%;font-size:26px}
+  @media(max-width:450px) {
+    .welcome {padding-top:22px}
+    .welcome p {margin:18px auto 14px}
+    .tools {margin-top:10px}
+    .tools a {padding:7px 0}
+    #herramientas {padding-top:27px}
+    figure {width:91%;margin-top:32px}
+  }
+  @media(max-width:360px) {
+    .search {gap:6px;padding-left:10px}
+    .tools svg {width:12px}
+    .tools a {column-gap:4px}
+  }
+  @media(min-width:900px) {
+    header nav {height:87px}
+    .logo {font-size:23px;gap:12px}
+    .emergency {font-size:15px;height:46px;padding:0 18px}
+    .hero {display:grid;grid-template-columns:48% 52%;align-items:end;padding-top:clamp(60px,6vw,90px)}
+    .welcome {align-self:center;text-align:left;padding:0 0 5vw}
+    h1 {font-size:min(5.7vw,76px)}
+    .welcome p {font-size:clamp(17px,1.5vw,21px);margin:30px 0;max-width:22em;text-wrap:pretty}
+    .search {width:90%;margin:0;font-size:18px;padding:8px 8px 8px 22px}
+    .search span {width:46px;height:46px}
+    figure {width:100%;margin:0}
+    #herramientas {padding:42px 0}
+    #herramientas h2 {font-size:32px;gap:24px}
+    .tools {grid-template-columns:repeat(4,1fr);margin-top:30px}
+    .tools a {flex-wrap:nowrap;gap:10px;font-size:20px;padding:6px}
+    .tools a:nth-child(n+2) {border:0;border-left:1px solid #ffffff38}
+    .tools i {width:min(5vw,68px);height:min(5vw,68px);margin:0;flex-shrink:0}
+    .reading {grid-template-columns:1.1fr 1fr;gap:9%;padding:78px 0}
+    #pilares h2 {font-size:42px;margin:0 0 28px}
+    #pilares a {font-size:21px;min-height:66px}
+    .story p {font-size:18px}
+  }
+  @media(min-width:1024px) {
+    .emergency {margin-left:0}
+  }
+  @media(min-width:1160px) {
+    small {display:block;font-size:13px;font-weight:500;color:#d3e4e1;margin-top:2px}
+    .tools svg {align-self:flex-start;margin-top:7px}
+    .welcome {padding-bottom:62px}
+  }
+</style>
