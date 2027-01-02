@@ -64,6 +64,16 @@ Antes de este cambio en el repo, se comprobó con `curl -I` el 2026-11-28 en la 
 
 Desde el 2026-11-28, `tests/security-headers.test.ts` comprueba las cabeceras en la respuesta del middleware y en la regla global de `public/_headers`. auditado y aprobado (2026-11-29).
 
+### Reproductor de YouTube en la calculadora de edad (2027-01-02, borrador del PR #255, sin desplegar)
+
+`/herramientas/calculadora-edad-perro` puede cargar un `<iframe>` de `www.youtube-nocookie.com`, el modo de privacidad mejorada. Lo crea `src/components/VideoYoutube.astro` **solo cuando la persona pulsa la portada**, que es una imagen del sitio. Elección del propietario del 2027-01-02.
+
+- **Cabeceras:** sin cambios. La CSP que bloquea no tiene `frame-src` ni `default-src`, y `X-Frame-Options` solo limita quién incrusta este sitio. Si algún día se añade `frame-src` o `default-src`, hay que permitir `https://www.youtube-nocookie.com`.
+- **`Referrer-Policy`:** el iframe usa `strict-origin-when-cross-origin`, igual que el sitio. Con `no-referrer`, YouTube puede rechazar el reproductor.
+- **Permisos del iframe:** reproducción automática, contenido cifrado, pantalla completa e imagen en imagen. Ninguno de geolocalización, micrófono ni cámara.
+- **Control:** `tests/video-schema.test.ts` falla si algún HTML construido trae ya un iframe de YouTube.
+- **Textos:** las políticas de cookies y de privacidad lo describen. El aviso de cookies no cambia, porque solo pregunta por la medición propia.
+
 ## 3b. CSP en modo Report-Only (rama `seguridad/ctpv-csp-reportonly`; pendiente de auditoría, sin desplegar)
 
 ### Por qué Report-Only y no bloqueo
@@ -257,6 +267,7 @@ Contrato actual del `_headers` construido: **reglas de `public/_headers` + exact
 
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
+- La reproducción del Short dentro de la página en producción: las pruebas cubren la portada y que el reproductor no se cargue antes de pulsar, no lo que responde YouTube (PR #255).
 - En producción, la cabecera `X-Frame-Options` en assets y respuestas del Worker, el rechazo por origen en los cuatro POST nuevos y el funcionamiento de `CONTACT_LIMIT` y `FEEDBACK_LIMIT` con los cupos configurados. Las pruebas locales de los endpoints usan bindings simulados.
 - La **política** de Access del panel (qué correo admite) no se imprime ni se escribe en el repo; se copió de la de Vet24-cr. Su cobertura de rutas sí se verificó (ver §4b).
 - Entrar al panel **con una persona**: se comprobó que el Worker descarga las claves reales de Access y rechaza un JWT forjado con todos los claims correctos (`ERR_JWKS_NO_MATCHING_KEY`), pero **no se hizo un inicio de sesión real** (código por correo). Lo comprobará el dueño abriendo `/admin` en un navegador.
@@ -294,3 +305,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-12-09 | Contador propio de visitas, fase 2 · núcleo (rama `feature/visitas-fase-2`): endpoint `/api/consentimiento` y cookies `ctpv_consent` y `ctpv_vid`, **sin activar** (`AVISO_MODO = null`: 404 y nada en el HTML). El cargador de AdSense y `<head>` no cambian (H9). Sin secretos, bindings ni migraciones nuevos. **Auditado, verificado y desplegado el 2026-12-09** ([PR #211](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/211), `de38ce3`). En producción: portada 200 con el cargador igual y sin aviso; `POST /api/consentimiento` 404 sin `Set-Cookie`; `/admin/visitas` 302. |
 | 2026-12-09 | Contador propio de visitas, fase 2 · activación propia (rama `feature/visitas-fase-2-activacion`, PR en **borrador**): `AVISO_MODO = 'propio'` activa el aviso, `/api/consentimiento` y las cookies `ctpv_consent` y `ctpv_vid`; se **borra** el cargador de AdSense y queda la metaetiqueta de la cuenta (H9 nueva, con su prueba sobre `dist/`). Solo se fusiona tras un rechazo de AdSense y con autorización del propietario. **Pendiente de auditoría; sin desplegar.** |
 | 2026-12-13 | Contador propio de visitas, fase 2 · activación propia: AdSense rechaza el sitio el 2026-12-13, el caso previsto para el PR B (#212). Se fusiona `main` en la rama y se fija `AVISO_COOKIES_DESDE = '2026-12-14'`. Verificado (APTO con observaciones), fusionado con autorización del propietario y **desplegado el 2026-12-13** ([PR #212](https://github.com/Gunz-cop/CuidaTuPerroViejo/pull/212), `5664bbe`). En producción, solo con lecturas: portada, política de cookies y un artículo responden 200, sin `adsbygoogle.js`, con la metaetiqueta una vez, el aviso y «Preferencias de cookies»; `ads.txt` 200; `/admin/visitas` 302. El flujo de aceptar y rechazar no se probó en producción para no enviar consentimientos reales. |
+| 2027-01-02 | Reproductor de YouTube en la calculadora de edad, solo al pulsar la portada (PR #255, en **borrador**; pendiente de auditoría y sin desplegar). Cabeceras sin cambios; textos de cookies y privacidad actualizados. |
