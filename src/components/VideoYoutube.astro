@@ -1,0 +1,63 @@
+---
+/**
+ * Video vertical de nuestro canal de YouTube (ficha en `src/data/videos.ts`).
+ *
+ * Muestra la portada guardada en el sitio y no pide nada a YouTube hasta que la
+ * persona la pulsa; entonces cambia la portada por el reproductor sin cookies
+ * (`youtube-nocookie.com`). Sin JavaScript, la portada es un enlace al Short.
+ */
+import { reproductorYoutube, type VideoYoutube } from '../data/videos';
+
+interface Props {
+  video: VideoYoutube;
+  /** Texto alternativo de la portada. */
+  alt: string;
+}
+const { video, alt } = Astro.props;
+---
+
+<div class="vyt" data-video-youtube={reproductorYoutube(video.youtubeId)} data-titulo={video.nombre}>
+  <a class="vyt__portada" href={`https://www.youtube.com/shorts/${video.youtubeId}`} target="_blank" rel="noopener">
+    <img src={video.miniatura} alt={alt} width="540" height="960" loading="lazy" decoding="async" />
+    <span class="vyt__boton">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" /></svg>
+      Ver el video <span class="vyt__duracion">{video.duracion} s</span>
+    </span>
+  </a>
+</div>
+
+<style is:global>
+  /* En un portátil de 768 px de alto, la portada y su pie caben en la pantalla. */
+  .vyt { width: min(100%, 17rem); aspect-ratio: 9 / 16; overflow: hidden; border: 1px solid var(--color-brand-border); border-radius: 1.5rem; background: #000; box-shadow: 0 24px 60px -40px rgb(27 28 25 / .5); }
+  .vyt__portada { position: relative; display: block; height: 100%; text-decoration: none; border-radius: inherit; }
+  .vyt__portada img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; }
+  .vyt__boton {
+    position: absolute; left: 50%; bottom: 1rem; translate: -50% 0; display: inline-flex; align-items: center; gap: .4rem;
+    min-height: 3rem; padding: .5rem 1.15rem .5rem .85rem; border-radius: 99px; white-space: nowrap;
+    background: var(--color-brand-primary); color: var(--color-brand-bg); font-size: .95rem; font-weight: 800;
+    box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+  }
+  .vyt__boton svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
+  .vyt__duracion { font-weight: 600; }
+  .vyt__portada:hover .vyt__boton { background: var(--color-brand-primary-hover); }
+  .vyt__portada:focus-visible { outline: 4px solid var(--color-brand-primary); outline-offset: -4px; }
+  .vyt iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-video-youtube]').forEach((caja) => {
+    caja.querySelector('a')?.addEventListener('click', (evento) => {
+      // Abrir en otra pestaña (Ctrl, Cmd, Mayús) sigue funcionando como un enlace normal.
+      if (evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+      evento.preventDefault();
+      const marco = document.createElement('iframe');
+      marco.src = `${caja.dataset.videoYoutube}?autoplay=1&playsinline=1&rel=0&hl=es`;
+      marco.title = caja.dataset.titulo ?? '';
+      marco.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      // YouTube rechaza el reproductor si no recibe de qué sitio viene.
+      marco.referrerPolicy = 'strict-origin-when-cross-origin';
+      caja.replaceChildren(marco);
+      marco.focus();
+    });
+  });
+</script>
