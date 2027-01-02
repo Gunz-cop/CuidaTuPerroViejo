@@ -1,13 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DogAgeTool from '../../components/tools/DogAgeTool.astro';
+import VideoYoutube from '../../components/VideoYoutube.astro';
+import { VIDEOS_YOUTUBE, videosDePagina } from '../../data/videos';
 import { seniorFrameworkText, AGE_SOURCES, SIZE_PROFILES, seniorAge, dogAge, type DogSize } from '../../lib/dog-age';
 
-const title = 'Calculadora de edad de perro en años humanos según su tamaño';
-const description = 'Calcula la edad de tu perro en años humanos según su tamaño y descubre si ya está en etapa senior y qué cuidados conviene anticipar.';
+const title = 'Calculadora de edad de perros en años humanos, por tamaño';
+// Las cifras salen de la calculadora: no se escriben a mano.
+const humanos = (tamano: DogSize, anos: number) => dogAge(tamano, anos).humanYears;
+const description = `Un perro mediano de 4 años tiene unos ${humanos('medium', 4)} años humanos, y uno de 8, unos ${humanos('medium', 8)}. Elige el tamaño y la edad del tuyo y mira si ya es senior.`;
 const url = 'https://cuidatuperroviejo.com/herramientas/calculadora-edad-perro';
-
-
+const pagina = '/herramientas/calculadora-edad-perro';
+const video = VIDEOS_YOUTUBE.find((v) => v.pagina === pagina)!;
 
 const faqs = [
   {
@@ -86,6 +90,7 @@ const schema = {
         acceptedAnswer: { '@type': 'Answer', text: f.a },
       })),
     },
+    ...videosDePagina(pagina, Astro.site),
   ],
 };
 
@@ -115,6 +120,23 @@ const schema = {
     </header>
 
     <DogAgeTool />
+
+    <section class="age-video" aria-labelledby="video-edad-titulo">
+      <div class="age-video__texto">
+        <p class="age-video__kicker">Video</p>
+        <h2 id="video-edad-titulo">La edad de tu perro, explicada en 30 segundos</h2>
+        <p>El video usa las mismas cuentas que la calculadora:</p>
+        <ul>
+          <li><strong>1 año de perro:</strong> unos {humanos('small', 1)} años humanos.</li>
+          <li><strong>2 años:</strong> unos {humanos('small', 2)}.</li>
+          <li><strong>10 años:</strong> unos {humanos('small', 10)} si es pequeño y más de {Math.floor(humanos('giant', 10) / 10) * 10} si es gigante.</li>
+        </ul>
+      </div>
+      <div class="age-video__reproductor">
+        <VideoYoutube video={video} alt="Dibujo de una beagle mayor, de cara casi blanca, con un gorro de fiesta delante de un pastel con una vela. Arriba se lee: ¿Multiplicas por siete la edad de tu perro?" />
+        <p class="age-video__pie">Animación hecha con IA, inspirada en Luna, nuestra beagle de 11 años. Al pulsar «Ver el video» se carga el reproductor de YouTube, que puede guardar cookies.</p>
+      </div>
+    </section>
 
     <div class="age-guide-intro">
       <p class="age-guide-intro__kicker">Guía completa</p>
@@ -199,6 +221,15 @@ const schema = {
 </BaseLayout>
 
 <style>
+  .age-video { display: grid; gap: 1.5rem; width: min(100% - 2rem, 52rem); margin: 3rem auto 0; }
+  .age-video__kicker { margin: 0; color: var(--color-brand-primary); font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .age-video h2 { margin: .35rem 0 .75rem; font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; line-height: 1.15; color: var(--color-brand-text); }
+  .age-video__texto > p:not(.age-video__kicker) { margin: 0; color: var(--color-brand-text); }
+  .age-video ul { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; color: var(--color-brand-text); }
+  .age-video li { padding: .7rem .9rem; border: 1px solid var(--color-brand-border); border-radius: 1rem; background: var(--color-brand-card); line-height: 1.5; }
+  .age-video__reproductor { width: min(100%, 17rem); margin-inline: auto; }
+  .age-video__pie { margin: .75rem 0 0; font-size: .8rem; line-height: 1.5; color: var(--color-brand-muted); }
+  @media (min-width: 48rem) { .age-video { grid-template-columns: minmax(0, 1fr) 17rem; gap: 3rem; align-items: center; } }
   .age-guide-intro { width: min(100% - 2.5rem, 48rem); margin: 3.5rem auto 0; text-align: center; }
   .age-guide-intro__kicker { margin: 0; color: var(--color-brand-primary); font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
   .age-guide-intro__title { margin: .35rem 0 0; font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; color: var(--color-brand-text); }

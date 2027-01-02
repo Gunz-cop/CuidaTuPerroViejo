@@ -2,13 +2,14 @@
 //
 // Cada video propio que sale en una página lleva su VideoObject. La primera
 // parte revisa el registro contra los archivos de public/; la segunda, el HTML
-// compilado, y el CI la exige con CTPV_REQUIERE_DIST=1.
+// compilado, y el CI la exige con CTPV_REQUIERE_DIST=1. Los videos de nuestro canal
+// de YouTube (VIDEOS_YOUTUBE) se comprueban aparte, sin relajar lo de los propios.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { parse } from 'parse5';
-import { VIDEOS, VIDEOS_AJENOS, videosDePagina } from '../src/data/videos';
+import { VIDEOS, VIDEOS_AJENOS, VIDEOS_YOUTUBE, reproductorYoutube, videosDePagina } from '../src/data/videos';
 
 const SITE = 'https://cuidatuperroviejo.com';
 const AYUDA = 'añade su ficha en src/data/videos.ts (o a VIDEOS_AJENOS si es de un vendedor)';
@@ -60,7 +61,7 @@ test('cada ficha está completa y coincide con su archivo', () => {
 
 test('el VideoObject lleva los campos que pide Google, con URLs absolutas', () => {
   for (const video of VIDEOS) {
-    const nodo = videosDePagina(video.pagina).find((n) => n.contentUrl === `${SITE}${video.archivo}`);
+    const nodo = videosDePagina(video.pagina).find((n) => 'contentUrl' in n && n.contentUrl === `${SITE}${video.archivo}`);
     assert.ok(nodo, video.archivo);
     assert.equal(nodo['@type'], 'VideoObject');
     assert.equal(nodo.name, video.nombre);
@@ -70,12 +71,41 @@ test('el VideoObject lleva los campos que pide Google, con URLs absolutas', () =
   }
 });
 
+const FECHA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/;
+
+test('cada ficha de YouTube está completa y su VideoObject apunta al reproductor', () => {
+  for (const video of VIDEOS_YOUTUBE) {
+    assert.match(video.youtubeId, /^[\w-]{11}$/);
+    assert.ok(video.nombre.trim() && video.descripcion.trim(), `${video.youtubeId}: faltan nombre o descripción`);
+    assert.match(video.publicado, FECHA, `${video.youtubeId}: la fecha necesita hora y zona horaria`);
+    assert.ok(!Number.isNaN(Date.parse(video.publicado)), `${video.youtubeId}: fecha imposible`);
+    assert.ok(Number.isInteger(video.duracion) && video.duracion > 0, `${video.youtubeId}: duración en segundos enteros`);
+    assert.ok(existsSync(join('public', video.miniatura)), `${video.youtubeId}: no existe la miniatura ${video.miniatura}`);
+    const nodos = videosDePagina(video.pagina).filter((n) => 'embedUrl' in n && n.embedUrl === reproductorYoutube(video.youtubeId));
+    assert.equal(nodos.length, 1, video.youtubeId);
+    assert.equal(nodos[0]['@type'], 'VideoObject');
+    assert.equal(nodos[0].name, video.nombre);
+    assert.deepEqual(nodos[0].thumbnailUrl, [`${SITE}${video.miniatura}`]);
+    assert.equal(nodos[0].uploadDate, video.publicado);
+    assert.equal(nodos[0].duration, `PT${video.duracion}S`);
+    assert.ok(!('contentUrl' in nodos[0]), `${video.youtubeId}: el archivo está en YouTube, no aquí`);
+  }
+  for (const campo of ['nombre', 'descripcion'] as const) {
+    const todos = [...VIDEOS, ...VIDEOS_YOUTUBE].map((v) => v[campo]);
+    assert.equal(new Set(todos).size, todos.length, `hay un «${campo}» repetido`);
+  }
+});
+
 // ── HTML compilado ──────────────────────────────────────────────────────────
 
 type Nodo = { tagName?: string; attrs?: { name: string; value: string }[]; childNodes?: Nodo[]; value?: string };
 const buscarTodos = (nodo: Nodo, tag: string): Nodo[] => [
   ...(nodo.tagName === tag ? [nodo] : []),
   ...(nodo.childNodes ?? []).flatMap((hijo) => buscarTodos(hijo, tag)),
+];
+const conAtributo = (nodo: Nodo, nombre: string): Nodo[] => [
+  ...(nodo.attrs?.some((a) => a.name === nombre) ? [nodo] : []),
+  ...(nodo.childNodes ?? []).flatMap((hijo) => conAtributo(hijo, nombre)),
 ];
 const atributo = (nodo: Nodo, nombre: string) => nodo.attrs?.find((a) => a.name === nombre)?.value;
 
@@ -91,17 +121,30 @@ function videosDelHtml(html: string) {
     .map((s) => JSON.parse(s.childNodes?.[0]?.value ?? ''))
     .flatMap((dato) => dato['@graph'] ?? [dato])
     .filter((dato) => dato['@type'] === 'VideoObject');
-  return { visibles, declarados };
+  // Videos de YouTube: se ven como una portada que carga el reproductor al pulsarla.
+  const portadas = conAtributo(documento, 'data-video-youtube').map((caja) => ({
+    reproductor: atributo(caja, 'data-video-youtube') ?? '',
+    miniatura: atributo(buscarTodos(caja, 'img')[0] ?? {}, 'src') ?? '',
+  }));
+  const marcos = buscarTodos(documento, 'iframe').map((marco) => atributo(marco, 'src') ?? '');
+  return { visibles, declarados, portadas, marcos };
 }
 
 function comprobarHtml(html: string, pagina: string) {
-  const { visibles, declarados } = videosDelHtml(html);
+  const { visibles, declarados, portadas, marcos } = videosDelHtml(html);
+  const deYoutube = declarados.filter((d) => d.embedUrl);
   const propios = visibles.filter((v) => !VIDEOS_AJENOS.includes(v.src));
   assert.deepEqual(
-    declarados.map((d) => `${d.contentUrl} | ${d.thumbnailUrl[0]}`).sort(),
+    declarados.filter((d) => !d.embedUrl).map((d) => `${d.contentUrl} | ${d.thumbnailUrl[0]}`).sort(),
     propios.map((v) => `${SITE}${v.src} | ${SITE}${v.poster}`).sort(),
     `${pagina}: los videos que se ven y los del JSON-LD no coinciden; ${AYUDA}`,
   );
+  assert.deepEqual(
+    deYoutube.map((d) => `${d.embedUrl} | ${d.thumbnailUrl[0]}`).sort(),
+    portadas.map((p) => `${p.reproductor} | ${SITE}${p.miniatura}`).sort(),
+    `${pagina}: los videos de YouTube que se ven y los del JSON-LD no coinciden`,
+  );
+  assert.ok(!marcos.some((src) => /youtube/.test(src)), `${pagina}: YouTube solo se carga al pulsar la portada`);
   return declarados.length;
 }
 
@@ -109,6 +152,9 @@ test('la comprobación detecta un video sin datos estructurados', () => {
   const html = '<video poster="/p.webp"><source src="/videos/nuevo.mp4"></video>';
   assert.throws(() => comprobarHtml(html, 'ejemplo'), /src\/data\/videos\.ts/);
   assert.equal(comprobarHtml(`<video><source src="${VIDEOS_AJENOS[0]}"></video>`, 'vendedor'), 0);
+  const portada = `<div data-video-youtube="${reproductorYoutube('abcdefghijk')}"><img src="/p.webp"></div>`;
+  assert.throws(() => comprobarHtml(portada, 'sin ficha'), /YouTube/);
+  assert.throws(() => comprobarHtml(`<iframe src="${reproductorYoutube('abcdefghijk')}"></iframe>`, 'directo'), /al pulsar/);
 });
 
 const dist = 'dist/client';
@@ -117,5 +163,5 @@ test('en dist/, cada video propio visible tiene su VideoObject y ninguno sobra',
   assert.ok(existsSync(dist), 'CTPV_REQUIERE_DIST=1 y no hay dist/client: compila antes de este paso');
   let total = 0;
   for (const archivo of archivosDe(dist, /\.html$/)) total += comprobarHtml(readFileSync(archivo, 'utf8'), relative(dist, archivo));
-  assert.equal(total, VIDEOS.length, 'hay fichas cuya página no muestra el video');
+  assert.equal(total, VIDEOS.length + VIDEOS_YOUTUBE.length, 'hay fichas cuya página no muestra el video');
 });

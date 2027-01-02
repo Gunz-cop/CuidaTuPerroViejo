@@ -114,18 +114,51 @@ export const VIDEOS: VideoPropio[] = [
 /** Videos de un vendedor: no son nuestros y no se declaran como propios. */
 export const VIDEOS_AJENOS = ['/images/blog/cama-ortopedica/hicarer-demostracion.mp4'];
 
-/** Nodos VideoObject de una página, en el orden de `VIDEOS`. */
+/**
+ * Videos de nuestro canal de YouTube. El archivo no está en `public/`: la página
+ * muestra la portada (propia) y `VideoYoutube.astro` carga el reproductor solo al
+ * pulsarla. Aquí `publicado` es la fecha en que salió en YouTube.
+ */
+export interface VideoYoutube extends Omit<VideoPropio, 'archivo'> {
+  youtubeId: string;
+}
+
+export const VIDEOS_YOUTUBE: VideoYoutube[] = [
+  {
+    pagina: '/herramientas/calculadora-edad-perro',
+    youtubeId: 'VejqEACOhho',
+    miniatura: '/images/herramientas/calculadora-edad-perro-video-portada.webp',
+    nombre: '¿Cuántos años tiene tu perro en edad humana? No multipliques por 7',
+    descripcion: 'Animación hecha con IA e inspirada en Luna, nuestra beagle: a cuántos años humanos equivalen el primer y el segundo año de un perro, y por qué a los 10 años depende de su tamaño.',
+    publicado: '2027-01-02T00:16:47Z',
+    duracion: 30,
+  },
+];
+
+/** Reproductor de YouTube en su modo de privacidad mejorada. */
+export const reproductorYoutube = (id: string) => `https://www.youtube-nocookie.com/embed/${id}`;
+
+/** Nodos VideoObject de una página: primero los propios, en el orden de `VIDEOS`, y luego los de YouTube. */
 export function videosDePagina(pagina: string, site: URL | string = 'https://cuidatuperroviejo.com/') {
   const absoluta = (ruta: string) => new URL(ruta, site).href;
-  return VIDEOS.filter((video) => video.pagina === pagina).map((video) => ({
+  const comun = (video: Omit<VideoPropio, 'archivo'>, id: string) => ({
     '@type': 'VideoObject',
-    '@id': `${absoluta(pagina)}#video-${video.archivo.split('/').pop()!.replace(/\.\w+$/, '')}`,
+    '@id': `${absoluta(pagina)}#video-${id}`,
     name: video.nombre,
     description: video.descripcion,
     thumbnailUrl: [absoluta(video.miniatura)],
     uploadDate: video.publicado,
     duration: `PT${video.duracion}S`,
-    contentUrl: absoluta(video.archivo),
     creator: { '@type': 'Organization', name: 'Cuida tu Perro Viejo', url: absoluta('/') },
-  }));
+  });
+  return [
+    ...VIDEOS.filter((video) => video.pagina === pagina).map((video) => ({
+      ...comun(video, video.archivo.split('/').pop()!.replace(/\.\w+$/, '')),
+      contentUrl: absoluta(video.archivo),
+    })),
+    ...VIDEOS_YOUTUBE.filter((video) => video.pagina === pagina).map((video) => ({
+      ...comun(video, video.youtubeId),
+      embedUrl: reproductorYoutube(video.youtubeId),
+    })),
+  ];
 }
